@@ -116,6 +116,56 @@ test_that("a single year of monthly data warns instead of returning zeroes", {
   expect_true(all(abs(result$SST_anom) < 1e-12))
 })
 
+test_that("a year of rows that are all NA still counts as one value", {
+  # Two years of rows, the second entirely missing: each cell-month has one
+  # value, so every anomaly is zero. Counting rows saw two and stayed quiet.
+  env <- anomaly_field(function(lon, lat, y, m) 10 * m + lon,
+                       years = 2000:2001, months = 1:12)
+  env$SST[env$YEAR == 2001] <- NA
+
+  expect_warning(result <- cell_anomaly(env, "SST"), "exactly zero")
+  expect_true(all(result$SST_anom[env$YEAR == 2000] == 0))
+})
+
+test_that("one thin cell warns even when the others are well covered", {
+  # Two full years in every cell but one, whose second year is missing. That
+  # cell's anomalies are zero while its neighbours read +/-2.
+  env <- anomaly_field(function(lon, lat, y, m) 10 + 4 * (y - 2000) + lon * 0,
+                       years = 2000:2001, months = 1:12)
+  thin <- sf::st_coordinates(env)[, 1] == -70 &
+    sf::st_coordinates(env)[, 2] == 43
+  env$SST[thin & env$YEAR == 2001] <- NA
+
+  expect_warning(result <- cell_anomaly(env, "SST"), "exactly zero")
+  expect_equal(sort(unique(abs(result$SST_anom[!thin]))), 2)
+})
+
+test_that("the thin check is made per covariate", {
+  # SST is well covered; SSS has one value per cell-month.
+  env <- anomaly_field(function(lon, lat, y, m) 10 + (y - 2000) + lon * 0,
+                       years = 2000:2002, months = 1:12)
+  env$SSS <- ifelse(env$YEAR == 2000, 30 + env$MONTH, NA)
+
+  expect_no_warning(cell_anomaly(env, "SST"))
+  expect_warning(cell_anomaly(env, c("SST", "SSS")), "SSS")
+})
+
+test_that("detrending warns too when a cell-month has a single value", {
+  # Ten years, but one cell has a January in 2000 only. The joint fit gives
+  # that January its own seasonal term, which absorbs it exactly.
+  env <- anomaly_field(function(lon, lat, y, m) {
+    0.3 * (y - 2000) + 5 * sin(2 * pi * m / 12) + 0.1 * ((y * 7 + m) %% 5)
+  }, years = 2000:2009, months = 1:12)
+  thin <- sf::st_coordinates(env)[, 1] == -70 &
+    sf::st_coordinates(env)[, 2] == 43
+  env$SST[thin & env$MONTH == 1 & env$YEAR > 2000] <- NA
+
+  expect_warning(result <- cell_anomaly(env, "SST", detrend = TRUE),
+                 "exactly zero")
+  expect_lt(abs(result$SST_anom[thin & env$MONTH == 1 & env$YEAR == 2000]),
+            1e-9)
+})
+
 test_that("the thin-climatology warning names the way out", {
   env <- anomaly_field(function(lon, lat, y, m) 10 * m + lon,
                        years = 2000L, months = 1:12)
@@ -235,4 +285,13 @@ test_that("detrending is off by default, so behaviour is unchanged", {
   expect_equal(cell_anomaly(env, "SST", reference = "record")$SST_anom,
                cell_anomaly(env, "SST", reference = "record",
                             detrend = FALSE)$SST_anom)
+})
+
+test_that("a two-year climatology warns that it only compares the two years", {
+  env <- make_env(function(lon, lat, year, month) lon + year,
+                  years = 2020:2021, months = 1:2)
+
+  expect_warning(out <- cell_anomaly(env, "SST"), "only two values")
+  # The reason for the warning: each anomaly is half the year-to-year change.
+  expect_equal(sort(unique(round(out$SST_anom, 10))), c(-0.5, 0.5))
 })

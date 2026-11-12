@@ -33,17 +33,18 @@
 #' thing — so the defaults here are deliberately permissive and the choice is
 #' left to you.
 #'
-#' Runs are counted over consecutive entries in the sequence of time steps
-#' **present in the data**, which has two consequences worth knowing.
+#' Runs are counted in **calendar time**, not in positions in the data. The
+#' record's step is read from the time columns -- the smallest spacing between
+#' its steps, in hours on a sub-daily record, days on a daily one and months on
+#' a monthly one -- and two steps are consecutive only when one falls exactly
+#' that far after the other, by the same calendar arithmetic as
+#' [lag_covariate()].
 #'
-#' A cell absent from a step that other cells have breaks that cell's event: it
-#' cannot be shown to have stayed warm through a step it has no value for.
-#'
-#' A step missing from the record *entirely* is a different matter. It is not in
-#' the sequence at all, so the steps either side of it are adjacent and an event
-#' runs straight through. On a record with holes in it that can join what were
-#' two events, and the duration will be in steps you have rather than in elapsed
-#' time. Check the series is complete before reading duration as a period.
+#' So a missing step splits an event, whether one cell lacks it or the whole
+#' record does: nothing shows the cell stayed warm through a step with no value.
+#' The pieces either side are separate events, each kept if it meets
+#' `min_steps`, and `max_gap` never bridges a missing step. Duration is
+#' therefore always a span of consecutive steps in time.
 #'
 #' @section Why it needs a long series:
 #' A 90th percentile taken over three values is the largest of the three, and
@@ -118,7 +119,7 @@ marine_heatwave <- function(env_dat, var = "SST", percentile = 0.9,
 
   values <- env_dat[[var]]
   groups <- anomaly_groups(env_dat, "climatology")
-  warn_thin_threshold(groups, percentile)
+  warn_thin_threshold(values, groups, percentile)
 
   climatology <- group_stat(values, groups, mean)
   threshold <- group_stat(values, groups,
@@ -169,8 +170,10 @@ mhw_category <- function(excess, margin) {
 
 #' Label runs of consecutive exceeding time steps, per cell
 #'
-#' Works in step index rather than row order, so a cell absent from a step
-#' breaks its run instead of being bridged by whatever row happens to come next.
+#' Works in calendar time rather than row order or step position: a run is
+#' split wherever two of a cell's steps are not one record step apart, whether
+#' the missing step is absent from that cell or from the whole record, and
+#' `min_steps` applies to each piece.
 #'
 #' @param env_dat an `sf` POINT object
 #' @param exceeds logical, one per row
@@ -182,6 +185,8 @@ event_runs <- function(env_dat, exceeds, min_steps = 1L, max_gap = 0L) {
   steps <- time_steps(env_dat)
   step_index <- match_step_index(env_dat, steps)
   cells <- location_key(env_dat)
+  # The step one record step earlier than each step, in calendar time.
+  previous <- previous_step(steps)
 
   id <- integer(length(exceeds))
   duration <- integer(length(exceeds))
@@ -191,22 +196,25 @@ event_runs <- function(env_dat, exceeds, min_steps = 1L, max_gap = 0L) {
     rows <- which(cells == cell)
     order_in_cell <- rows[order(step_index[rows])]
     present <- step_index[order_in_cell]
+    # Whether each step follows the one before it in this cell without a gap.
+    adjacent <- previous[present[-1]] == present[-length(present)]
+    adjacent[is.na(adjacent)] <- FALSE
 
     flag <- exceeds[order_in_cell]
     # Bridge short interruptions, but only where the steps either side really
     # are adjacent in time.
-    if (max_gap > 0) flag <- bridge_gaps(flag, present, max_gap)
+    if (max_gap > 0) flag <- bridge_gaps(flag, adjacent, max_gap)
 
-    runs <- rle(flag)
+    # A new piece starts wherever time is broken, so a run that crosses a
+    # missing step is split there rather than discarded.
+    piece <- cumsum(c(TRUE, !adjacent))
+    runs <- rle(paste(flag, piece))
     ends <- cumsum(runs$lengths)
     starts <- ends - runs$lengths + 1L
 
     for (k in seq_along(runs$values)) {
-      if (!isTRUE(runs$values[k])) next
       span <- starts[k]:ends[k]
-      # Contiguous in time, not merely adjacent in the ordering.
-      contiguous <- all(diff(present[span]) == 1)
-      if (!contiguous || length(span) < min_steps) next
+      if (!isTRUE(flag[span[1]]) || length(span) < min_steps) next
       next_id <- next_id + 1L
       id[order_in_cell[span]] <- next_id
       duration[order_in_cell[span]] <- length(span)
@@ -215,14 +223,40 @@ event_runs <- function(env_dat, exceeds, min_steps = 1L, max_gap = 0L) {
   list(id = id, duration = duration)
 }
 
+#' The step one record step before each step, in calendar time
+#'
+#' The record's step is its smallest spacing: in hours on a sub-daily record,
+#' in days on a daily one, and in months otherwise. Months are matched on the
+#' year and month alone, so monthly means stamped on varying days of the month
+#' still follow one another. The calendar arithmetic is [lag_source_step()]'s.
+#'
+#' @param steps a time-step table from `time_steps()`
+#' @return integer vector, one per step: the index of the step one record step
+#'   earlier, or `NA` where that step is absent
+#' @keywords internal
+previous_step <- function(steps) {
+  if (nrow(steps) < 2) return(rep(NA_integer_, nrow(steps)))
+  spacing <- min(diff(step_time_days(steps)))
+
+  if (spacing < 1) return(lag_source_step(steps, round(spacing * 24), "hour"))
+  if (spacing < 28) return(lag_source_step(steps, round(spacing), "day"))
+
+  monthly <- steps
+  monthly$DAY <- 1L
+  if ("HOUR" %in% names(monthly)) monthly$HOUR <- 0L
+  counter <- steps$YEAR * 12 + steps$MONTH
+  lag_source_step(monthly, min(diff(counter)), "month")
+}
+
 #' Join event runs separated by a short interruption
 #'
 #' @param flag logical vector in time order
-#' @param present the step index of each element
+#' @param adjacent logical, one shorter than `flag`: whether each element
+#'   follows the one before it without a gap in calendar time
 #' @param max_gap longest interruption that may be bridged
 #' @return the flag vector with short gaps set `TRUE`
 #' @keywords internal
-bridge_gaps <- function(flag, present, max_gap) {
+bridge_gaps <- function(flag, adjacent, max_gap) {
   runs <- rle(flag)
   ends <- cumsum(runs$lengths)
   starts <- ends - runs$lengths + 1L
@@ -232,8 +266,9 @@ bridge_gaps <- function(flag, present, max_gap) {
     if (!interior || isTRUE(runs$values[k])) next
     if (runs$lengths[k] > max_gap) next
     span <- starts[k]:ends[k]
-    # Only a gap in time, not a gap in the record.
-    if (all(diff(present[(starts[k] - 1L):(ends[k] + 1L)]) == 1)) {
+    # Only a gap in the values, not a gap in time: every step from the last
+    # exceeding one to the next must follow its predecessor.
+    if (all(adjacent[(starts[k] - 1L):ends[k]])) {
       flag[span] <- TRUE
     }
   }
@@ -255,21 +290,30 @@ event_sum <- function(id, values) {
 
 #' Warn when the threshold rests on too few values
 #'
+#' Counts the values present in each group, not its rows, and warns on the
+#' thinnest group that has any: a cell whose later years are all `NA` still has
+#' a row for every month, but its threshold rests only on what is left.
+#'
+#' @param values the covariate
 #' @param groups the climatological grouping
 #' @param percentile the requested percentile
 #' @return invisible `NULL`
 #' @keywords internal
-warn_thin_threshold <- function(groups, percentile) {
-  per_group <- table(groups)
+warn_thin_threshold <- function(values, groups, percentile) {
+  per_group <- tapply(!is.na(values), groups, sum)
+  # A group with no values at all forms no threshold and flags nothing.
+  per_group <- per_group[per_group > 0]
   if (length(per_group) == 0) return(invisible(NULL))
   # Below this many values the percentile is just the extreme of the sample.
   needed <- max(3, ceiling(1 / min(percentile, 1 - percentile)))
 
-  if (max(per_group) < needed) {
+  if (min(per_group) < needed) {
     warning(
-      "The ", format(100 * percentile), "th percentile is being taken over at ",
-      "most ", max(per_group), " value(s) per cell-month, so it is close to ",
-      "the extreme of the sample\n  rather than a threshold, and a large ",
+      "The ", format(100 * percentile), "th percentile is being taken over as ",
+      "few as ", min(per_group), " value(s) per cell-month (",
+      sum(per_group < needed), " of ", length(per_group), " cell-months have ",
+      "fewer than ", needed, "),\n  so there it is close to ",
+      "the extreme of the sample rather than a threshold, and a large ",
       "fraction of steps will be flagged.",
       "\n  Hobday et al. use a 30-year baseline. Fetch a longer series before ",
       "reading anything\n  into the events.",

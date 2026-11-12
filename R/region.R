@@ -1,8 +1,17 @@
 #' Anomaly of a covariate averaged over a box
 #'
-#' Averages a covariate over a lon/lat box in each time step, then subtracts a
-#' reference to give an anomaly. The result is **one number per time step**,
-#' broadcast to every row, so it behaves like a climate index rather than a map.
+#' Takes each cell's departure from its own reference, then averages those
+#' departures over a lon/lat box in each time step. The result is **one number
+#' per time step**, broadcast to every row, so it behaves like a climate index
+#' rather than a map.
+#'
+#' The order matters when cells come and go. Averaging the values first and
+#' subtracting afterwards turns a change in which cells were observed into a
+#' change in the index: a box of a 30 PSU cell and a 34 PSU cell reads fresh in
+#' any month the 34 cell is missing. Averaging departures does not, because a
+#' missing cell removes its anomaly from the mean, not its level. Steps where
+#' too few cells were observed to stand for the box are `NA`; see
+#' `min_coverage`.
 #'
 #' This is the simplest of the region-scale indices and often the most robust.
 #' It asks whether conditions in a place were unusual, without needing velocities
@@ -19,13 +28,18 @@
 #'   as datamatch's access functions return
 #' @param var covariate column to average
 #' @param box named list with `xmin`, `xmax`, `ymin`, `ymax`, in degrees
-#' @param reference `"climatology"` (the default) removes a separate mean per
-#'   calendar month, so only departures from the usual conditions for that month
-#'   survive. `"record"` removes one mean over the whole series, leaving the
-#'   seasonal cycle in. `"none"` returns the box mean itself. A climatology
-#'   needs several years: a calendar month seen only once is its own mean, so its
+#' @param reference `"climatology"` (the default) removes each cell's own mean
+#'   per calendar month, so only departures from the usual conditions for that
+#'   month survive. `"record"` removes each cell's mean over the whole series,
+#'   leaving the seasonal cycle in. `"none"` returns the box mean of the values
+#'   themselves, which does move with coverage. A climatology needs several
+#'   years: a cell's calendar month seen only once is its own mean, so its
 #'   anomaly is exactly zero and the function warns.
 #' @param name name for the new column
+#' @param min_coverage the fraction of the box's cells, counting those with a
+#'   value at any step, that must have a value at a step for it to be reported.
+#'   Below it the step is `NA`. A step with no cells at all is always `NA`
+
 #' @return `env_dat` with an anomaly column added, in the units of `var`
 #' @examples
 #' \dontrun{
@@ -37,9 +51,11 @@
 #' @export
 box_anomaly <- function(env_dat, var, box,
                         reference = c("climatology", "record", "none"),
-                        name = NULL) {
+                        name = NULL, min_coverage = 0.5) {
   reference <- match.arg(reference)
   resolve_vars(env_dat, var)
+  warn_undated(env_dat)
+  check_unique_locations(env_dat, match_step_index(env_dat, time_steps(env_dat)))
   box <- check_box(box)
 
   xy <- sf::st_coordinates(env_dat)
@@ -55,34 +71,61 @@ box_anomaly <- function(env_dat, var, box,
          call. = FALSE)
   }
 
+  if (!is.numeric(min_coverage) || length(min_coverage) != 1 ||
+      !is.finite(min_coverage) || min_coverage < 0 || min_coverage > 1) {
+    stop("`min_coverage` must be a single number between 0 and 1.",
+         call. = FALSE)
+  }
+
   steps <- time_steps(env_dat)
   step_index <- match_step_index(env_dat, steps)
   values <- env_dat[[var]]
+  cells <- location_key(env_dat)
 
-  # One mean per time step, over the cells inside the box.
-  box_mean <- vapply(seq_len(nrow(steps)), function(i) {
-    mean(values[step_index == i & inside], na.rm = TRUE)
-  }, numeric(1))
+  # Each cell against its own reference first, so a cell dropping out of a step
+  # removes its anomaly from the average rather than its level.
+  groups <- anomaly_groups(env_dat, reference)
+  departure <- if (reference == "none") {
+    values
+  } else {
+    values - group_stat(values, groups, mean)
+  }
 
   if (reference == "climatology") {
-    per_month <- table(steps$MONTH[!is.na(box_mean)])
-    if (length(per_month) == 0 || min(per_month) < 2) {
-      warning("box_anomaly(): some calendar months have a single box mean, so ",
-              "their anomaly is exactly zero.",
+    per_group <- tapply(!is.na(values[inside]), groups[inside], sum)
+    per_group <- per_group[per_group > 0]
+    if (length(per_group) == 0 || min(per_group) < 2) {
+      warning("box_anomaly(): some cells have a single value in a calendar ",
+              "month, so their anomaly\n  for that month is exactly zero.",
               "\n  A monthly climatology needs several years: with one year ",
               "there is one value per month to average.",
               "\n  Fetch a longer series, or use reference = \"record\" to ",
               "compare against the whole-series mean instead.", call. = FALSE)
+    } else if (min(per_group) == 2) {
+      warning("box_anomaly(): some cells have only two values in a calendar ",
+              "month, so their anomalies
+  for that month are plus or minus ",
+              "half the difference between the two.",
+              "
+  Fetch a longer series for an anomaly against a ",
+              "climatology.", call. = FALSE)
     }
   }
 
-  anomaly <- switch(
-    reference,
-    none = box_mean,
-    record = box_mean - mean(box_mean, na.rm = TRUE),
-    climatology = box_mean - stats::ave(box_mean, steps$MONTH,
-                                        FUN = function(z) mean(z, na.rm = TRUE))
-  )
+  # Coverage is measured against the cells the box ever has a value for, so a
+  # land cell inside the box does not count against every step.
+  observed <- inside & !is.na(values)
+  n_cells <- length(unique(cells[observed]))
+
+  # One mean per time step, over the cells inside the box.
+  anomaly <- vapply(seq_len(nrow(steps)), function(i) {
+    here <- departure[step_index == i & observed]
+    # The tolerance stops 0.3 * 10 = 3.0000000000000004 refusing three cells.
+    if (length(here) == 0 || length(here) < min_coverage * n_cells - 1e-9) {
+      return(NA_real_)
+    }
+    mean(here)
+  }, numeric(1))
 
   suffix <- switch(reference, none = "_box", record = "_box_anom",
                    climatology = "_box_anom")
@@ -117,6 +160,7 @@ box_anomaly <- function(env_dat, var, box,
 #' @param salinity name of the surface salinity column, in PSU
 #' @param reference passed to [box_anomaly()]
 #' @param name name for the new column
+#' @param min_coverage passed to [box_anomaly()]
 #' @return `env_dat` with an `egom_salinity` column, in PSU
 #' @references
 #' Grodsky SA, Vandemark D, Levin J (2025). An eastern Gulf of Maine salinity
@@ -131,9 +175,10 @@ box_anomaly <- function(env_dat, var, box,
 #' @export
 eastern_gom_salinity <- function(env_dat, salinity = "SSS",
                                  reference = c("climatology", "record", "none"),
-                                 name = "egom_salinity") {
+                                 name = "egom_salinity", min_coverage = 0.5) {
   box_anomaly(env_dat, var = salinity, box = eastern_gom_box(),
-              reference = match.arg(reference), name = name)
+              reference = match.arg(reference), name = name,
+              min_coverage = min_coverage)
 }
 
 #' The eastern Gulf of Maine box

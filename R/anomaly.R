@@ -50,6 +50,13 @@
 #' failure — a column of zeroes is a perfectly plausible-looking covariate — so
 #' it warns.
 #'
+#' The check counts values, not rows, and is made per covariate: it warns if
+#' **any** cell-month has a single value, even when every other is well
+#' covered. A cell whose second year is all `NA` has two rows per month but one
+#' value, and reads zero beside neighbours that do not. With `detrend = TRUE`
+#' the same holds for a calendar month seen once, which the seasonal term
+#' absorbs exactly, and it warns there too.
+#'
 #' The same applies to `standardize`, which needs at least two values per group
 #' to have a standard deviation at all.
 #'
@@ -87,10 +94,13 @@ cell_anomaly <- function(env_dat, vars = NULL,
   suffix <- suffix %||% if (standardize) "_z" else "_anom"
 
   groups <- anomaly_groups(env_dat, reference)
-  if (!detrend) warn_thin_climatology(groups, reference, standardize)
 
   for (v in vars) {
     values <- env_dat[[v]]
+    # Per covariate, because each has its own missing values. When detrending,
+    # the zero-anomaly case is checked inside the fit, where it can be seen.
+    warn_thin_climatology(values, groups, reference, standardize, var = v,
+                          zeros = !detrend)
     centred <- if (detrend) {
       detrended_anomaly(env_dat, values, reference)
     } else {
@@ -123,11 +133,19 @@ detrended_anomaly <- function(env_dat, values, reference) {
 
   out <- rep(NA_real_, length(values))
   thin <- 0L
+  lone <- 0L
   cell_rows <- split(seq_along(values), cells)
 
   for (rows in cell_rows) {
     piece <- decompose_one(values[rows], elapsed[rows], months[rows], degree = 1)
     thin <- thin + piece$too_thin
+    # Where the seasonal term is fitted, a calendar month seen once has a term
+    # of its own that absorbs it, and its anomaly is exactly zero.
+    seen <- table(months[rows][!is.na(values[rows])])
+    if (reference == "climatology" && !piece$too_thin && !piece$too_short &&
+        any(seen == 1)) {
+      lone <- lone + 1L
+    }
     out[rows] <- if (reference == "climatology") {
       piece$residual
     } else {
@@ -142,6 +160,15 @@ detrended_anomaly <- function(env_dat, values, reference) {
       "term, which needs at least two\n  calendar months present and one of ",
       "them seen in more than one year. For those the\n  anomaly is detrended ",
       "but not deseasonalised, so the seasonal cycle is still in it.",
+      call. = FALSE
+    )
+  }
+  if (lone > 0) {
+    warning(
+      lone, " of ", length(cell_rows), " cell(s) have a calendar month with a ",
+      "single value, so its anomaly\n  is exactly zero: the month's seasonal ",
+      "term is that value. Fetch a longer series, or\n  use reference = ",
+      "\"record\" to keep the seasonal cycle in.",
       call. = FALSE
     )
   }
@@ -180,19 +207,35 @@ group_stat <- function(values, groups, fun) {
 
 #' Warn when there is not enough history to form the requested anomaly
 #'
+#' Counts the values present in each group, not its rows, and warns on the
+#' thinnest group that has any: at one value the anomaly is zero, at two it is
+#' plus or minus half their difference. A cell whose second year is all `NA` has two
+#' rows per month and one value, and its anomalies are exactly zero however
+#' well covered its neighbours are. Groups with no values at all, such as land
+#' cells, produce `NA` rather than a misleading number and are not counted.
+#'
+#' @param values the covariate
 #' @param groups the grouping vector
 #' @param reference `"climatology"` or `"record"`
 #' @param standardize whether a standard deviation is also needed
+#' @param var the covariate's name, for the message
+#' @param zeros whether to check for single-value groups giving zero anomalies.
+#'   `FALSE` when detrending, where the fit decides that instead
 #' @return invisible `NULL`, called for the warning
 #' @keywords internal
-warn_thin_climatology <- function(groups, reference, standardize) {
-  per_group <- table(groups)
-  most <- if (length(per_group) == 0) 0 else max(per_group)
+warn_thin_climatology <- function(values, groups, reference, standardize,
+                                  var = "the covariate", zeros = TRUE) {
+  per_group <- tapply(!is.na(values), groups, sum)
+  per_group <- per_group[per_group > 0]
+  if (length(per_group) == 0) return(invisible(NULL))
+  unit <- if (reference == "climatology") "cell-month" else "cell"
 
-  if (most < 2) {
+  if (zeros && min(per_group) < 2) {
+    thin <- sum(per_group < 2)
     warning(
-      "Every ", if (reference == "climatology") "cell-month" else "cell",
-      " has a single value, so its mean is that value and every anomaly is ",
+      var, ": ", thin, " of ", length(per_group), " ", unit, "s ",
+      if (thin == 1) "has" else "have",
+      " a single value, so the mean is that value and the anomaly is ",
       "exactly zero.",
       if (reference == "climatology")
         "\n  A monthly climatology needs several years: with one year there is "
@@ -207,10 +250,30 @@ warn_thin_climatology <- function(groups, reference, standardize) {
     return(invisible(NULL))
   }
 
+  # Two values have a mean halfway between them, so their anomalies are equal
+  # and opposite: plus and minus half the difference, whatever happened. That is
+  # a comparison of two years, not a departure from a typical state.
+  if (zeros && min(per_group) == 2) {
+    thin <- sum(per_group == 2)
+    warning(
+      var, ": ", thin, " of ", length(per_group), " ", unit, "s ",
+      if (thin == 1) "has" else "have",
+      " only two values, so each anomaly is plus or minus half their ",
+      "difference.",
+      "
+  A two-year climatology compares the two years with each other ",
+      "rather than with a typical state.",
+      "
+  Fetch a longer series for an anomaly against a climatology.",
+      call. = FALSE
+    )
+  }
+
   if (standardize && min(per_group) < 2) {
     thin <- sum(per_group < 2)
     warning(
-      "standardize = TRUE needs at least two values per group, and ", thin,
+      var, ": standardize = TRUE needs at least two values per group, and ",
+      thin,
       " of ", length(per_group), " have one.",
       "\n  Those become NA, because a single value has no standard deviation.",
       call. = FALSE

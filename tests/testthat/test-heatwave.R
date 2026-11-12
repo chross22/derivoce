@@ -9,10 +9,10 @@
 # what min_steps does is the substance of the definition, not a detail.
 #
 # Two things are easy to get wrong and invisible if untested: a run must be
-# consecutive in *time*, not merely in row order, so a cell missing from a step
-# must break its event; and the cold-spell case is the same code with a sign
-# flipped, exactly the reuse that silently reports every cold month as a
-# heatwave.
+# consecutive in calendar *time*, not merely in row order, so a step missing
+# from a cell or from the whole record must split its event; and the cold-spell
+# case is the same code with a sign flipped, exactly the reuse that silently
+# reports every cold month as a heatwave.
 
 # Deterministic, with a seasonal cycle and enough spread between years that a
 # 90th percentile is a real threshold rather than the sample maximum.
@@ -156,18 +156,85 @@ test_that("a cell missing from a step breaks that cell's event", {
   expect_false(any(result$mhw_event[warm]))
 })
 
-test_that("a step missing from the whole record closes the gap it left", {
-  # Documented behaviour rather than desirable behaviour: the step is not in
-  # the sequence at all, so its neighbours are adjacent and the event runs
-  # through. Pinned here so it cannot change unnoticed.
-  env <- wave_field(spike(2011, c(3, 4, 6), 30))
-  env <- env[!(env$YEAR == 2011 & env$MONTH == 5), ]
+test_that("a cell missing a step splits its run there rather than losing it", {
+  # Warm March to September; one cell has no June. That cell cannot be shown to
+  # have stayed warm through June, but it plainly was warm either side of it.
+  env <- wave_field(spike(2011, 3:9, 30))
+  xy <- sf::st_coordinates(env)
+  gapped <- xy[, 1] == -70 & xy[, 2] == 43
+  env <- env[!(env$YEAR == 2011 & env$MONTH == 6 & gapped), ]
+  xy <- sf::st_coordinates(env)
+  gapped <- xy[, 1] == -70 & xy[, 2] == 43
 
   result <- marine_heatwave(env, "SST", min_steps = 3)
 
-  warm <- env$YEAR == 2011 & env$MONTH %in% c(3, 4, 6)
-  expect_true(all(result$mhw_event[warm]))
-  expect_equal(unique(result$mhw_duration[warm]), 3L)
+  warm <- env$YEAR == 2011 & env$MONTH %in% 3:9
+  # Two events of three either side of the gap, not none.
+  expect_true(all(result$mhw_event[warm & gapped]))
+  expect_equal(unique(result$mhw_duration[warm & gapped]), 3L)
+  expect_equal(length(unique(result$mhw_cumulative[warm & gapped])), 2L)
+  # The other cells are untouched: one event of seven.
+  expect_equal(unique(result$mhw_duration[warm & !gapped]), 7L)
+})
+
+test_that("a step missing from the whole record breaks the event", {
+  # Adjacency is in calendar time, so dropping May from every cell leaves a
+  # one-month hole that no event can run through.
+  env <- wave_field(spike(2011, c(3, 4, 6), 30))
+  env <- env[!(env$YEAR == 2011 & env$MONTH == 5), ]
+
+  expect_false(any(marine_heatwave(env, "SST", min_steps = 3)$mhw_event))
+
+  result <- marine_heatwave(env, "SST", min_steps = 2)
+  expect_true(all(result$mhw_event[env$YEAR == 2011 & env$MONTH %in% 3:4]))
+  expect_false(any(result$mhw_event[env$YEAR == 2011 & env$MONTH == 6]))
+  expect_equal(unique(result$mhw_duration[env$YEAR == 2011 &
+                                            env$MONTH %in% 3:4]), 2L)
+})
+
+test_that("max_gap does not bridge a step missing from the record", {
+  # Warm March-April, ordinary May, June absent, warm July-August. The May
+  # interruption is one step in the data but two months in time.
+  env <- wave_field(spike(2011, c(3, 4, 7, 8), 30))
+  env <- env[!(env$YEAR == 2011 & env$MONTH == 6), ]
+
+  result <- marine_heatwave(env, "SST", min_steps = 1, max_gap = 2)
+
+  may <- env$YEAR == 2011 & env$MONTH == 5
+  expect_false(any(result$mhw_event[may]))
+  # July-August is its own event, not the end of one running from March. (The
+  # March event may reach further back: ordinary exceedances in the baseline
+  # can be bridged to it.)
+  summer <- env$YEAR == 2011 & env$MONTH %in% 7:8
+  expect_equal(unique(result$mhw_duration[summer]), 2L)
+})
+
+test_that("on daily data adjacency is in days", {
+  grid <- expand.grid(x = c(-70, -69.5), y = 43)
+  days <- seq(as.Date("2000-01-01"), as.Date("2011-03-31"), by = "day")
+  days <- days[format(days, "%m") %in% c("01", "02", "03")]
+  frames <- lapply(days, function(d) {
+    f <- grid
+    f$YEAR <- as.integer(format(d, "%Y"))
+    f$MONTH <- as.integer(format(d, "%m"))
+    f$DAY <- as.integer(format(d, "%d"))
+    f$SST <- 10 + 0.1 * ((as.integer(d) * 7) %% 11)
+    f
+  })
+  env <- sf::st_as_sf(do.call(rbind, frames), coords = c("x", "y"), crs = 4326)
+  date <- as.Date(paste(env$YEAR, env$MONTH, env$DAY, sep = "-"))
+  hot <- date >= as.Date("2011-02-10") & date <= as.Date("2011-02-14")
+  env$SST[hot] <- 30
+  # The 12th is missing from every cell.
+  keep <- date != as.Date("2011-02-12")
+  env <- env[keep, ]
+  hot <- hot[keep]
+
+  result <- marine_heatwave(env, "SST", min_steps = 2)
+
+  # Two events of two days, not one of four.
+  expect_true(all(result$mhw_event[hot]))
+  expect_equal(unique(result$mhw_duration[hot]), 2L)
 })
 
 test_that("cumulative intensity is the total over the event", {
@@ -230,6 +297,16 @@ test_that("each cell gets its own threshold", {
 test_that("a short baseline warns that the threshold is just the sample maximum", {
   env <- wave_field(years = 2000:2001, months = 1L)
   expect_warning(marine_heatwave(env, "SST"), "percentile")
+})
+
+test_that("the thin-threshold warning counts values, and the thinnest cell", {
+  # Twelve years everywhere, but one cell has values in only two of them. Its
+  # rows are all there, so a row count would see twelve and stay quiet.
+  env <- wave_field()
+  xy <- sf::st_coordinates(env)
+  env$SST[xy[, 1] == -70 & xy[, 2] == 43 & env$YEAR > 2001] <- NA
+
+  expect_warning(marine_heatwave(env, "SST"), "as few as 2")
 })
 
 test_that("only the requested measures are added", {

@@ -124,7 +124,7 @@ test_that("eastern_gom_salinity is box_anomaly over a fixed, inspectable box", {
 
   env <- make_env(function(lon, lat, year, month) 32 + month,
                   lon = seq(-68, -66, by = 0.25), lat = seq(43, 44.5, by = 0.25),
-                  years = 2020:2021, months = 1:3)
+                  years = 2020:2022, months = 1:3)
   env$SSS <- env$SST
 
   result <- eastern_gom_salinity(env)
@@ -186,9 +186,61 @@ test_that("a climatology from a single year warns that every anomaly is zero", {
 
   expect_warning(
     result <- box_anomaly(env, "SST", whole_box, reference = "climatology"),
-    "single box mean"
+    "single value"
   )
   expect_true(all(result$SST_box_anom == 0))
+})
+
+test_that("a cell dropping out is not read as a change in the box", {
+  # Two constant cells, 30 and 34 PSU. The 34 cell is missing one January. A
+  # mean over whichever cells are present drops to 30 that month, which is a
+  # change in coverage, not in salinity.
+  env <- make_env(function(lon, lat, year, month) ifelse(lon < -69.75, 30, 34),
+                  lon = c(-70, -69.5), lat = 43, years = 2020:2023,
+                  months = 1:3)
+  env$SST[env$YEAR == 2022 & env$MONTH == 1 &
+            sf::st_coordinates(env)[, 1] > -69.75] <- NA
+
+  for (reference in c("climatology", "record")) {
+    result <- box_anomaly(env, "SST", whole_box, reference = reference)
+    expect_true(all(abs(result$SST_box_anom) < 1e-9), info = reference)
+  }
+})
+
+test_that("a step below min_coverage is NA", {
+  env <- make_env(function(lon, lat, year, month) lon + year,
+                  lon = c(-70, -69.5), lat = c(43, 43.5), years = 2020:2023,
+                  months = 1:2)
+  gone <- env$YEAR == 2021 & env$MONTH == 2 &
+    !(sf::st_coordinates(env)[, 1] == -70 & sf::st_coordinates(env)[, 2] == 43)
+  env$SST[gone] <- NA
+  step <- env$YEAR == 2021 & env$MONTH == 2
+
+  # One of four cells present.
+  strict <- box_anomaly(env, "SST", whole_box)
+  expect_true(all(is.na(strict$SST_box_anom[step])))
+  expect_false(anyNA(strict$SST_box_anom[!step]))
+
+  loose <- box_anomaly(env, "SST", whole_box, min_coverage = 0.25)
+  expect_false(anyNA(loose$SST_box_anom[step]))
+
+  expect_error(box_anomaly(env, "SST", whole_box, min_coverage = 2),
+               "min_coverage")
+})
+
+test_that("a step with nothing in the box is NA, not NaN", {
+  env <- make_env(function(lon, lat, year, month) lon + year,
+                  years = 2020:2023, months = 1:2)
+  step <- env$YEAR == 2021 & env$MONTH == 2
+  env$SST[step] <- NA
+
+  for (reference in c("none", "record", "climatology")) {
+    column <- if (reference == "none") "SST_box" else "SST_box_anom"
+    result <- box_anomaly(env, "SST", whole_box, reference = reference,
+                          min_coverage = 0)[[column]]
+    expect_true(all(is.na(result[step]) & !is.nan(result[step])),
+                info = reference)
+  }
 })
 
 test_that("a climatology from several years stays quiet", {
@@ -196,4 +248,12 @@ test_that("a climatology from several years stays quiet", {
                   years = 2020:2022, months = 1:12)
 
   expect_false(warned(box_anomaly(env, "SST", whole_box, reference = "climatology")))
+})
+
+test_that("a two-year climatology warns that it only compares the two years", {
+  env <- make_env(function(lon, lat, year, month) lon + year,
+                  years = 2020:2021, months = 1:2)
+
+  expect_warning(box_anomaly(env, "SST", whole_box), "only two values")
+  expect_no_warning(box_anomaly(env, "SST", whole_box, reference = "record"))
 })

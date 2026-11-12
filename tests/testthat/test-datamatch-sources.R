@@ -240,7 +240,7 @@ test_that("every temporal derivation works on an unstructured mesh", {
 })
 
 test_that("the derivations that need only coordinates work on a mesh too", {
-  mesh <- mesh_env(2000:2001)
+  mesh <- mesh_env(2000:2002)
 
   expect_no_error(box_anomaly(mesh, "SST", box = list(
     xmin = -70, xmax = -69, ymin = 42.5, ymax = 43.5)))
