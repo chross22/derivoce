@@ -191,3 +191,32 @@ test_that("bad arguments are rejected", {
   expect_error(residence_time(env, step_hours = 0), "positive")
   expect_error(residence_time(env, box = list(xmin = 1)), "xmin")
 })
+
+test_that("a single time step is not held steady", {
+  env <- steady_field(u = 0.5, months = 1)
+  box <- list(xmin = -69.5, xmax = -68.5, ymin = 42.9, ymax = 43.1)
+
+  expect_warning(result <- residence_time(env, box, max_days = 10),
+                 "record ended")
+  expect_true(all(is.na(result$forward_residence)))
+})
+
+test_that("a particle that runs aground is NA, not carried across the land", {
+  # A one-cell wall of land at -69. Water west of it flows east into it.
+  env <- steady_field(u = 0.5)
+  on_wall <- abs(sf::st_coordinates(env)[, 1] - -69) < 1e-9
+  env$UO[on_wall] <- NA
+  env$VO[on_wall] <- NA
+  box <- list(xmin = -69.75, xmax = -68.25, ymin = 42.9, ymax = 43.1)
+
+  result <- suppressWarnings(residence_time(env, box, max_days = 20))
+
+  # Starting west of the wall, the only way out of the box is through it.
+  west <- sf::st_coordinates(env)[, 1] < -69
+  expect_true(all(is.na(result$forward_residence[west])))
+  # East of it the water leaves the box normally, from any step with a 20-day
+  # record ahead of it.
+  east <- inside_box(sf::st_coordinates(env), box) & !west & !on_wall &
+    env$MONTH < 3
+  expect_false(anyNA(result$forward_residence[east]))
+})

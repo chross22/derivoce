@@ -99,6 +99,40 @@ test_that("a rolling reference keeps only variability faster than its window", {
   expect_gt(mean(against_record$EKE), mean(against_rolling$EKE))
 })
 
+test_that("a rolling reference warns when the record has gaps", {
+  # The window counts positions in the record, so across a gap three steps
+  # span more time than three steps elsewhere: here March, July and August.
+  gappy <- make_velocity(function(lon, lat, month) rep(month * 0.1, length(lon)),
+                         months = c(1:3, 7:9))
+  expect_warning(eke(gappy, reference = 3), "irregular")
+
+  # A month apart is regular, though months differ in length.
+  monthly <- make_velocity(function(lon, lat, month) rep(month * 0.1, length(lon)),
+                           months = 1:12)
+  expect_no_warning(eke(monthly, reference = 3))
+
+  # The record and climatology means do not count positions, so do not care.
+  expect_no_warning(eke(gappy))
+  expect_no_warning(eke(gappy, reference = "climatology"))
+})
+
+test_that("a daily record missing a day is irregular", {
+  days <- c(1:5, 7:10)
+  frames <- lapply(days, function(d) {
+    grid <- expand.grid(x = seq(-70, -69, by = 0.5), y = seq(42, 43, by = 0.5))
+    grid$UO <- d * 0.01
+    grid$VO <- 0
+    grid$YEAR <- 2020
+    grid$MONTH <- 1
+    grid$DAY <- d
+    grid
+  })
+  env <- sf::st_as_sf(do.call(rbind, frames), coords = c("x", "y"), crs = 4326)
+
+  expect_warning(eke(env, reference = 3), "irregular")
+  expect_no_warning(eke(env[env$DAY <= 5, ], reference = 3))
+})
+
 test_that("invalid references are rejected", {
   env <- make_velocity(function(lon, lat, month) rep(0.1, length(lon)))
 

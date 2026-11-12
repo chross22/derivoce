@@ -77,7 +77,10 @@ current_speed <- function(env_dat, u = "UO", v = "VO", name = "speed") {
 #' @param u name of the eastward velocity column, in m/s
 #' @param v name of the northward velocity column, in m/s
 #' @param reference `"record"`, `"climatology"`, or a positive integer number of
-#'   time steps for a centred rolling mean
+#'   time steps for a centred rolling mean. The rolling window counts positions
+#'   in the record, not time, so across a gap it spans more time than
+#'   elsewhere; a warning is given when the steps are irregularly spaced (a
+#'   monthly record on the same day of each month counts as regular)
 #' @param name name for the new column
 #' @return `env_dat` with an EKE column added, in m^2/s^2
 #' @examples
@@ -92,6 +95,8 @@ current_speed <- function(env_dat, u = "UO", v = "VO", name = "speed") {
 #' @export
 eke <- function(env_dat, u = "UO", v = "VO", reference = "record", name = "EKE") {
   resolve_vars(env_dat, c(u, v))
+  warn_undated(env_dat)
+  check_unique_locations(env_dat, match_step_index(env_dat, time_steps(env_dat)))
 
   if (is.numeric(reference) && reference < 2) {
     stop("A numeric reference must be at least 2; a rolling mean of one step ",
@@ -100,6 +105,16 @@ eke <- function(env_dat, u = "UO", v = "VO", reference = "record", name = "EKE")
   if (is.character(reference) && !(reference %in% c("record", "climatology"))) {
     stop("reference must be \"record\", \"climatology\", or a positive integer.",
          call. = FALSE)
+  }
+
+  if (is.numeric(reference) && !regular_steps(time_steps(env_dat))) {
+    warning(
+      "The record's time steps are irregularly spaced, so a rolling reference ",
+      "of ", reference, " steps\n  spans more time across a gap than elsewhere: ",
+      "the window counts positions in the record,\n  not time. Anomalies near ",
+      "a gap are measured against a longer, slower mean. Fill or split\n  the ",
+      "record at its gaps, or use reference = \"record\" or \"climatology\".",
+      call. = FALSE)
   }
 
   u_anomaly <- anomaly(env_dat, u, reference)
@@ -134,6 +149,29 @@ anomaly <- function(env_dat, var, reference) {
   }
 
   rolling_anomaly(env_dat, values, location, window = reference)
+}
+
+#' Whether a record's time steps are evenly spaced
+#'
+#' Evenly spaced in time, or in calendar months when every step falls on the
+#' same day and hour of its month: a monthly record is regular though its
+#' months differ in length. Every gap must equal the first: [is_regular()]
+#' would not do, since it accepts a lattice with missing rows, and a missing
+#' step is exactly the irregularity that matters here.
+#'
+#' @param steps a time-step table from [time_steps()]
+#' @return `TRUE` if the spacing is regular, or there are fewer than three steps
+#' @keywords internal
+regular_steps <- function(steps) {
+  if (nrow(steps) < 3) return(TRUE)
+  evenly_spaced <- function(t) {
+    gaps <- diff(t)
+    all(abs(gaps - gaps[1]) <= 1e-3 * gaps[1])
+  }
+  if (evenly_spaced(step_time_days(steps))) return(TRUE)
+  same_day <- length(unique(steps$DAY)) == 1 &&
+    (!"HOUR" %in% names(steps) || length(unique(steps$HOUR)) == 1)
+  same_day && evenly_spaced(steps$YEAR * 12 + steps$MONTH)
 }
 
 #' Anomaly against a centred rolling mean

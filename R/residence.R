@@ -51,7 +51,10 @@
 #'   how long it has already been there
 #' @param name name for the new column
 #' @return `env_dat` with a residence time column, in days. `NA` outside the box
-#'   and for particles that left the velocity field without leaving the box
+#'   and for particles that left the velocity field or ran aground without
+#'   leaving the box. A particle runs aground when any cell its velocity is
+#'   interpolated from is land (`NA` velocity). A record of a single time step
+#'   has no flow to follow, so every particle is `NA`
 #' @examples
 #' \dontrun{
 #' # Retention in the eastern Gulf of Maine.
@@ -64,6 +67,7 @@ residence_time <- function(env_dat, box = NULL, u = "UO", v = "VO",
                            direction = c("forward", "backward"), name = NULL) {
   direction <- match.arg(direction)
   resolve_vars(env_dat, c(u, v))
+  warn_undated(env_dat)
 
   if (max_days <= 0) {
     stop("max_days must be positive; use `direction` to look into the past.",
@@ -78,9 +82,7 @@ residence_time <- function(env_dat, box = NULL, u = "UO", v = "VO",
 
   steps <- time_steps(env_dat)
   step_times <- step_time_days(steps)
-  velocity <- lapply(seq_len(nrow(steps)), function(i) {
-    rasterize_step(env_dat[step_rows(env_dat, steps[i, ]), ], c(u, v))
-  })
+  velocity <- velocity_fields(env_dat, steps, u, v)
 
   sign <- if (direction == "backward") -1 else 1
   step_days <- step_hours / 24
@@ -169,7 +171,8 @@ extent_box <- function(env_dat) {
 #'
 #' @param released particles released
 #' @param censored particles still inside when the window ended
-#' @param escaped particles that left the velocity field without leaving the box
+#' @param escaped particles that left the velocity field or ran aground without
+#'   leaving the box
 #' @param max_days the window
 #' @param beyond particles still inside the box when the record ended
 #' @return invisible `NULL`
@@ -211,12 +214,13 @@ warn_residence <- function(released, censored, escaped, max_days, beyond = 0L) {
 
   if (escaped > 0) {
     warning(
-      escaped, " of ", released, " particles left the velocity field while ",
-      "still inside the box, and are NA.",
-      "\n  That happens where the box reaches the edge of the fetched domain: ",
-      "the particle went\n  somewhere the data does not cover, so whether it ",
-      "was still residing is unknowable.",
-      "\n  Fetch a larger bounding box, or move the box inside the domain.",
+      escaped, " of ", released, " particles left the velocity field or ran ",
+      "aground while still inside the box, and are NA.",
+      "\n  That happens where the box reaches the edge of the fetched domain, ",
+      "or the coast: the particle\n  went somewhere the data does not cover, ",
+      "so whether it was still residing is unknowable.",
+      "\n  Fetch a larger bounding box, or move the box inside the domain and ",
+      "away from land.",
       call. = FALSE
     )
   }

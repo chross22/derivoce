@@ -175,7 +175,10 @@ distance_to_eddy <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
     if (all(is.na(terra::values(cores)))) {
       out <- terra::ifel(is.na(cores), NA, NA)
     } else {
-      out <- terra::distance(cores) / scale
+      # terra::distance() fills every NA cell, including those where there was
+      # nothing to judge. `defined` is 1 or NA, so multiplying puts those back,
+      # as detect_eddies() does for in_eddy.
+      out <- found$defined * terra::distance(cores) / scale
     }
     names(out) <- "eddy_distance__tmp"
     out

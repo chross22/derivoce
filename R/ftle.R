@@ -54,7 +54,11 @@
 #'   step at typical shelf speeds.
 #' @param name name for the new column
 #' @return `env_dat` with an FTLE column added, in units of 1/day. Grid-boundary
-#'   cells and particles that leave the domain or run aground are `NA`.
+#'   cells and particles that leave the domain or run aground are `NA`. A
+#'   particle runs aground when any of the four cells its velocity is
+#'   interpolated from is land (`NA` velocity), so a single land cell is a
+#'   barrier. Steps whose window runs past either end of the record are `NA`
+#'   too, which on a record of a single time step is every step.
 #' @examples
 #' \dontrun{
 #' env <- datamatch::accessCopernicus(
@@ -79,6 +83,7 @@ ftle <- function(env_dat, u = "UO", v = "VO", integration_days = 14,
                  name = NULL) {
   direction <- match.arg(direction)
   resolve_vars(env_dat, c(u, v))
+  warn_undated(env_dat)
 
   if (integration_days <= 0) {
     stop("integration_days must be positive; use `direction` to integrate ",
@@ -91,13 +96,12 @@ ftle <- function(env_dat, u = "UO", v = "VO", integration_days = 14,
 
   steps <- time_steps(env_dat)
   step_times <- step_time_days(steps)
-  velocity <- lapply(seq_len(nrow(steps)), function(i) {
-    rasterize_step(env_dat[step_rows(env_dat, steps[i, ]), ], c(u, v))
-  })
+  velocity <- velocity_fields(env_dat, steps, u, v)
 
   sign <- if (direction == "backward") -1 else 1
   result <- rep(NA_real_, nrow(env_dat))
   left_domain <- 0
+  past_record <- 0
   particles <- 0
 
   for (i in seq_len(nrow(steps))) {
@@ -111,8 +115,13 @@ ftle <- function(env_dat, u = "UO", v = "VO", integration_days = 14,
 
     # A particle whose trajectory ran outside the velocity field comes back NA,
     # and poisons the central differences of its neighbours too. Counting them
-    # is what lets an empty result be explained rather than just returned.
-    left_domain <- left_domain + sum(!stats::complete.cases(final))
+    # is what lets an empty result be explained rather than just returned. The
+    # two reasons are counted apart because they call for different fixes: a
+    # larger box for one, a longer series for the other.
+    lost <- !stats::complete.cases(final)
+    ran_out <- attr(final, "past_record")
+    left_domain <- left_domain + sum(lost & !ran_out)
+    past_record <- past_record + sum(ran_out)
     particles <- particles + nrow(final)
 
     result[rows] <- ftle_from_flow_map(seeds, final, integration_days)
@@ -121,22 +130,34 @@ ftle <- function(env_dat, u = "UO", v = "VO", integration_days = 14,
   scale <- flow_scale(env_dat, u, v)
   reach <- displacement_km(scale$speed, integration_days)
   edge <- if (direction == "backward") "upstream" else "downstream"
+  record_edge <- if (direction == "backward") "start" else "end"
 
   warn_lagrangian(
     "ftle", mean(is.na(result)),
     detail = paste0(
+      if (nrow(steps) == 1) paste0(
+        "The record has a single time step, so there is no flow to follow over ",
+        "any window: one field has no time extent, and it is never held steady. "),
       "A ", integration_days, "-day integration at this field's median speed (",
       signif(scale$speed, 2), " m/s) carries a parcel about ", signif(reach, 2),
       " km, and the domain is ", signif(scale$width_km, 2), " by ",
       signif(scale$height_km, 2), " km. ", left_domain, " of ", particles,
-      " particles left the velocity field before the window was up."),
-    advice = paste0(
-      "Shorten integration_days, or fetch a larger bounding box. Either way a ",
-      "margin of roughly speed x integration_days is lost along the ", edge,
-      " edge, so the usable area is always smaller than the area fetched. ",
-      "Time steps within integration_days of the ",
-      if (direction == "backward") "start" else "end",
-      " of the series are NA too: no flow is held steady past the record.")
+      " particles left the velocity field or ran aground before the window was ",
+      "up, and ", past_record, " ran past the ", record_edge, " of the record."),
+    advice = if (past_record > left_domain) {
+      paste0(
+        "Most ran out of record: a step within integration_days of the ",
+        record_edge, " of the series has no flow to follow, and fields are ",
+        "never held steady past it. Fetch a longer series, or shorten ",
+        "integration_days.")
+    } else {
+      paste0(
+        "Shorten integration_days, or fetch a larger bounding box. Either way a ",
+        "margin of roughly speed x integration_days is lost along the ", edge,
+        " edge, so the usable area is always smaller than the area fetched. ",
+        "Time steps within integration_days of the ", record_edge,
+        " of the series are NA too: no flow is held steady past the record.")
+    }
   )
 
   env_dat[[name %||% paste0(direction, "_ftle")]] <- result
@@ -155,14 +176,18 @@ ftle <- function(env_dat, u = "UO", v = "VO", integration_days = 14,
 #' @param velocity list of two-layer `SpatRaster`s, one per time step
 #' @param times numeric time of each raster, in days
 #' @return two-column matrix of final lon/lat; `NA` for particles that left the
-#'   domain or ran aground
+#'   domain, ran aground, or ran past the record. Attribute `past_record` is a
+#'   logical vector marking the last of those.
 #' @keywords internal
 advect <- function(positions, start_time, duration, step_days, velocity, times) {
   n_steps <- max(1, ceiling(abs(duration) / step_days))
   dt <- duration / n_steps
   time <- start_time
+  past_record <- rep(FALSE, nrow(positions))
 
   for (step in seq_len(n_steps)) {
+    alive <- stats::complete.cases(positions)
+
     k1 <- velocity_at(positions, time, velocity, times)
     k2 <- velocity_at(positions + 0.5 * dt * k1, time + 0.5 * dt, velocity, times)
     k3 <- velocity_at(positions + 0.5 * dt * k2, time + 0.5 * dt, velocity, times)
@@ -170,8 +195,27 @@ advect <- function(positions, start_time, duration, step_days, velocity, times) 
 
     positions <- positions + (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4)
     time <- time + dt
+
+    # A step that needs flow from beyond the record loses every particle still
+    # alive, whether or not it was about to leave the domain as well; that is a
+    # shortage of record, and is reported as one.
+    if (!within_record(time, times)) past_record <- past_record | alive
   }
+  attr(positions, "past_record") <- past_record
   positions
+}
+
+#' Whether a time lies within the velocity record
+#'
+#' The tolerance absorbs floating-point drift in accumulated step times.
+#'
+#' @param time time in days
+#' @param times numeric time of each raster, in days
+#' @return `TRUE` or `FALSE`
+#' @keywords internal
+within_record <- function(time, times) {
+  tolerance <- 1e-6
+  time >= min(times) - tolerance && time <= max(times) + tolerance
 }
 
 #' Velocity in degrees per day at arbitrary positions and time
@@ -207,25 +251,23 @@ velocity_at <- function(positions, time, velocity, times) {
 #' Sample the velocity field at positions and a time
 #'
 #' Times outside the record return `NA` rather than the nearest field held
-#' steady, so a particle that runs past either end is lost.
+#' steady, so a particle that runs past either end is lost. A record of one time
+#' step has no extent at all, so only its own instant can be sampled.
 #'
 #' @inheritParams velocity_at
 #' @return two-column matrix of eastward and northward velocity, in m/s
 #' @keywords internal
 sample_velocity <- function(positions, time, velocity, times) {
-  if (length(times) == 1) {
-    return(as.matrix(terra::extract(velocity[[1]], positions, method = "bilinear")))
-  }
-
   # Outside the record there is no flow to sample. Holding the first or last
   # field steady would return finite values that look like measurements but are
   # steady-flow results, and nothing downstream could tell them apart, so the
-  # particle has no velocity and is lost like one that left the domain. The
-  # tolerance absorbs floating-point drift in accumulated step times.
-  tolerance <- 1e-6
-  if (time < min(times) - tolerance || time > max(times) + tolerance) {
+  # particle has no velocity and is lost like one that left the domain. A
+  # single field is the extreme case: every time but its own is outside.
+  if (!within_record(time, times)) {
     return(matrix(NA_real_, nrow(positions), 2))
   }
+  if (length(times) == 1) return(sample_field(velocity[[1]], positions))
+
   time <- min(max(time, min(times)), max(times))
   upper <- findInterval(time, times, all.inside = TRUE) + 1
   lower <- upper - 1
@@ -233,9 +275,82 @@ sample_velocity <- function(positions, time, velocity, times) {
   span <- times[upper] - times[lower]
   weight <- if (span > 0) (time - times[lower]) / span else 0
 
-  before <- as.matrix(terra::extract(velocity[[lower]], positions, method = "bilinear"))
-  after <- as.matrix(terra::extract(velocity[[upper]], positions, method = "bilinear"))
+  before <- sample_field(velocity[[lower]], positions)
+  after <- sample_field(velocity[[upper]], positions)
   (1 - weight) * before + weight * after
+}
+
+#' Sample one velocity field bilinearly, with land and the edge as barriers
+#'
+#' `terra::extract(method = "bilinear")` interpolates from whichever of the
+#' four surrounding cells are not `NA`, so at the centre of a land cell it
+#' returns the full velocity of the water beside it, and a particle sails
+#' through a one-cell wall of land. A 0/1 land layer is interpolated alongside
+#' the velocity instead: wherever it is above zero, some of the interpolation
+#' weight sits on land, and the velocity there is not known.
+#'
+#' The raster also extends half a cell beyond the outermost cell centres, where
+#' there is only one row of cells to interpolate from. That margin is outside
+#' the data, and positions in it have no velocity.
+#'
+#' @param field a `SpatRaster` from [velocity_fields()], or any two-layer
+#'   velocity raster
+#' @param positions two-column matrix of lon/lat
+#' @return two-column matrix of eastward and northward velocity, in m/s; `NA`
+#'   on or beside land and outside the hull of cell centres
+#' @keywords internal
+sample_field <- function(field, positions) {
+  field <- with_land(field)
+  sampled <- as.matrix(terra::extract(field, positions, method = "bilinear"))
+  velocity <- sampled[, 1:2, drop = FALSE]
+
+  bounds <- as.vector(terra::ext(field))
+  half <- terra::res(field) / 2
+  slack <- 1e-9 * half
+  inside <- positions[, 1] >= bounds[1] + half[1] - slack[1] &
+    positions[, 1] <= bounds[2] - half[1] + slack[1] &
+    positions[, 2] >= bounds[3] + half[2] - slack[2] &
+    positions[, 2] <= bounds[4] - half[2] + slack[2]
+  # A small allowance rather than exactly zero, so floating-point residue in
+  # the interpolation weights does not ground a particle sitting on the centre
+  # line next to a land cell.
+  water <- !is.na(sampled[, 3]) & sampled[, 3] < 1e-6
+
+  usable <- inside & water
+  velocity[!(usable %in% TRUE), ] <- NA_real_
+  velocity
+}
+
+#' Velocity fields for every time step, each with a land layer
+#'
+#' Built once per call rather than per Runge-Kutta stage, which samples them
+#' thousands of times.
+#'
+#' @param env_dat an `sf` POINT object
+#' @param steps a time-step table from [time_steps()]
+#' @param u,v names of the velocity columns
+#' @return list of three-layer `SpatRaster`s: `u`, `v`, and `land`
+#' @keywords internal
+velocity_fields <- function(env_dat, steps, u, v) {
+  lapply(seq_len(nrow(steps)), function(i) {
+    with_land(rasterize_step(env_dat[step_rows(env_dat, steps[i, ]), ], c(u, v)))
+  })
+}
+
+#' Add a 0/1 land layer to a velocity raster
+#'
+#' Land is wherever either velocity component is `NA`, which over a masked
+#' product is the coast, and over any product is a gap in the lattice.
+#'
+#' @param field a two-layer velocity `SpatRaster`
+#' @return `field` with a third layer, `land`, of 1 on land and 0 on water;
+#'   unchanged if it already has one
+#' @keywords internal
+with_land <- function(field) {
+  if (terra::nlyr(field) >= 3) return(field)
+  land <- (is.na(field[[1]]) | is.na(field[[2]])) * 1
+  names(land) <- "land"
+  c(field, land)
 }
 
 #' FTLE from a flow map

@@ -33,15 +33,22 @@
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
 #' @param var covariate whose gradient defines the fronts
-#' @param threshold absolute gradient value above which a cell is frontal; takes
-#'   precedence over `quantile` when given
+#' @param threshold absolute gradient value at or above which a cell is
+#'   frontal, in units of `var` per `per` (so 0.05 with SST in degrees C and the
+#'   default `per = "km"` is 0.05 degrees C per km; with `per = "m"` the same
+#'   front is 5e-5). Takes precedence over `quantile` when given
 #' @param quantile fraction of the gradient distribution treated as frontal
 #' @param scope `"record"` or `"step"`; see above
-#' @param per distance unit for the result: `"km"` (default) or `"m"`
-#' @param name name for the new column
+#' @param per distance unit for the result: `"km"` (default) or `"m"`. Also the
+#'   distance unit of the gradient that `threshold` is compared against
+#' @param name name for the new column. `NULL` gives `<var>_front_dist` per km
+#'   and `<var>_front_dist_m` per metre; either is refused for the other unit
 #' @return `env_dat` with a distance-to-front column. Cells on a front are `0`. A
 #'   time step containing no front is `NA` throughout, since "distance to nothing"
-#'   has no value.
+#'   has no value. Cells with no gradient are `NA` too: the outermost ring,
+#'   where the central difference has no neighbours, and anywhere `var` is
+#'   missing, which over a masked product is land. Whether those are near a
+#'   front was never judged.
 #' @references
 #' Identifying fronts by thresholding a gradient field follows the standard
 #' approach, of which Belkin and O'Reilly's is the reference implementation for
@@ -58,8 +65,10 @@
 #' \dontrun{
 #' # Distance to the sharpest 10% of thermal gradients
 #' env <- distance_to_front(env, "SST")
-#' # A physically defined front: 0.05 degrees C per km
+#' # A physically defined front: 0.05 degrees C per km. `threshold` is in units
+#' # of `var` per `per`, so in metres the same front is 5e-5 degrees C per m.
 #' env <- distance_to_front(env, "SST", threshold = 0.05)
+#' env <- distance_to_front(env, "SST", threshold = 5e-5, per = "m")
 #' }
 #' @export
 distance_to_front <- function(env_dat, var, threshold = NULL, quantile = 0.9,
@@ -116,9 +125,12 @@ distance_to_front <- function(env_dat, var, threshold = NULL, quantile = 0.9,
 #' the value itself — plankton distributions track the shelf break, and "20 km
 #' inshore of the 100 m isobath" locates that far better than "depth = 85 m" does.
 #'
-#' A cell is treated as on the contour if `level` falls between its value and
-#' that of any neighbour, so the contour is found even though no cell sits
-#' exactly on it.
+#' The contour is the line along which the field, interpolated linearly between
+#' neighbouring cell centres, equals `level` (marching squares), so it is found
+#' even though no cell sits exactly on it, and distances are measured to that
+#' line rather than to the nearest cell it passes through. Distances are
+#' great-circle, from each point's own position. A level equal to the field's
+#' minimum or maximum is located at the cells that take that value.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
@@ -128,6 +140,8 @@ distance_to_front <- function(env_dat, var, threshold = NULL, quantile = 0.9,
 #' @param prefix stem for the new column names; defaults to `var`
 #' @return `env_dat` with one distance column per level. A level lying entirely
 #'   outside the covariate's range in a time step gives `NA` for that step.
+#'   Points where the covariate itself is `NA` still get a distance, since the
+#'   contour's position is known even where the field is not.
 #' @examples
 #' \dontrun{
 #' # Distance to the shelf break and two other isobaths
@@ -167,11 +181,10 @@ distance_to_contour <- function(env_dat, var, levels, per = c("km", "m"),
       }
 
       grid <- rasterize_step(points, var)
-      on_contour <- contour_cells(grid, level)
-      if (!any(terra::values(on_contour) == 1, na.rm = TRUE)) next
+      contour <- contour_geometry(grid, level, sf::st_crs(points))
+      if (is.null(contour)) next
 
-      distances <- terra::distance(on_contour)
-      result[rows] <- terra::extract(distances, sf::st_coordinates(points))[, 1] / scale
+      result[rows] <- distance_to_geometry(points, contour) / scale
     }
 
     env_dat[[paste0(prefix, "_dist_", level)]] <- result
@@ -203,25 +216,125 @@ distance_to_isobath <- function(env_dat, depth = "DEPTH",
                       prefix = "isobath")
 }
 
-#' Cells a contour passes through
+#' The contour line of a gridded field at one level
 #'
-#' A contour almost never falls exactly on a cell centre, so a cell is marked
-#' when the level lies between its own value and any of its neighbours' — that
-#' is, when the field crosses the level somewhere in the cell's neighbourhood.
+#' Marching squares on the lattice of cell centres. Along every edge between
+#' two neighbouring centres that lie on opposite sides of `level`, the crossing
+#' is placed by linear interpolation; within each square of four centres the
+#' crossings are joined into a segment. A square crossed on all four edges (a
+#' saddle) is resolved by the mean of its corners, which decides whether the
+#' two above-level corners are joined through the middle.
+#'
+#' Measuring to whole cells either side of the crossing, as was done before,
+#' put the contour up to half a cell too close. Centres whose value equals
+#' `level` exactly are returned as points as well, which is what locates a level
+#' equal to the field's minimum or maximum: no edge crosses it there, but the
+#' extreme cells are on it.
+#'
+#' Squares with a missing corner contribute no segment, since the field is not
+#' known across them; their crossed edges still contribute their crossing
+#' points.
 #'
 #' @param grid a one-layer `SpatRaster`
 #' @param level the value being contoured
-#' @return a `SpatRaster` of `1` on the contour and `NA` elsewhere, as
-#'   `terra::distance()` expects
+#' @param crs coordinate reference system for the result, as `sf::st_crs()`
+#'   gives it
+#' @return a list of `sfc` geometries in `crs`: `lines`, a
+#'   MULTILINESTRING or `NULL`, and `points`, a MULTIPOINT or `NULL`. `NULL`
+#'   altogether when the level is found nowhere.
 #' @keywords internal
-contour_cells <- function(grid, level) {
-  above <- grid >= level
-  # A 3x3 range of the above/below indicator is 1 exactly where the
-  # neighbourhood contains both sides of the level, i.e. where it is crossed.
-  lowest <- terra::focal(above, w = 3, fun = min, na.rm = TRUE)
-  highest <- terra::focal(above, w = 3, fun = max, na.rm = TRUE)
+contour_geometry <- function(grid, level, crs) {
+  z <- terra::as.matrix(grid, wide = TRUE)
+  ny <- nrow(z)
+  nx <- ncol(z)
+  x <- terra::xFromCol(grid, seq_len(nx))
+  y <- terra::yFromRow(grid, seq_len(ny))
+  above <- z >= level
 
-  terra::ifel(highest > lowest, 1, NA)
+  # Crossing points on each edge, as fractions along it. NA where the edge is
+  # not crossed, including where either end is missing.
+  crossing <- function(a, b, above_a, above_b) {
+    t <- (level - a) / (b - a)
+    t[!(above_a != above_b) | is.na(above_a != above_b)] <- NA_real_
+    t
+  }
+  # Horizontal edges join (r, c) to (r, c + 1); vertical ones (r, c) to (r + 1, c).
+  th <- crossing(z[, -nx, drop = FALSE], z[, -1, drop = FALSE],
+                 above[, -nx, drop = FALSE], above[, -1, drop = FALSE])
+  tv <- crossing(z[-ny, , drop = FALSE], z[-1, , drop = FALSE],
+                 above[-ny, , drop = FALSE], above[-1, , drop = FALSE])
+
+  # `0 * t` carries the NA of an uncrossed edge into the coordinate that does
+  # not vary along it.
+  hx <- matrix(x[-nx], ny, nx - 1, byrow = TRUE) + th * diff(x)[1]
+  hy <- matrix(y, ny, nx - 1) + 0 * th
+  vx <- matrix(x, ny - 1, nx, byrow = TRUE) + 0 * tv
+  vy <- matrix(y[-ny], ny - 1, nx) + tv * diff(y)[1]
+
+  crossed <- rbind(cbind(hx[!is.na(th)], hy[!is.na(th)]),
+                   cbind(vx[!is.na(tv)], vy[!is.na(tv)]))
+  exact <- which(z == level, arr.ind = TRUE)
+  on_level <- rbind(crossed, cbind(x[exact[, 2]], y[exact[, 1]]))
+
+  # Segments, one square at a time but vectorised over squares. Each square's
+  # four edges, in the order top, right, bottom, left, with r the northern row.
+  r <- rep(seq_len(ny - 1), times = nx - 1)
+  c <- rep(seq_len(nx - 1), each = ny - 1)
+  ex <- cbind(hx[cbind(r, c)], vx[cbind(r, c + 1)], hx[cbind(r + 1, c)], vx[cbind(r, c)])
+  ey <- cbind(hy[cbind(r, c)], vy[cbind(r, c + 1)], hy[cbind(r + 1, c)], vy[cbind(r, c)])
+  corners <- cbind(z[cbind(r, c)], z[cbind(r, c + 1)], z[cbind(r + 1, c + 1)],
+                   z[cbind(r + 1, c)])
+  hit <- !is.na(ex)
+  count <- rowSums(hit)
+  complete <- stats::complete.cases(corners)
+
+  segments <- list()
+  pairs <- which(count == 2 & complete)
+  if (length(pairs) > 0) {
+    from <- cbind(pairs, max.col(hit[pairs, , drop = FALSE], ties.method = "first"))
+    to <- cbind(pairs, max.col(hit[pairs, , drop = FALSE], ties.method = "last"))
+    segments <- lapply(seq_along(pairs), function(k) {
+      rbind(c(ex[from][k], ey[from][k]), c(ex[to][k], ey[to][k]))
+    })
+  }
+
+  # Saddles. Corners are ordered top-left, top-right, bottom-right,
+  # bottom-left, so corner k sits between edges k and k - 1 (mod 4). Each
+  # corner on the other side of the level from the square's mean is cut off
+  # by a segment across its two edges.
+  for (s in which(count == 4 & complete)) {
+    centre_above <- mean(corners[s, ]) >= level
+    for (k in which((corners[s, ] >= level) != centre_above)) {
+      edges <- c(k, (k + 2) %% 4 + 1)
+      segments[[length(segments) + 1]] <- cbind(ex[s, edges], ey[s, edges])
+    }
+  }
+
+  # A segment whose two crossings coincide at a centre equal to the level has
+  # no length, and that centre is already among the points.
+  segments <- Filter(function(m) any(m[1, ] != m[2, ]), segments)
+
+  if (nrow(on_level) == 0) return(NULL)
+  list(
+    lines = if (length(segments) > 0) {
+      sf::st_sfc(sf::st_multilinestring(segments), crs = crs)
+    },
+    points = sf::st_sfc(sf::st_multipoint(on_level), crs = crs)
+  )
+}
+
+#' Distance from points to a contour's geometry
+#'
+#' @param points an `sf` POINT object
+#' @param contour a list from [contour_geometry()]
+#' @return numeric vector of distances, in metres
+#' @keywords internal
+distance_to_geometry <- function(points, contour) {
+  distance <- as.numeric(sf::st_distance(points, contour$points))
+  if (!is.null(contour$lines)) {
+    distance <- pmin(distance, as.numeric(sf::st_distance(points, contour$lines)))
+  }
+  distance
 }
 
 #' Distance to the nearest frontal cell within one time step
@@ -245,5 +358,9 @@ step_front_distance <- function(points, gradient_column, cutoff, scale) {
   fronts <- terra::ifel(grid >= cutoff, 1, NA)
 
   distances <- terra::distance(fronts)
+  # terra::distance() fills every NA cell, including those with no gradient at
+  # all, so they are put back: a distance from land or from the undifferentiable
+  # outer ring would read as a measurement.
+  distances <- terra::mask(distances, grid)
   terra::extract(distances, sf::st_coordinates(points))[, 1] / scale
 }

@@ -136,3 +136,14 @@ test_that("points with no CRS are refused with a clear message", {
   expect_error(horizontal_gradient(env, "SST"), "coordinate reference system")
 })
 
+test_that("flow and regional functions also refuse a repeated location", {
+  env <- two_depths()
+  env$UO <- 0.1
+  env$VO <- 0
+  box <- list(xmin = -70, xmax = -66, ymin = 40, ymax = 45)
+
+  expect_error(eke(env), "more than once")
+  expect_error(box_anomaly(env, "SST", box = box), "more than once")
+  expect_error(ftle(env, integration_days = 1), "more than once")
+  expect_error(residence_time(env, box = box, max_days = 1), "more than once")
+})

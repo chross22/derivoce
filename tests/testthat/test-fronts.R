@@ -160,7 +160,75 @@ test_that("the contour is found even when no cell sits exactly on it", {
   result <- distance_to_isobath(env, levels = 150)
 
   expect_false(all(is.na(result$isobath_dist_150)))
-  expect_equal(min(result$isobath_dist_150, na.rm = TRUE), 0)
+  # The 150 m contour runs midway between the 100 m and 200 m centres, so the
+  # nearest cell is half a cell (0.05 degrees of longitude) from it: about 4 km
+  # at these latitudes, not 0. The cell-marking method this replaced put whole
+  # cells on the contour and reported 0 here.
+  nearest <- min(result$isobath_dist_150, na.rm = TRUE)
+  expect_equal(nearest, 0.05 * 111.2 * cos(44 * pi / 180), tolerance = 0.01)
+})
+
+# Great-circle distance from a point to a meridian, in km. The contour of a
+# field equal to longitude is a meridian, so this is the exact answer.
+distance_to_meridian <- function(lon, lat, meridian) {
+  6371.0088 * asin(abs(sin((lon - meridian) * pi / 180)) * cos(lat * pi / 180))
+}
+
+test_that("distance is to the interpolated contour line, not to a cell", {
+  # SST = longitude on a 0.5 degree grid: the -67.75 contour is the meridian
+  # midway between two columns of centres. Marking whole cells either side of
+  # the crossing as contour put it up to half a cell too close: about 41 km
+  # rather than 61.5 km at -68.5, 42.5N.
+  env <- make_env(function(lon, lat, year, month) lon)
+
+  result <- distance_to_contour(env, "SST", levels = -67.75)
+  coords <- sf::st_coordinates(result)
+  expected <- distance_to_meridian(coords[, 1], coords[, 2], -67.75)
+
+  # Interior rows, where the nearest point of the meridian is within the
+  # grid's latitude span rather than past its end.
+  inside <- coords[, 2] > 41 & coords[, 2] < 44
+  expect_equal(result[["SST_dist_-67.75"]][inside], expected[inside],
+               tolerance = 0.005)
+  # The worked case: three quarters of a degree of longitude at 42.5N.
+  spot <- coords[, 1] == -68.5 & coords[, 2] == 42.5
+  expect_gt(result[["SST_dist_-67.75"]][spot], 61)
+})
+
+test_that("a level equal to the field's minimum or maximum is located", {
+  # The contour then runs exactly through the extreme cells, which are on it.
+  env <- make_env(function(lon, lat, year, month) lon)
+  coords <- sf::st_coordinates(env)
+  inside <- coords[, 2] > 41 & coords[, 2] < 44
+
+  low <- distance_to_contour(env, "SST", levels = -70)[["SST_dist_-70"]]
+  high <- distance_to_contour(env, "SST", levels = -66)[["SST_dist_-66"]]
+
+  expect_false(anyNA(low))
+  expect_equal(low[coords[, 1] == -70], rep(0, sum(coords[, 1] == -70)))
+  expect_equal(low[inside],
+               distance_to_meridian(coords[, 1], coords[, 2], -70)[inside],
+               tolerance = 0.005)
+  expect_equal(high[coords[, 1] == -66], rep(0, sum(coords[, 1] == -66)))
+})
+
+test_that("distance to a front is NA where the gradient is", {
+  # Land in the middle of the domain, and the outer ring where the central
+  # difference has no neighbours: there is no gradient, so whether the cell is
+  # near a front was never judged.
+  env <- make_env(function(lon, lat, year, month) ifelse(lon > -69, 15, 10),
+                  lon = seq(-70, -68, by = 0.1))
+  coords <- sf::st_coordinates(env)
+  land <- abs(coords[, 1] - -69.5) < 0.15 & abs(coords[, 2] - 42.5) < 0.6
+  env$SST[land] <- NA
+
+  result <- suppressWarnings(distance_to_front(env, "SST", quantile = 0.9))
+  gradient <- suppressWarnings(horizontal_gradient(env, "SST"))
+
+  undefined <- is.na(gradient$SST_grad)
+  expect_true(any(land) && all(undefined[land]))
+  expect_true(all(is.na(result$SST_front_dist[undefined])))
+  expect_false(anyNA(result$SST_front_dist[!undefined]))
 })
 
 test_that("invalid levels are rejected", {

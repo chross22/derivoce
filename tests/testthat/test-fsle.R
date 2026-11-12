@@ -122,3 +122,22 @@ test_that("invalid settings are rejected", {
   expect_error(fsle(env, final_separation = 20, max_days = 0), "must all be positive")
   expect_error(fsle(env, u = "nope"), "nope")
 })
+
+test_that("a step longer than the window is rejected", {
+  env <- make_flow(function(lon, lat) cbind(rep(0.1, length(lon)), rep(0, length(lon))))
+
+  # One step would overshoot max_days, so the give-up time would not hold.
+  expect_error(fsle(env, final_separation = 20, max_days = 1, step_hours = 48),
+               "no longer than max_days")
+})
+
+test_that("a single time step gives no separation time, and says why", {
+  # Slow enough that nothing leaves the box, so the only reason to stop is that
+  # one field has no time extent to follow a parcel through.
+  env <- make_flow(function(lon, lat) cbind(rep(0.001, length(lon)), rep(0, length(lon))),
+                   months = 1)
+
+  expect_warning(result <- fsle(env, final_separation = 20, max_days = 5),
+                 "past the end of the record")
+  expect_true(all(is.na(result$backward_fsle)))
+})

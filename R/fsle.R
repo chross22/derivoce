@@ -52,7 +52,8 @@
 #'   pair needs, or most of the field returns `NA`.
 #' @param direction `"backward"` (attracting structures, the default) or
 #'   `"forward"` (repelling structures)
-#' @param step_hours Runge-Kutta step size, in hours
+#' @param step_hours Runge-Kutta step size, in hours. Positive and no longer
+#'   than `max_days`
 #' @param name name for the new column
 #' @return `env_dat` with an FSLE column added, in 1/day. Parcels that never reach
 #'   `final_separation` within `max_days` are `NA`.
@@ -77,17 +78,20 @@ fsle <- function(env_dat, u = "UO", v = "VO", final_separation = 50,
                  name = NULL) {
   direction <- match.arg(direction)
   resolve_vars(env_dat, c(u, v))
+  warn_undated(env_dat)
 
   if (final_separation <= 0 || max_days <= 0 || step_hours <= 0) {
     stop("final_separation, max_days, and step_hours must all be positive.",
          call. = FALSE)
   }
+  if (step_hours > max_days * 24) {
+    stop("step_hours must be no longer than max_days; a single step would ",
+         "overshoot the give-up time.", call. = FALSE)
+  }
 
   steps <- time_steps(env_dat)
   step_times <- step_time_days(steps)
-  velocity <- lapply(seq_len(nrow(steps)), function(i) {
-    rasterize_step(env_dat[step_rows(env_dat, steps[i, ]), ], c(u, v))
-  })
+  velocity <- velocity_fields(env_dat, steps, u, v)
 
   sign <- if (direction == "backward") -1 else 1
   result <- rep(NA_real_, nrow(env_dat))

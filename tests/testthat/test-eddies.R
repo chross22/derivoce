@@ -212,6 +212,25 @@ test_that("distance to an eddy is zero inside it and rises with separation", {
   expect_gt(stats::cor(from_centre[keep], out$eddy_dist[keep]), 0.8)
 })
 
+test_that("distance to an eddy is NA where there was nothing to judge", {
+  # The same cells detect_eddies() leaves NA: masked velocity, which over a
+  # real product is land, and the outer ring. A distance there would be a
+  # distance from somewhere no eddy could have been looked for.
+  env <- eddy_field()
+  xy <- sf::st_coordinates(env)
+  masked <- xy[, 1] > -68.6 & xy[, 1] < -68.2
+  env$UO[masked] <- NA
+  env$VO[masked] <- NA
+  edge <- xy[, 1] %in% range(xy[, 1]) | xy[, 2] %in% range(xy[, 2])
+
+  out <- distance_to_eddy(env)
+  judged <- detect_eddies(env, measures = "in_eddy")
+
+  expect_true(all(is.na(out$eddy_dist[masked])))
+  expect_true(all(is.na(out$eddy_dist[edge])))
+  expect_equal(is.na(out$eddy_dist), is.na(judged$in_eddy))
+})
+
 test_that("polarity narrows which eddies count as targets", {
   env <- eddy_field(spins = c(1, -1))
 

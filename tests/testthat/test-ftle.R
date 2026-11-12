@@ -140,3 +140,103 @@ test_that("a grid too small to differentiate is rejected", {
 
   expect_error(ftle(env, integration_days = 2), "at least three points")
 })
+
+# Land. A masked product marks land as NA velocity, and terra's bilinear
+# extraction quietly interpolates from whichever of the four neighbours are not
+# NA, so without a guard a particle reads water velocity at the centre of a land
+# cell and sails through it. The wall here is one cell wide: the narrowest land
+# there is, and the one the old behaviour crossed.
+wall_flow <- function(months = 1:2) {
+  make_flow(function(lon, lat) {
+    u <- rep(0.2, length(lon))
+    u[abs(lon - -69) < 1e-9] <- NA
+    cbind(u, ifelse(is.na(u), NA, 0))
+  }, lon = seq(-70, -68, by = 0.05), lat = seq(42, 43, by = 0.05), months = months)
+}
+
+test_that("a land cell has no velocity, even at its centre", {
+  env <- wall_flow()
+  field <- rasterize_step(env[env$MONTH == 1, ], c("UO", "VO"))
+
+  on_land <- sample_velocity(cbind(-69, 42.5), 0, list(field), 0)
+  beside_land <- sample_velocity(cbind(-69.02, 42.5), 0, list(field), 0)
+  open_water <- sample_velocity(cbind(-69.5, 42.5), 0, list(field), 0)
+
+  expect_true(all(is.na(on_land)))
+  # Between a water centre and a land centre, some of the interpolation weight
+  # is on land, so the velocity there is not known either.
+  expect_true(all(is.na(beside_land)))
+  expect_equal(unname(open_water[1, ]), c(0.2, 0))
+})
+
+test_that("particles do not cross a one-cell land wall", {
+  env <- wall_flow()
+  field <- rasterize_step(env[env$MONTH == 1, ], c("UO", "VO"))
+
+  # 0.2 m/s for 3 days is about 70 km, so every seed west of the wall would be
+  # carried past it, and through it, if land were water.
+  seeds <- cbind(seq(-69.6, -69.1, by = 0.1), 42.5)
+  final <- advect(seeds, start_time = 0, duration = 3, step_days = 0.25,
+                  velocity = list(field, field), times = c(0, 31))
+
+  crossed <- !is.na(final[, 1]) & final[, 1] > -69
+  expect_false(any(crossed))
+  expect_true(all(is.na(final[, 1])))
+})
+
+test_that("FTLE upstream of a land wall is NA, not a value from across it", {
+  env <- wall_flow()
+  result <- suppressWarnings(ftle(env, integration_days = 3, step_hours = 6,
+                                  direction = "forward"))
+
+  coords <- sf::st_coordinates(result)
+  # Seeds whose 3-day forward path (about 52 km, 0.63 degrees of longitude
+  # here) reaches the wall.
+  upstream <- coords[, 1] > -69.6 & coords[, 1] < -69
+  expect_true(any(upstream & result$MONTH == 1))
+  expect_true(all(is.na(result$forward_ftle[upstream])))
+})
+
+test_that("positions outside the hull of cell centres have no velocity", {
+  # The raster extends half a cell beyond the outermost centres. Bilinear
+  # sampling there extrapolates from one row of cells, which is not data.
+  env <- make_flow(function(lon, lat) cbind(rep(0.1, length(lon)), rep(0, length(lon))))
+  field <- rasterize_step(env[env$MONTH == 1, ], c("UO", "VO"))
+
+  outside <- sample_velocity(rbind(c(-70.02, 42.5), c(-69.5, 43.02)), 0,
+                             list(field), 0)
+  edge <- sample_velocity(rbind(c(-70, 42.5), c(-69.5, 43)), 0, list(field), 0)
+
+  expect_true(all(is.na(outside)))
+  expect_false(anyNA(edge))
+})
+
+test_that("a single time step is no flow over any window, and says so", {
+  # One field has no time extent, so following a particle for any length of
+  # time would hold it steady: the frozen-flow answer the record cannot give.
+  env <- make_flow(function(lon, lat) cbind(rep(0.01, length(lon)), rep(0, length(lon))),
+                   months = 1)
+  field <- rasterize_step(env, c("UO", "VO"))
+
+  expect_true(all(is.na(sample_velocity(cbind(-69, 42.5), 1, list(field), 0))))
+  expect_false(anyNA(sample_velocity(cbind(-69, 42.5), 0, list(field), 0)))
+
+  message <- tryCatch(ftle(env, integration_days = 2), warning = conditionMessage)
+  expect_match(message, "no values at all")
+  expect_match(message, "single time step")
+
+  result <- suppressWarnings(ftle(env, integration_days = 2))
+  expect_true(all(is.na(result$backward_ftle)))
+})
+
+test_that("running past the record is not reported as leaving the field", {
+  # Still water: nothing leaves the box, but a 40-day window does not fit
+  # inside a 31-day record from any step.
+  env <- make_flow(function(lon, lat) cbind(rep(0, length(lon)), rep(0, length(lon))),
+                   months = 1:2)
+
+  message <- tryCatch(ftle(env, integration_days = 40, step_hours = 24),
+                      warning = conditionMessage)
+  expect_match(message, " 0 of [0-9]+ particles left the velocity field")
+  expect_match(message, "[0-9]+ ran past the (start|end) of the record")
+})
