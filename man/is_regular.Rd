@@ -9,10 +9,10 @@ is_regular(values, tolerance = 0.001)
 \arguments{
 \item{values}{sorted unique coordinate values}
 
-\item{tolerance}{relative tolerance on the spacing}
+\item{tolerance}{tolerance, as a fraction of one cell}
 }
 \value{
-\code{TRUE} if the spacing is constant within tolerance
+\code{TRUE} if the values lie on a lattice within tolerance
 }
 \description{
 The tolerance has to clear the quantisation in the coordinates themselves.
@@ -23,12 +23,13 @@ the file format, not of the grid, and a tolerance tight enough to reject it
 rejects every real Copernicus download.
 }
 \details{
-1e-3 is loose enough for that and still far tighter than any genuine
-irregularity. Scattered observations have spacings that differ by order one,
-and a grid missing a row or column has one interval of double width, so both
-are still caught by a wide margin.
+1e-3 of a cell is loose enough for that and still far tighter than any
+genuine irregularity: scattered observations and mesh nodes sit at positions
+that are off a whole number of cells by order one.
 
-The comparison is against the median spacing rather than the first, so a
-single odd interval at the start cannot set the reference for everything else.
+A lattice with a missing row or column is still a lattice. The values only
+have to sit on whole multiples of one spacing, not at every multiple, so a
+gap of two or three cells is accepted and its cells are left \code{NA} by
+\code{\link[=rasterize_step]{rasterize_step()}}. A gap that is not a whole number of cells is rejected.
 }
 \keyword{internal}

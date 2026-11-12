@@ -18,8 +18,10 @@ as datamatch's access functions return}
 
 \item{per}{time unit the rate is expressed in: \code{"hour"}, \code{"day"}, \code{"month"}
 or \code{"year"}. Defaults to \code{by}, so a monthly lag gives the change per month
-exactly. A different unit divides by the actual elapsed days, using a mean
-month of 30.4375 days and a year of 365.25.}
+exactly. Between months and years the conversion is by whole months, so
+\verb{by = "month", per = "year"} multiplies the monthly change by exactly 12.
+Any other pair divides by the actual elapsed days, using a mean month of
+30.4375 days and a year of 365.25.}
 
 \item{suffix}{suffix for the new columns}
 }

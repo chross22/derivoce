@@ -54,6 +54,92 @@ or an `NA`. Each now has a test that fails on the old behaviour.
   calendar month returned an anomaly of exactly zero for every step. It now
   warns, as `cell_anomaly()` already did.
 
+## Inputs that used to be guessed at
+
+* A location that appears more than once within one time step, as two depth
+  levels in long data do, is now an error that says to filter to one level.
+  Gridded functions kept the last copy, and the lag, rolling,
+  `front_frequency()`, `eke()` and `box_anomaly()` functions the first, each
+  silently.
+* A row with `NA` in `YEAR`, `MONTH`, `DAY` or `HOUR` now belongs to no time
+  step: every derived column is `NA` for it, with one warning giving the count.
+  Such a row used to form a step of its own and be lagged against itself, so
+  its lag was its own value and its temporal gradient exactly zero, while
+  `horizontal_gradient()` stopped with a misleading error.
+* A lattice missing a whole row or column at some step is accepted, and the
+  missing cells are `NA`. It used to be rejected as irregular.
+* Input with no coordinate reference system stops with a clear message.
+* `integrate_covariate()` requires a numeric `window` to be a whole number of at
+  least 1. A fractional window used to build fractional step indices.
+
+## More silent wrong values
+
+* `rolling_covariate()` and `front_frequency()` with `by = "hour"` or `"day"` on
+  sub-daily data pulled one extra earlier step into about a third of windows
+  through floating-point rounding. Windows are now counted in whole hours.
+* `temporal_gradient()` between months and years (`by = "month", per = "year"`
+  and the reverse) scales by exactly 12. A steady +1 per month used to come out
+  between 11.78 and 13.04 per year.
+* `marine_heatwave()` discarded an entire event when one cell lacked a step
+  inside it, and ran events through steps missing from the whole record.
+  Adjacency is now judged in calendar time, a gap splits an event, `min_steps`
+  applies to each piece, and `max_gap` never bridges a missing step. Durations
+  can get shorter and event counts go up.
+* `box_anomaly()` and `eastern_gom_salinity()` averaged whichever cells were
+  present, so a cell dropping out moved the index. Each cell's departure from its
+  own reference is now averaged instead, and a new `min_coverage` (default 0.5)
+  makes a step `NA` when less than that fraction of the box's cells is present.
+  Results with full coverage are unchanged. A step with no cells is `NA`, not
+  `NaN`. `reference = "none"` still averages raw values.
+* The thin-climatology warnings of `cell_anomaly()` and `marine_heatwave()`
+  counted rows rather than values, and tested the best-covered group. They now
+  warn when any cell or calendar month has few non-missing values, per variable,
+  and also under `detrend = TRUE`.
+* `cell_anomaly()` and `box_anomaly()` also warn when a climatology group has
+  only two values. Each anomaly is then plus or minus half the difference
+  between the two years, a comparison of two years rather than a departure from
+  a typical state.
+* `ftle()`, `fsle()` and `residence_time()` held a single-step record steady over
+  the whole window. A one-step record now returns `NA` with a warning.
+* Particles crossed land: bilinear sampling filled a land cell from its water
+  neighbours, so a one-cell coastline or island was no barrier. Velocity is now
+  `NA` wherever land contributes to the interpolation and outside the hull of
+  cell centres, so results within half a cell of a coast or of the domain edge
+  become `NA`. The `ftle()` warning separates particles that left the field or
+  ran aground from those that ran past the record.
+* `distance_to_contour()` and `distance_to_isobath()` marked whole cells either
+  side of the crossing as contour, so distances were short by about half a cell.
+  They now measure to the interpolated contour line, and a level equal to the
+  field minimum or maximum is found rather than `NA`.
+* `distance_to_eddy()` and `distance_to_front()` are `NA` where their input is,
+  on land and the outer ring, instead of a finite distance.
+* `distance_to_shore()` on a projected CRS added the degree `margin` in metres
+  and returned wrong distances. Points are now worked in EPSG:4326 and the
+  object is returned in its own CRS.
+* `buoyancy_frequency()` stops when the two density levels differ by more than
+  100 kg/m^3, which means sigma-theta was paired with full density.
+* `eke()` with a numeric `reference` warns when steps are irregularly spaced,
+  since the rolling mean counts steps.
+* `fsle()` rejects a `step_hours` longer than `max_days`, as `ftle()` does.
+
+## Metadata
+
+* `eady_growth_rate(per = "second")` names its column `eady_growth_per_s`,
+  archived as `perSecond`. It was `eady_growth`, archived as `perDay`, 86400
+  times off. Code that read `eady_growth` after `per = "second"` must change.
+* `transport`, `scotian_inflow` and `channel_inflow` are archived as
+  `metersSquaredPerSecond`, transport per unit depth, not `cubicMetersPerSecond`.
+* `water_mass_fraction(residual = TRUE)`'s `<name>_frac_residual` column has
+  its own dimensionless entry. It was described as a decomposition residual.
+* With `per = "m"`, `horizontal_gradient()`, `detect_eddies()`,
+  `distance_to_eddy()` and `distance_to_front()` write `<var>_grad_per_m`,
+  `radius_m`, `eddy_dist_m` and `<var>_front_dist_m`, archived in metres. They
+  used the per-kilometre names, which `eml_attributes()` described per
+  kilometre, 1000 times off. A per-kilometre name is refused with `per = "m"`.
+  Code that read the old names after `per = "m"` must change.
+* `front_frequency()`'s `threshold` is documented as being in `var` units per
+  `per`.
+
 ## Eddies
 
 * `detect_eddies()` reported `in_eddy = 0` where there was no velocity to

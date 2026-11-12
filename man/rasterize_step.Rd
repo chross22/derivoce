@@ -31,5 +31,10 @@ from a mesh or from scattered observations. Silently gridding them would
 produce a gradient field that looks plausible and is mostly interpolation
 artifact. The derivations that need no lattice -- every temporal one, plus
 \code{\link[=distance_to_shore]{distance_to_shore()}} and \code{\link[=box_anomaly]{box_anomaly()}} -- work on a mesh unchanged.
+
+A lattice missing whole columns or rows in a step -- a land mask, a cropped
+fetch -- is still a lattice: the missing cells are left \code{NA}. See
+\code{\link[=lattice_axis]{lattice_axis()}}. Points with no CRS, and a location appearing twice in the
+step, are errors.
 }
 \keyword{internal}

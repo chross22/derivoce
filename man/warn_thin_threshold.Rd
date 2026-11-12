@@ -4,9 +4,11 @@
 \alias{warn_thin_threshold}
 \title{Warn when the threshold rests on too few values}
 \usage{
-warn_thin_threshold(groups, percentile)
+warn_thin_threshold(values, groups, percentile)
 }
 \arguments{
+\item{values}{the covariate}
+
 \item{groups}{the climatological grouping}
 
 \item{percentile}{the requested percentile}
@@ -15,6 +17,8 @@ warn_thin_threshold(groups, percentile)
 invisible \code{NULL}
 }
 \description{
-Warn when the threshold rests on too few values
+Counts the values present in each group, not its rows, and warns on the
+thinnest group that has any: a cell whose later years are all \code{NA} still has
+a row for every month, but its threshold rests only on what is left.
 }
 \keyword{internal}

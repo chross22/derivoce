@@ -39,7 +39,10 @@ how long it has already been there}
 }
 \value{
 \code{env_dat} with a residence time column, in days. \code{NA} outside the box
-and for particles that left the velocity field without leaving the box
+and for particles that left the velocity field or ran aground without
+leaving the box. A particle runs aground when any cell its velocity is
+interpolated from is land (\code{NA} velocity). A record of a single time step
+has no flow to follow, so every particle is \code{NA}
 }
 \description{
 Releases a particle at every point inside a box and advects it until it

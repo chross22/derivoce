@@ -13,6 +13,6 @@ time_steps(env_dat)
 a data frame of unique time steps, ordered chronologically
 }
 \description{
-Split environmental data into its time steps
+Rows with \code{NA} in any time column never form a step; see \code{\link[=undated_rows]{undated_rows()}}.
 }
 \keyword{internal}

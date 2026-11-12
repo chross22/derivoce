@@ -19,7 +19,9 @@ event_runs(env_dat, exceeds, min_steps = 1L, max_gap = 0L)
 a list with \code{id} (0 outside an event) and \code{duration}
 }
 \description{
-Works in step index rather than row order, so a cell absent from a step
-breaks its run instead of being bridged by whatever row happens to come next.
+Works in calendar time rather than row order or step position: a run is
+split wherever two of a cell's steps are not one record step apart, whether
+the missing step is absent from that cell or from the whole record, and
+\code{min_steps} applies to each piece.
 }
 \keyword{internal}

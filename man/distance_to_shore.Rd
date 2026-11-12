@@ -64,6 +64,10 @@ away entirely.
 
 Distances are computed against true geodesic distance on the ellipsoid rather
 than a projected approximation, so they stay correct across a wide domain.
+
+Data in a projected CRS are transformed to longitude-latitude for the
+calculation, so \code{margin} stays in degrees and the distances are the same as
+for the same points in EPSG:4326. The returned object keeps its own CRS.
 }
 
 \examples{

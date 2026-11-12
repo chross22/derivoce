@@ -11,7 +11,8 @@ warn_residence(released, censored, escaped, max_days, beyond = 0L)
 
 \item{censored}{particles still inside when the window ended}
 
-\item{escaped}{particles that left the velocity field without leaving the box}
+\item{escaped}{particles that left the velocity field or ran aground without
+leaving the box}
 
 \item{max_days}{the window}
 

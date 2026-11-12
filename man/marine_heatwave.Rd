@@ -82,17 +82,18 @@ monthly data they do not — five consecutive months is a far rarer and larger
 thing — so the defaults here are deliberately permissive and the choice is
 left to you.
 
-Runs are counted over consecutive entries in the sequence of time steps
-\strong{present in the data}, which has two consequences worth knowing.
+Runs are counted in \strong{calendar time}, not in positions in the data. The
+record's step is read from the time columns -- the smallest spacing between
+its steps, in hours on a sub-daily record, days on a daily one and months on
+a monthly one -- and two steps are consecutive only when one falls exactly
+that far after the other, by the same calendar arithmetic as
+\code{\link[=lag_covariate]{lag_covariate()}}.
 
-A cell absent from a step that other cells have breaks that cell's event: it
-cannot be shown to have stayed warm through a step it has no value for.
-
-A step missing from the record \emph{entirely} is a different matter. It is not in
-the sequence at all, so the steps either side of it are adjacent and an event
-runs straight through. On a record with holes in it that can join what were
-two events, and the duration will be in steps you have rather than in elapsed
-time. Check the series is complete before reading duration as a period.
+So a missing step splits an event, whether one cell lacks it or the whole
+record does: nothing shows the cell stayed warm through a step with no value.
+The pieces either side are separate events, each kept if it meets
+\code{min_steps}, and \code{max_gap} never bridges a missing step. Duration is
+therefore always a span of consecutive steps in time.
 }
 
 \section{Why it needs a long series}{

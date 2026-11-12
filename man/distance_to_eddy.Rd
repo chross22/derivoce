@@ -30,14 +30,20 @@ which a cell counts as rotational. Positive; 0.2 follows the literature}
 
 \item{polarity}{\code{"any"}, \code{"cyclonic"}, or \code{"anticyclonic"}}
 
-\item{per}{distance unit for the radius, \code{"km"} or \code{"m"}}
+\item{per}{distance unit for the radius, \code{"km"} or \code{"m"}. The radius column
+is \code{radius} per km and \code{radius_m} per metre}
 
-\item{name}{name for the new column}
+\item{name}{name for the new column. \code{NULL} gives \code{eddy_dist} (or
+\code{cyclonic_eddy_dist}, \code{anticyclonic_eddy_dist}) per km, with \verb{_m} appended
+per metre; the km name is refused with \code{per = "m"} and the reverse}
 }
 \value{
 \code{env_dat} with a distance column, in \code{per} units. A cell inside a
 qualifying eddy has a distance of 0. A step containing no qualifying eddy
-returns \code{NA} rather than a distance to nothing
+returns \code{NA} rather than a distance to nothing. Cells where there was
+nothing to judge are \code{NA}, as for \code{in_eddy} in \code{\link[=detect_eddies]{detect_eddies()}}: the
+outermost ring and anywhere the velocity is missing, which over a masked
+product is land
 }
 \description{
 The sibling of \code{\link[=distance_to_front]{distance_to_front()}} and \code{\link[=distance_to_isobath]{distance_to_isobath()}}. Being

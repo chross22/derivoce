@@ -15,7 +15,10 @@ as datamatch's access functions return}
 \item{v}{name of the northward velocity column, in m/s}
 
 \item{reference}{\code{"record"}, \code{"climatology"}, or a positive integer number of
-time steps for a centred rolling mean}
+time steps for a centred rolling mean. The rolling window counts positions
+in the record, not time, so across a gap it spans more time than
+elsewhere; a warning is given when the steps are irregularly spaced (a
+monthly record on the same day of each month counts as regular)}
 
 \item{name}{name for the new column}
 }

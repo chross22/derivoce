@@ -30,7 +30,8 @@ which a cell counts as rotational. Positive; 0.2 follows the literature}
 
 \item{measures}{any of \code{"in_eddy"}, \code{"polarity"} and \code{"radius"}}
 
-\item{per}{distance unit for the radius, \code{"km"} or \code{"m"}}
+\item{per}{distance unit for the radius, \code{"km"} or \code{"m"}. The radius column
+is \code{radius} per km and \code{radius_m} per metre}
 
 \item{suffix}{appended to each measure to name its column}
 }

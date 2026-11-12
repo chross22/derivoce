@@ -7,7 +7,8 @@
 shoreline(env_dat, resolution = "medium", margin = 5)
 }
 \arguments{
-\item{env_dat}{an \code{sf} object}
+\item{env_dat}{an \code{sf} or \code{sfc} object in longitude-latitude, since \code{margin}
+is added to its bounding box in degrees}
 
 \item{resolution}{Natural Earth resolution}
 

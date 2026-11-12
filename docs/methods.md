@@ -354,10 +354,16 @@ calendar `by` earlier (built on `lag_covariate()`), so a gap gives `NA`.
 
 - `per = by` — exactly one calendar unit, `Δt = 1`. A monthly gradient is
   change per month with no calendar arithmetic at all.
-- a different unit — divides the actual elapsed days between the two steps by the
-  length of that unit: 1 day, 30.4375 days for a month (the mean Gregorian
-  month), 365.25 for a year, 1/24 for an hour. Month lengths vary from 28 to 31
-  days, an 11% spread, so `per = "day"` on a monthly gradient differs from a
+- between months and years — counted in whole months, not days. A step one
+  month back is exactly 1/12 of a year whatever the month's length, so
+  `by = "month", per = "year"` multiplies the monthly change by exactly 12, and
+  `by = "year", per = "month"` divides the yearly change by 12. Counting days
+  instead made a steady change of +1 per month read anywhere from 11.78 to 13.04
+  per year, depending on the month.
+- any other pair — divides the actual elapsed days between the two steps by the
+  length of the `per` unit: 1/24 for an hour, 1 for a day, 30.4375 for a month
+  (the mean Gregorian month), 365.25 for a year. Month lengths vary from 28 to
+  31 days, an 11% spread, so `per = "day"` on a monthly gradient differs from a
   constant divisor by more than rounding.
 
 The first time step has no predecessor and is `NA`.
@@ -400,8 +406,10 @@ are:
   year boundary. This reproduces the older pipeline's `int_chl`, which summed
   chlorophyll from January.
 - `"all"` — every step from the start of the record, never resetting.
-- a positive integer — a rolling total over that many trailing steps, crossing
-  year boundaries.
+- a single whole number of at least 1 — a rolling total over that many trailing
+  steps, crossing year boundaries. A fractional window (`2.5`), a vector of
+  several numbers, or a number below 1 is an error: a fractional window gave
+  fractional step indices and a total over a number of steps nobody asked for.
 
 The year reset is not arbitrary. It encodes the assumption that the biological
 year restarts — that January's productivity is the beginning of a new growing
@@ -443,6 +451,12 @@ and June and finds only
 two of them. Which is right depends on whether the question is about the ocean
 or about the record.
 
+Windows with `by = "hour"` or `by = "day"` are measured in whole hours, as
+`lag_covariate()` counts them, so on a sub-daily record a window of `n` hours
+holds exactly `n` hourly steps. An earlier version measured them in fractional
+days; `n / 24` is not exact in floating point, and the window edge then took in
+one extra, earlier step on about a third of an hourly record's steps.
+
 **Partial windows.** Early steps have less history than the window asks for, and
 a location can be absent from some of the steps inside it. `min_obs` sets how
 many values a window must actually contain before it is summarised. The default
@@ -457,8 +471,9 @@ mean of twelve.
 **What:** each value minus the mean of that same grid cell, optionally divided
 by that cell's standard deviation.
 
-**Why per cell.** `box_anomaly()` averages a region into one number per time
-step, which behaves like a climate index. This keeps the map and removes the
+**Why per cell.** `box_anomaly()` averages each cell's anomaly over a region
+into one number per time step, which behaves like a climate index (see
+[Region-scale indices](#region-scale-indices)). This keeps the map and removes the
 spatial pattern of the *mean* instead. That is what makes a covariate usable
 across a domain with a strong background gradient: 8 °C is cold for the southern
 Gulf of Maine and warm for the Scotian Shelf, and a model handed raw temperature
@@ -481,6 +496,20 @@ is a perfectly plausible-looking covariate that carries no information at all.
 That is the failure mode worth catching, so it warns and names the way out —
 `reference = "record"`, which compares each cell against its whole-series mean
 and needs only that the record be longer than one step.
+
+The check counts **values, not rows**, and is made per covariate. A cell whose
+second year is all `NA` has two rows per month but one value, so its anomalies
+are exactly zero; it is counted as having one value. The warning fires if
+**any** cell-month (or cell, under `"record"`) has a single value, and states
+how many of how many do, so one thin cell is reported even when every other is
+well covered. Groups with no values at all, such as land cells, return `NA` and
+are not counted. With `detrend = TRUE` the same failure arises inside the fit: a
+calendar month seen once has a seasonal term of its own that absorbs it
+exactly, and that case warns too.
+
+Two values per group are also warned of. Their mean lies halfway between them,
+so each anomaly is plus or minus half their difference: a two-year record
+compares its two years with each other, not with a typical state.
 
 ---
 
@@ -584,13 +613,30 @@ cells whose thresholds differ can then be compared: the number says how far
 conditions departed from normal, rather than how far past a cell-specific line
 they went.
 
-**What counts as consecutive.** Runs are counted over consecutive entries in the
-sequence of time steps present in the data, which has two consequences. A cell
-absent from a step other cells have breaks that cell's event, since it cannot be
-shown to have stayed warm through a step it has no value for. But a step missing
-from the record *entirely* is not in the sequence at all, so the steps either
-side are adjacent and an event runs straight through it. On a record with holes,
-duration is in steps you have rather than in elapsed time.
+**What counts as consecutive.** Runs are counted in **calendar time**, not in
+positions in the data. The record's step is read from the time columns as the
+smallest spacing between its steps: in hours on a sub-daily record, in days on a
+daily one, and in months otherwise (matched on year and month alone, so monthly
+means stamped on varying days still follow one another). Two steps are
+consecutive only when one falls exactly one record step after the other, by the
+same calendar arithmetic as `lag_covariate()`.
+
+A missing step therefore splits an event, whether one cell lacks it or the whole
+record does: nothing shows the cell stayed warm through a step with no value.
+The pieces either side are separate events, and `min_steps` is applied to each
+piece. `max_gap` bridges only interruptions in the values, never a missing
+step. Duration is always a span of consecutive steps in time.
+
+Two earlier behaviours are corrected by this. A step missing from the whole
+record was not in the sequence, so the steps either side were treated as
+adjacent and an event ran straight through it. A step missing from one cell
+discarded the whole run containing it, rather than splitting it.
+
+**A thin threshold warns.** A percentile over three values is the largest of
+the three. The warning counts the values present in each cell-month, not its
+rows, and fires on the thinnest cell-month that has any, stating how many fall
+short. A cell whose later years are all `NA` is therefore caught even when its
+neighbours are well covered.
 
 **The climatology is computed from the data given,** so a warming trend within
 the series raises the threshold and later events are measured against a warmer
@@ -647,8 +693,18 @@ zero whether the nearest front is 2 km away or 200 km away, and those are very
 different places to be — plankton accumulate *near* fronts, not only exactly on
 them. Distance separates the two cases; the gradient cannot.
 
-**How:** threshold the gradient to identify frontal cells, then run a distance
-transform (`terra::distance()`) from every cell to the nearest frontal one.
+**How:** threshold the gradient to identify frontal cells (gradient at or above
+the cutoff), then run a distance transform (`terra::distance()`) from every cell
+to the nearest frontal one. A fixed `threshold` is in units of the covariate per
+`per`: 0.05 with SST in °C and the default `per = "km"` is 0.05 °C per km, and
+the same front with `per = "m"` is `threshold = 5e-5`.
+
+Cells with no gradient are `NA` in the result, not given a distance. These are
+the outermost ring, where the central difference has no neighbours, and any cell
+where the covariate is missing, which over a masked product is land.
+`terra::distance()` fills every `NA` cell, so the gradient's mask is applied to
+its output; without that, a distance from land would read as a measurement.
+`distance_to_eddy()` treats cells where there was nothing to judge the same way.
 
 ### What counts as a front
 
@@ -673,10 +729,27 @@ are standing on a front", the opposite of the truth.
 frequently the better predictor: plankton track the shelf break, and "20 km
 inshore of the 100 m isobath" locates that far better than "depth = 85 m".
 
-A contour almost never falls exactly on a cell centre, so a cell is marked as on
-the contour when the level lies between its value and any neighbour's — detected
-with a 3×3 focal range of the above/below indicator. Testing for exact equality
-would find nothing on coarsely quantised data.
+A contour almost never falls exactly on a cell centre, so it is located by
+**marching squares** on the lattice of cell centres. Along every edge between
+two neighbouring centres on opposite sides of the level, the crossing is placed
+by linear interpolation; within each square of four centres the crossings are
+joined into a segment. A square crossed on all four edges (a saddle) is
+resolved by the mean of its four corners. Squares with a missing corner
+contribute no segment, since the field is not known across them, but their
+crossed edges still contribute crossing points.
+
+Distances are great-circle, from each point's own position to the nearest point
+on that line (`sf::st_distance()`), not to the nearest cell it passes through.
+An earlier version marked whole cells either side of the crossing, with a 3×3
+focal range of the above/below indicator, and measured cell to cell; that put
+the contour up to half a cell too close.
+
+Centres whose value equals the level exactly are included as points. That is
+what locates a level equal to the field's minimum or maximum: no edge crosses it
+there, but the extreme cells lie on it. A level outside the field's range in a
+time step gives `NA` for that step. A point where the covariate itself is `NA`
+still gets a distance, since the contour's position is known even where the
+field is not.
 
 ---
 
@@ -728,7 +801,10 @@ structures: the lines that organise surface transport.
 
 1. Seed particles on the covariate grid at each time step.
 2. Advect them with fourth-order Runge-Kutta through the time-varying velocity
-   field, bilinear in space and linear in time between bracketing fields.
+   field, bilinear in space and linear in time between bracketing fields. Land
+   and the edge of the data are barriers: the velocity is `NA` wherever any of
+   the four cells it is interpolated from is land (`NA` velocity), and outside
+   the hull of cell centres.
 3. Differentiate the resulting flow map by central differences to get the
    deformation gradient `F`.
 4. Form the Cauchy-Green strain tensor `C = FᵀF` and take its largest eigenvalue.
@@ -766,6 +842,22 @@ not have. Earlier versions held the first or last field steady instead, which
 returned finite values that were steady-flow results rather than the record's own,
 and no warning could separate them from real ones. A particle that answers before
 the record ends (leaves the box, or separates to the target) still has its answer.
+
+A record of a **single time step** is not held steady either. One field has no
+time extent, so every time but its own instant is outside the record, and every
+step of `ftle()`, `fsle()` and `residence_time()` is `NA`. The `ftle()` warning
+names this case.
+
+**Land is a barrier.** `terra::extract(method = "bilinear")` interpolates from
+whichever of the four surrounding cells are not `NA`, so at the centre of a land
+cell it returned the full velocity of the water beside it, and a particle sailed
+through a one-cell wall of land. A 0/1 land layer (1 where either velocity
+component is `NA`) is now interpolated alongside the velocity; wherever it is
+above zero, part of the interpolation weight sits on land, and the velocity
+there is `NA`. The particle has run aground and is lost. The raster also extends
+half a cell beyond the outermost cell centres, where only one row of cells is
+available; positions in that margin have no velocity either. The same sampler
+serves `ftle()`, `fsle()` and `residence_time()`.
 
 ### On monthly data
 
@@ -849,7 +941,12 @@ flow is quiet.
 **Converged parcels stop being advected.** Without that, every parcel integrates
 for the full `max_days` even after its answer is known, which dominates runtime:
 in a real field most pairs separate early and the long tail is a small minority.
-Parcels that drift off the grid lose their velocity and are retired unanswered.
+Parcels that drift off the grid or run aground lose their velocity and are
+retired unanswered.
+
+**`step_hours` must be no longer than `max_days`.** A single Runge-Kutta step
+longer than the give-up time would overshoot it, so the combination is an
+error.
 
 ---
 
@@ -870,11 +967,15 @@ uniform westward flow the boundary of the `NA` region sits exactly
 `speed × integration_days` from the upstream edge. What was wrong was returning
 an empty column in silence, which is indistinguishable from a broken function.
 
-So `ftle()` counts the particles whose trajectories left the field, and `fsle()`
-counts the two failures separately: pairs lost to the edge, and pairs that stayed
-inside but never reached `final_separation`. When almost everything is `NA` the
-warning reports those counts along with the median speed, the reach over the
-window, and the size of the box.
+So `ftle()` counts two failures separately: particles that left the velocity
+field or ran aground, and particles whose window ran past the start or end of
+the record. The second were previously counted as leaving the domain, which
+pointed at the wrong fix; when they are the majority the warning advises a
+longer series rather than a larger box. `fsle()` likewise counts pairs lost to
+the edge or to land, pairs that ran past the end of the record, and pairs that
+stayed inside but never reached `final_separation`. When almost everything is
+`NA` the warning reports those counts along with the median speed, the reach
+over the window, and the size of the box.
 
 **The two FSLE causes want opposite fixes**, which is why they are not merged.
 Parcels lost to the edge need a *shorter* `max_days`, so they finish before
@@ -1103,10 +1204,34 @@ mixing line between two endmembers. It measures how much of the water present
 came from somewhere, which is what governs nutrients, and it works on products
 that carry no velocity at all.
 
-A **box anomaly** averages a covariate over a region and removes a reference. It
-is the most robust of the three and the least specific: it says conditions
-changed, not that water moved. A fresh anomaly in the eastern Gulf is consistent
-with more Scotian Shelf inflow, and equally with local runoff.
+A **box anomaly** takes each cell's departure from its own reference, then
+averages those departures over a region. It is the most robust of the three and
+the least specific: it says conditions changed, not that water moved. A fresh
+anomaly in the eastern Gulf is consistent with more Scotian Shelf inflow, and
+equally with local runoff.
+
+### Box anomalies: anomaly first, then average
+
+The order matters when cells come and go. Averaging the values first and
+subtracting a reference afterwards turns a change in which cells were observed
+into a change in the index: a box of a 30 PSU cell and a 34 PSU cell reads 2 PSU
+fresh in any month the 34 PSU cell is missing. Averaging departures does not,
+because a missing cell removes its anomaly from the mean, not its level. Under
+`reference = "climatology"` each cell's reference is its own mean for that
+calendar month; under `"record"` it is its own mean over the whole series.
+`reference = "none"` returns the box mean of the values themselves, which does
+move with coverage.
+
+`min_coverage` (default 0.5) sets the fraction of the box's cells that must have
+a value at a step for that step to be reported; below it the step is `NA`. The
+denominator is the cells inside the box that have a value at any step, so a land
+cell inside the box does not count against every step. A step with no values in
+the box is `NA` under every reference, not `NaN`.
+
+The single-value check is per cell: if any cell has one value in a calendar
+month, its anomaly for that month is exactly zero, and the function warns. It
+also warns when a cell has only two values in a calendar month, since each
+anomaly is then plus or minus half their difference.
 
 They disagree informatively. Strong inflow with a normal salinity anomaly means
 the arriving water was not unusually fresh, which is a finding about the upstream
@@ -1150,7 +1275,12 @@ an argument:
   month* count. Use when asking about anomalous years rather than about which
   places are energetic.
 - **an integer** — a centred rolling mean over that many steps, removing slow
-  drift so only variability faster than the window survives.
+  drift so only variability faster than the window survives. The window counts
+  positions in the record, not time, so across a gap it spans more time than
+  elsewhere and anomalies near the gap are measured against a longer, slower
+  mean. A warning is given when the steps are irregularly spaced. A monthly
+  record on the same day of each month counts as regular, though its months
+  differ in length; a daily record missing one day does not.
 
 Means are computed **per location**, so a spatially varying mean circulation is
 removed correctly rather than smeared into the anomaly. A domain-wide mean would
@@ -1299,6 +1429,19 @@ intense apparent instability as an artefact of the formula rather than a
 finding. Negative \(N^2\) is still reported by `buoyancy_frequency()` itself,
 because denser water over lighter is real in winter convection and worth seeing.
 
+**Both levels must use the same density convention.** Only the difference
+enters \(N^2\), so full density (near 1025 kg/m³) and sigma-theta (near 25) give
+the same answer, but a pair with one of each puts about 1000 kg/m³ into the
+difference and returns a positive \(N^2\) some 300 times too large. Within a
+real column the two levels differ by a few kg/m³ at most, so a difference above
+100 kg/m³ at any point is an error. Missing values are ignored by the check.
+
+**The Eady rate's unit is in its column name.** `per = "day"` (the default)
+writes `eady_growth`; `per = "second"` writes `eady_growth_per_s`. Each is
+archived by `eml_attributes()` under its own unit, and passing either name for
+the other unit is an error, since it would archive the rate wrongly by a factor
+of 86400.
+
 ---
 
 ## Residence time
@@ -1333,18 +1476,53 @@ check after the particle actually left: at or above the true value by less than
 should be shortened when the residences being compared are themselves short.
 
 **Leaving the velocity field is not the same as leaving the box.** A particle
-that runs off the edge of the fetched domain while still inside the box returns
-`NA`, because whether it was still residing is unknowable. That is reported
-separately from censoring, since the fix is different: fetch a larger bounding
-box, or move the box inside the domain.
+that runs off the edge of the fetched domain, or runs aground on land, while
+still inside the box returns `NA`, because whether it was still residing is
+unknowable. That is reported separately from censoring, since the fix is
+different: fetch a larger bounding box, or move the box inside the domain and
+away from land.
 
 ---
 
 ## Requirements on the input, and what is rejected
 
 `horizontal_gradient()` requires points on a **regular lon/lat lattice**.
-`rasterize_step()` verifies this by checking that the unique longitudes and the
-unique latitudes are each evenly spaced, and errors if not.
+`rasterize_step()` verifies this per time step by recovering each axis of the
+lattice from the unique longitudes and the unique latitudes (`lattice_axis()`),
+and errors if either is not one. The cell spacing is estimated from the smallest
+gaps and refined to the full extent divided by the whole number of cells it
+spans. Every coordinate must then lie a whole number of cells from the first,
+to within 0.001 of a cell. The tolerance absorbs float32 quantisation in Copernicus
+coordinates.
+
+A lattice **missing whole rows or columns** in a step, as a land mask or a
+cropped fetch produces, is still a lattice and is accepted: the gap is a whole
+number of cells, and its cells are filled with `NA`. A gap that is not a whole
+number of cells is rejected. An earlier version required every interval to equal
+the median spacing, and so rejected a grid with one column missing.
+
+Three other conditions are checked:
+
+- **No CRS is an error.** Grid spacing is converted to distance, which needs to
+  know whether the coordinates are degrees or metres. Without a CRS the failure
+  surfaced as "missing value where TRUE/FALSE needed"; it now names the cause
+  and the fix (`sf::st_crs(env) <- 4326`).
+- **A location repeated within a time step is an error.** Every derivation
+  assumes one row per location and step. Matching by location kept the first of
+  the duplicates and rasterizing kept the last, so the result depended on row
+  order and nothing said so. Long-format data holding several depth levels is
+  the usual cause, and a fetch bound to itself twice is another. The check is
+  made per step by `rasterize_step()` for spatial operations, and across the
+  record for temporal operations, `eke()`, `box_anomaly()` and
+  `front_frequency()`. The same location in different time steps is not a
+  duplicate.
+- **Rows with an `NA` time stamp** (`NA` in `YEAR`, `MONTH`, `DAY`, or `HOUR`
+  where present) belong to no time step. They are left out of the step table and
+  get `NA` in every derived column, with one warning (class
+  `derivoce_undated`) per user-facing call. Previously an undated row formed a
+  step of its own and was lagged against itself, which returned its own value
+  as its lag and a temporal gradient of exactly zero. The dated rows are
+  unaffected.
 
 This rejection is deliberate. Gridded model output (Copernicus and similar) is
 regular; scattered observations are not. It would be easy to accept anything and
@@ -1435,15 +1613,24 @@ for the same reason.
 
 **Custom units, which are easy to get silently wrong.** EML validates against a
 fixed dictionary of 195 unit ids, and several quantities here are outside it —
-`perSecond` for vorticity and strain, `perSecondSquared` for Okubo-Weiss and
-\(N^2\), `perDay` for the Lyapunov exponents and the Eady growth rate,
-`metersSquaredPerSecondSquared` for eddy kinetic energy. A document using an
+`perSecond` for vorticity, strain and `eady_growth_per_s`, `perSecondSquared`
+for Okubo-Weiss and \(N^2\), `perDay` for the Lyapunov exponents and
+`eady_growth`, `metersSquaredPerSecondSquared` for eddy kinetic energy. A document using an
 undeclared unit does not validate, and the failure surfaces at submission rather
 than at authoring. `eml_custom_units()` returns the declarations for whichever
 non-standard units an attribute table actually used, and a test asserts the
 invariant directly: every unit the registry can emit is either in the dictionary
 or in the custom list. That test reads the dictionary from `emld` rather than
 from a copied-out list, so it cannot drift from the standard.
+
+**Units that changed.** These registry entries were corrected or added:
+
+| Column | Unit | Note |
+|---|---|---|
+| `transport`, `scotian_inflow`, `channel_inflow` | `metersSquaredPerSecond` | Transport per unit depth: the normal velocity integrated along the section. Multiply by a layer thickness for a volume flux. Previously archived as `cubicMetersPerSecond`. `metersSquaredPerSecond` is in the EML dictionary and needs no declaration. |
+| `eady_growth_per_s` | `perSecond` | The name `eady_growth_rate(per = "second")` now writes. Previously both units were written to `eady_growth` and archived as `perDay`. |
+| `<name>_frac_residual` | `dimensionless` | The residual of `water_mass_fraction()`: the normalised T-S distance from the mixing line. Matched before the general `_residual` suffix, which describes the remainder of `decompose_covariate()` and would have given it the source unit. |
+| `<var>_grad_per_m` (and `_x`, `_y`), `radius_m`, `eddy_dist_m` (and the cyclonic and anticyclonic forms), `<var>_front_dist_m` | source unit `PerMeter`, `meter` | The names `horizontal_gradient()`, `detect_eddies()`, `distance_to_eddy()` and `distance_to_front()` write with `per = "m"`. Previously the per-kilometre names were written in either unit and archived as per kilometre or kilometres, wrong by a factor of 1000 for metres. A per-kilometre name is refused with `per = "m"`, and the reverse. `celsiusPerMeter` is declared as a custom unit. Contour distances (`<var>_dist_<level>`) are not in the registry and are archived with no unit. |
 
 The naming convention is also worth noting, since it is a trap: EML's unit ids
 are plural where you would expect singular — `metersPerSecond`, not

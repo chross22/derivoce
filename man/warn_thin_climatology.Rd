@@ -4,19 +4,38 @@
 \alias{warn_thin_climatology}
 \title{Warn when there is not enough history to form the requested anomaly}
 \usage{
-warn_thin_climatology(groups, reference, standardize)
+warn_thin_climatology(
+  values,
+  groups,
+  reference,
+  standardize,
+  var = "the covariate",
+  zeros = TRUE
+)
 }
 \arguments{
+\item{values}{the covariate}
+
 \item{groups}{the grouping vector}
 
 \item{reference}{\code{"climatology"} or \code{"record"}}
 
 \item{standardize}{whether a standard deviation is also needed}
+
+\item{var}{the covariate's name, for the message}
+
+\item{zeros}{whether to check for single-value groups giving zero anomalies.
+\code{FALSE} when detrending, where the fit decides that instead}
 }
 \value{
 invisible \code{NULL}, called for the warning
 }
 \description{
-Warn when there is not enough history to form the requested anomaly
+Counts the values present in each group, not its rows, and warns on the
+thinnest group that has any: at one value the anomaly is zero, at two it is
+plus or minus half their difference. A cell whose second year is all \code{NA} has two
+rows per month and one value, and its anomalies are exactly zero however
+well covered its neighbours are. Groups with no values at all, such as land
+cells, produce \code{NA} rather than a misleading number and are not counted.
 }
 \keyword{internal}

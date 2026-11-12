@@ -155,7 +155,9 @@ summarised anyway or returned as `NA`.
 - `buoyancy_frequency()` gives N² between two depths — the real stratification
   measure, where `vertical_gradient()` only approximates it with a temperature
   difference. Needs a second `accessCopernicus()` call at a deeper `depth`, joined
-  as columns.
+  as columns. Both levels must be on the same density convention, full density
+  or sigma-theta; levels differing by more than 100 kg/m³ are refused as a mixed
+  pair.
 - `eady_growth_rate()` says how fast baroclinic instability grows, from the
   vertical shear, the stratification and the Coriolis parameter. High where a
   sheared, weakly stratified flow can overturn — the shelf-break front and the
@@ -215,7 +217,9 @@ summarised anyway or returned as `NA`.
   Earth](https://www.naturalearthdata.com/). Static, so it is computed once per location and shared across time steps.
   A broad proxy for several things at once: depth, terrestrial input, tidal
   mixing, and larval retention all covary with it. Useful as a covariate, poor as
-  an explanation.
+  an explanation. Data in a projected CRS are transformed to EPSG:4326 for the
+  calculation, so the distances match the same points in longitude-latitude and
+  the returned object keeps its own CRS.
 
 ### FTLE or FSLE?
 
@@ -306,6 +310,11 @@ env <- box_anomaly(env, "SSS", box = list(xmin = -68, xmax = -66,
                                           ymin = 43, ymax = 44.5))
 ```
 
+`box_anomaly()` takes each cell's anomaly against its own reference and then
+averages over the box, so a cell missing from one month changes which anomalies
+are averaged, not the level of the mean. A month in which fewer than
+`min_coverage` (default half) of the box's cells have a value is `NA`.
+
 #### Before you use these
 
 **They flip sign in summer.** Positive through winter, negative from June to
@@ -381,9 +390,9 @@ because the hole gets filled and the wrong number gets believed. Columns this
 package did not create are described as such for the same reason.
 
 EML also validates units against a fixed dictionary of 195 entries, and several
-quantities here are outside it — per second for vorticity and strain, per second
-squared for Okubo–Weiss and N², per day for the Lyapunov exponents and the Eady
-growth rate. A document using an undeclared unit does not validate, and it fails
+quantities here are outside it — per second for vorticity, strain and
+`eady_growth_per_s`, per second squared for Okubo–Weiss and N², per day for the
+Lyapunov exponents and `eady_growth`. A document using an undeclared unit does not validate, and it fails
 at submission rather than at authoring:
 
 ```r
@@ -407,9 +416,17 @@ ftle(env, integration_days = 14)
 #> Warning: ftle() returned no values at all: every point is NA.
 #>   A 14-day integration at this field's median speed (0.2 m/s) carries a
 #>   parcel about 250 km, and the domain is 82 by 110 km. 507 of 507 particles
-#>   left the velocity field before the window was up.
+#>   left the velocity field or ran aground before the window was up, and 0 ran
+#>   past the start of the record.
 #>   Shorten integration_days, or fetch a larger bounding box...
 ```
+
+A particle that reaches land is lost the same way: any land cell among the four
+its velocity is interpolated from stops it, so it cannot cross a coastline. The
+warning also counts particles whose window ran past the start or end of the
+record. When those are the majority, the advice is a longer series rather than
+a larger box. A record of a single time step gives `NA` everywhere, since one
+field is never held steady.
 
 So **fetch a bounding box larger than your study area**, by about that margin.
 Backward integration loses the upstream edge, forward the downstream one.

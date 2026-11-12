@@ -8,7 +8,8 @@ eastern_gom_salinity(
   env_dat,
   salinity = "SSS",
   reference = c("climatology", "record", "none"),
-  name = "egom_salinity"
+  name = "egom_salinity",
+  min_coverage = 0.5
 )
 }
 \arguments{
@@ -20,6 +21,8 @@ as datamatch's access functions return}
 \item{reference}{passed to \code{\link[=box_anomaly]{box_anomaly()}}}
 
 \item{name}{name for the new column}
+
+\item{min_coverage}{passed to \code{\link[=box_anomaly]{box_anomaly()}}}
 }
 \value{
 \code{env_dat} with an \code{egom_salinity} column, in PSU

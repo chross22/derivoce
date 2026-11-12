@@ -30,7 +30,10 @@ velocity columns at the shallower level, in m/s}
 
 \item{per}{\code{"day"} (the default) or \code{"second"}}
 
-\item{name}{name for the new column}
+\item{name}{name for the new column. \code{NULL} gives \code{eady_growth} per day and
+\code{eady_growth_per_s} per second, so the name says which unit it holds and
+\code{\link[=eml_attributes]{eml_attributes()}} archives each under its own. Either name is refused for
+the other unit.}
 }
 \value{
 \code{env_dat} with a growth rate column, in day^-1 or s^-1

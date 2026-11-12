@@ -9,7 +9,7 @@ horizontal_gradient(
   vars = NULL,
   per = c("km", "m"),
   components = FALSE,
-  suffix = "_grad"
+  suffix = NULL
 )
 }
 \arguments{
@@ -23,11 +23,14 @@ as datamatch's access functions return}
 \item{components}{also add the eastward and northward components, as
 \verb{<var>_grad_x} and \verb{<var>_grad_y}}
 
-\item{suffix}{suffix for the magnitude column}
+\item{suffix}{suffix for the magnitude column. \code{NULL} gives \verb{_grad} per km and
+\verb{_grad_per_m} per metre, so the name says which unit it holds and
+\code{\link[=eml_attributes]{eml_attributes()}} archives each under its own. Either default is refused
+for the other unit.}
 }
 \value{
-\code{env_dat} with a \verb{<var>_grad} column per covariate, in covariate units
-per \code{per}
+\code{env_dat} with a \verb{<var>_grad} (or \verb{<var>_grad_per_m}) column per
+covariate, in covariate units per \code{per}
 }
 \description{
 Adds the magnitude of each covariate's horizontal gradient — how fast it

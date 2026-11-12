@@ -20,21 +20,28 @@ as datamatch's access functions return}
 
 \item{var}{covariate whose gradient defines the fronts}
 
-\item{threshold}{absolute gradient value above which a cell is frontal; takes
-precedence over \code{quantile} when given}
+\item{threshold}{absolute gradient value at or above which a cell is
+frontal, in units of \code{var} per \code{per} (so 0.05 with SST in degrees C and the
+default \code{per = "km"} is 0.05 degrees C per km; with \code{per = "m"} the same
+front is 5e-5). Takes precedence over \code{quantile} when given}
 
 \item{quantile}{fraction of the gradient distribution treated as frontal}
 
 \item{scope}{\code{"record"} or \code{"step"}; see above}
 
-\item{per}{distance unit for the result: \code{"km"} (default) or \code{"m"}}
+\item{per}{distance unit for the result: \code{"km"} (default) or \code{"m"}. Also the
+distance unit of the gradient that \code{threshold} is compared against}
 
-\item{name}{name for the new column}
+\item{name}{name for the new column. \code{NULL} gives \verb{<var>_front_dist} per km
+and \verb{<var>_front_dist_m} per metre; either is refused for the other unit}
 }
 \value{
 \code{env_dat} with a distance-to-front column. Cells on a front are \code{0}. A
 time step containing no front is \code{NA} throughout, since "distance to nothing"
-has no value.
+has no value. Cells with no gradient are \code{NA} too: the outermost ring,
+where the central difference has no neighbours, and anywhere \code{var} is
+missing, which over a masked product is land. Whether those are near a
+front was never judged.
 }
 \description{
 Fronts are where a covariate changes sharply over a short distance, and they
@@ -74,8 +81,10 @@ choice when a physically meaningful cutoff is known.
 \dontrun{
 # Distance to the sharpest 10\% of thermal gradients
 env <- distance_to_front(env, "SST")
-# A physically defined front: 0.05 degrees C per km
+# A physically defined front: 0.05 degrees C per km. `threshold` is in units
+# of `var` per `per`, so in metres the same front is 5e-5 degrees C per m.
 env <- distance_to_front(env, "SST", threshold = 0.05)
+env <- distance_to_front(env, "SST", threshold = 5e-5, per = "m")
 }
 }
 \references{

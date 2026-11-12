@@ -21,7 +21,8 @@ advect(positions, start_time, duration, step_days, velocity, times)
 }
 \value{
 two-column matrix of final lon/lat; \code{NA} for particles that left the
-domain or ran aground
+domain, ran aground, or ran past the record. Attribute \code{past_record} is a
+logical vector marking the last of those.
 }
 \description{
 Fourth-order Runge-Kutta in lon/lat, with velocities converted from m/s to

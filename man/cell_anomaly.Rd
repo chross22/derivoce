@@ -95,6 +95,13 @@ is that value, and \strong{every anomaly is identically zero}. That is a silent
 failure — a column of zeroes is a perfectly plausible-looking covariate — so
 it warns.
 
+The check counts values, not rows, and is made per covariate: it warns if
+\strong{any} cell-month has a single value, even when every other is well
+covered. A cell whose second year is all \code{NA} has two rows per month but one
+value, and reads zero beside neighbours that do not. With \code{detrend = TRUE}
+the same holds for a calendar month seen once, which the seasonal term
+absorbs exactly, and it warns there too.
+
 The same applies to \code{standardize}, which needs at least two values per group
 to have a standard deviation at all.
 }

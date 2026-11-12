@@ -19,7 +19,9 @@ as datamatch's access functions return}
 
 \item{shallow}{name of the density column for the shallower level, in kg/m^3
 or as sigma-theta; both give the same answer since only the difference
-enters}
+enters, but both levels must use the same one. Levels that differ by more
+than 100 kg/m^3 anywhere are an error, since no ocean column does and a
+mixed pair would put about 1000 kg/m^3 into the difference}
 
 \item{deep}{name of the density column for the deeper level}
 

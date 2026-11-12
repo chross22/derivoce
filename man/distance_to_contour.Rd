@@ -21,6 +21,8 @@ as datamatch's access functions return}
 \value{
 \code{env_dat} with one distance column per level. A level lying entirely
 outside the covariate's range in a time step gives \code{NA} for that step.
+Points where the covariate itself is \code{NA} still get a distance, since the
+contour's position is known even where the field is not.
 }
 \description{
 Distance from every point to the nearest place where a covariate crosses a
@@ -29,9 +31,12 @@ the value itself — plankton distributions track the shelf break, and "20 km
 inshore of the 100 m isobath" locates that far better than "depth = 85 m" does.
 }
 \details{
-A cell is treated as on the contour if \code{level} falls between its value and
-that of any neighbour, so the contour is found even though no cell sits
-exactly on it.
+The contour is the line along which the field, interpolated linearly between
+neighbouring cell centres, equals \code{level} (marching squares), so it is found
+even though no cell sits exactly on it, and distances are measured to that
+line rather than to the nearest cell it passes through. Distances are
+great-circle, from each point's own position. A level equal to the field's
+minimum or maximum is located at the cells that take that value.
 }
 \examples{
 \dontrun{

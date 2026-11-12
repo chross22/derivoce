@@ -4,12 +4,13 @@
 \alias{bridge_gaps}
 \title{Join event runs separated by a short interruption}
 \usage{
-bridge_gaps(flag, present, max_gap)
+bridge_gaps(flag, adjacent, max_gap)
 }
 \arguments{
 \item{flag}{logical vector in time order}
 
-\item{present}{the step index of each element}
+\item{adjacent}{logical, one shorter than \code{flag}: whether each element
+follows the one before it without a gap in calendar time}
 
 \item{max_gap}{longest interruption that may be bridged}
 }

@@ -37,7 +37,8 @@ pair needs, or most of the field returns \code{NA}.}
 \item{direction}{\code{"backward"} (attracting structures, the default) or
 \code{"forward"} (repelling structures)}
 
-\item{step_hours}{Runge-Kutta step size, in hours}
+\item{step_hours}{Runge-Kutta step size, in hours. Positive and no longer
+than \code{max_days}}
 
 \item{name}{name for the new column}
 }

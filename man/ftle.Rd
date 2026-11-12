@@ -36,7 +36,11 @@ step at typical shelf speeds.}
 }
 \value{
 \code{env_dat} with an FTLE column added, in units of 1/day. Grid-boundary
-cells and particles that leave the domain or run aground are \code{NA}.
+cells and particles that leave the domain or run aground are \code{NA}. A
+particle runs aground when any of the four cells its velocity is
+interpolated from is land (\code{NA} velocity), so a single land cell is a
+barrier. Steps whose window runs past either end of the record are \code{NA}
+too, which on a record of a single time step is every step.
 }
 \description{
 Measures how fast two initially neighbouring water parcels separate over an

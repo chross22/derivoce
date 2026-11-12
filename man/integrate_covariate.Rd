@@ -13,8 +13,9 @@ as datamatch's access functions return}
 \item{vars}{covariate columns to integrate; \code{NULL} does all of them}
 
 \item{window}{\code{"year"} to accumulate from the start of each calendar year,
-\code{"all"} to accumulate over the whole record, or a positive integer for a
-rolling window of that many time steps}
+\code{"all"} to accumulate over the whole record, or a single whole number of
+at least 1 for a rolling window of that many time steps. A fractional
+window is an error.}
 
 \item{suffix}{suffix for the new columns}
 }

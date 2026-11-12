@@ -428,7 +428,8 @@ exactly that reason.
 
 **FTLE is often mostly `NA`, and that is expected.** Parcels are followed through
 the velocity field, and one that reaches the edge of the data has nothing left to
-follow, so its cell returns `NA`. The cost is a margin of roughly
+follow, so its cell returns `NA`; one that reaches land stops the same way. The
+cost is a margin of roughly
 speed × integration time around the domain. At a shelf speed of 0.15 m/s the
 default 14 days is about 180 km, which removes a third of a 500 km box and all of
 a small one. Fetch a bounding box larger than your study area by about that
@@ -534,6 +535,14 @@ horizontal_gradient(scattered, "SST")
 
 Gridding scattered points first would produce a gradient field that looks
 completely plausible and mostly measures the interpolation.
+
+A grid missing whole rows or columns, as a land mask leaves it, is still a
+grid and is accepted, with the missing cells `NA`. Points with no coordinate
+reference system, and a location appearing twice in one time step, are errors:
+the first leaves degrees and metres indistinguishable, and the second would
+make the answer depend on which duplicate came first. Rows with a missing
+`YEAR`, `MONTH` or `DAY` belong to no time step, so they get `NA` in every
+derived column, with one warning.
 
 ## Where to go next
 
