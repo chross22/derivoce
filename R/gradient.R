@@ -199,8 +199,10 @@ vertical_gradient <- function(env_dat, surface = "SST", bottom = "BOTT",
 #'   [lag_covariate()].
 #' @param per time unit the rate is expressed in: `"hour"`, `"day"`, `"month"`
 #'   or `"year"`. Defaults to `by`, so a monthly lag gives the change per month
-#'   exactly. A different unit divides by the actual elapsed days, using a mean
-#'   month of 30.4375 days and a year of 365.25.
+#'   exactly. Between months and years the conversion is by whole months, so
+#'   `by = "month", per = "year"` multiplies the monthly change by exactly 12.
+#'   Any other pair divides by the actual elapsed days, using a mean month of
+#'   30.4375 days and a year of 365.25.
 #' @param suffix suffix for the new columns
 #' @return `env_dat` with a `<var>_tgrad` column per covariate
 #' @examples
@@ -236,11 +238,22 @@ temporal_gradient <- function(env_dat, vars = NULL, by, per = by,
 #' @param by the calendar unit one step looks back by
 #' @param per the unit the elapsed time is expressed in
 #' @return numeric vector, one per step; `NA` where there is no such step. It is
-#'   exactly 1 when `per` equals `by`.
+#'   exactly 1 when `per` equals `by`, and exactly 12 or 1/12 between months
+#'   and years.
 #' @keywords internal
 elapsed_per <- function(steps, by, per) {
   source <- lag_source_step(steps, 1, by)
   if (identical(by, per)) return(ifelse(is.na(source), NA_real_, 1))
+
+  # Between calendar months and years the conversion is exact: a step one month
+  # back is 1/12 of a year whether the month had 28 days or 31. Counting days
+  # would make a steady +1 a month read anywhere from 11.78 to 13.04 a year.
+  calendar <- c("month", "year")
+  if (by %in% calendar && per %in% calendar) {
+    months <- if (identical(by, "year")) 12 else 1
+    return(ifelse(is.na(source), NA_real_,
+                  if (identical(per, "year")) months / 12 else months))
+  }
 
   days <- step_time_days(steps)
   unit_days <- c(hour = 1 / 24, day = 1, month = 30.4375, year = 365.25)
@@ -249,12 +262,20 @@ elapsed_per <- function(steps, by, per) {
 
 #' Index of each row's time step within the ordered step table
 #'
+#' Rows with an `NA` time stamp get no step, so they are `NA` here and in every
+#' column derived from them. See [undated_rows()].
+#'
 #' @param env_dat an `sf` POINT object
 #' @param steps a time-step table from `time_steps()`
-#' @return integer vector, one per row of `env_dat`
+#' @return integer vector, one per row of `env_dat`; `NA` for undated rows
 #' @keywords internal
 match_step_index <- function(env_dat, steps) {
   key_cols <- intersect(time_columns(), names(steps))
-  key <- function(tbl) do.call(paste, c(unname(tbl[key_cols]), sep = "-"))
-  match(key(sf::st_drop_geometry(env_dat)), key(steps))
+  key <- function(tbl) {
+    keys <- do.call(paste, c(unname(tbl[key_cols]), sep = "-"))
+    # paste() turns NA into the string "NA", which would match like any other.
+    keys[undated_rows(tbl)] <- NA_character_
+    keys
+  }
+  match(key(sf::st_drop_geometry(env_dat)), key(steps), incomparables = NA)
 }

@@ -139,3 +139,18 @@ test_that("temporal gradient can be expressed per day", {
   # Jan 1 to Feb 1 is 31 days, and the field rose by 31, so 1 per day.
   expect_equal(result$SST_tgrad[result$MONTH == 2], rep(1, sum(result$MONTH == 2)))
 })
+
+test_that("a monthly change is scaled to a year by whole months, not days", {
+  # Rises by exactly 1 a month. Dividing by actual days over 365.25 made this
+  # anything from 11.78 (a 31-day month) to 13.04 (February) per year; between
+  # calendar months and years the conversion is exactly 12.
+  env <- make_env(function(lon, lat, year, month) rep(month, length(lon)),
+                  months = 1:12)
+  result <- temporal_gradient(env, "SST", by = "month", per = "year")
+  expect_equal(unique(result$SST_tgrad[result$MONTH > 1]), 12)
+
+  env <- make_env(function(lon, lat, year, month) rep(12 * year, length(lon)),
+                  years = 2019:2021, months = 2)
+  result <- temporal_gradient(env, "SST", by = "year", per = "month")
+  expect_equal(unique(result$SST_tgrad[result$YEAR > 2019]), 1)
+})

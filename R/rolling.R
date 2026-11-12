@@ -140,11 +140,13 @@ summarise_window <- function(z, stat) {
 #' @keywords internal
 window_steps <- function(steps, i, n, by) {
   if (by %in% c("hour", "day")) {
-    # In days with an hour fraction where there is one, so on a sub-daily
-    # record the window trails from this instant rather than sweeping in
-    # later hours of the current day.
-    when <- step_time_days(steps)
-    span <- if (identical(by, "hour")) n / 24 else n
+    # In whole hours, as lag_source_step() counts them, so on a sub-daily
+    # record the window trails from this instant rather than sweeping in later
+    # hours of the current day. Fractional days will not do: n / 24 is not
+    # exact in floating point, and the edge test then pulls in an extra
+    # earlier step on about a third of an hourly record's steps.
+    when <- round(step_time_days(steps) * 24)
+    span <- if (identical(by, "hour")) n else n * 24
     return(which(when <= when[i] & when > when[i] - span))
   }
 

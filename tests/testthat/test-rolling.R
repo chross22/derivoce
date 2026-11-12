@@ -232,3 +232,32 @@ test_that("a calendar window on daily data never includes later days", {
   expect_equal(result$SST_max1month[1], 1)
   expect_equal(result$SST_max1month[10], 10)
 })
+
+test_that("an hourly window of one hour holds exactly one step", {
+  # Four days of hourly steps. The window used to be tested on fractional days,
+  # where `when > when[i] - 1/24` rounds the wrong way on about a third of the
+  # steps and pulls in the hour before, so a one-hour mean became a two-hour one.
+  hours <- 0:(4 * 24 - 1)
+  frame <- data.frame(
+    x = -70, y = 43,
+    YEAR = 2020L, MONTH = 1L, DAY = as.integer(1 + hours %/% 24),
+    HOUR = as.integer(hours %% 24),
+    SST = seq_along(hours)
+  )
+  env <- sf::st_as_sf(frame, coords = c("x", "y"), crs = 4326)
+  steps <- derivoce:::time_steps(env)
+
+  sizes <- vapply(seq_len(nrow(steps)), function(i) {
+    length(derivoce:::window_steps(steps, i, 1, "hour"))
+  }, integer(1))
+  expect_true(all(sizes == 1))
+
+  result <- rolling_covariate(env, "SST", n = 1, by = "hour", stat = "mean")
+  expect_equal(result$SST_mean1hour, result$SST)
+
+  # A one-day window on the same record covers exactly 24 hours once full.
+  day_sizes <- vapply(seq_len(nrow(steps)), function(i) {
+    length(derivoce:::window_steps(steps, i, 1, "day"))
+  }, integer(1))
+  expect_equal(day_sizes, pmin(seq_len(nrow(steps)), 24L))
+})
