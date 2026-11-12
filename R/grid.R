@@ -86,12 +86,15 @@ documented_columns <- function(env_dat) {
 
 #' Split environmental data into its time steps
 #'
+#' Rows with `NA` in any time column never form a step; see [undated_rows()].
+#'
 #' @param env_dat an `sf` POINT object with `YEAR`/`MONTH`/`DAY` columns
 #' @return a data frame of unique time steps, ordered chronologically
 #' @keywords internal
 time_steps <- function(env_dat) {
   present <- intersect(time_columns(), names(env_dat))
-  steps <- unique(sf::st_drop_geometry(env_dat)[present])
+  dated <- !undated_rows(env_dat)
+  steps <- unique(sf::st_drop_geometry(env_dat)[dated, present, drop = FALSE])
   steps <- steps[do.call(order, steps[present]), , drop = FALSE]
   rownames(steps) <- NULL
   steps
@@ -128,11 +131,21 @@ step_rows <- function(env_dat, step) {
 #' artifact. The derivations that need no lattice -- every temporal one, plus
 #' [distance_to_shore()] and [box_anomaly()] -- work on a mesh unchanged.
 #'
+#' A lattice missing whole columns or rows in a step -- a land mask, a cropped
+#' fetch -- is still a lattice: the missing cells are left `NA`. See
+#' [lattice_axis()]. Points with no CRS, and a location appearing twice in the
+#' step, are errors.
+#'
 #' @param points an `sf` POINT object for a single time step
 #' @param vars covariate columns to include as layers
 #' @return a `terra::SpatRaster` with one layer per variable
 #' @keywords internal
 rasterize_step <- function(points, vars) {
+  check_crs(points)
+  # Two rows at one location would both be written to the same cell, and the
+  # last would win without a word.
+  check_unique_locations(points)
+
   coords <- sf::st_coordinates(points)
   lon <- sort(unique(coords[, 1]))
   lat <- sort(unique(coords[, 2]))
@@ -141,7 +154,9 @@ rasterize_step <- function(points, vars) {
     stop("A time step has fewer than two distinct longitudes or latitudes, ",
          "so no spatial gradient can be computed from it.", call. = FALSE)
   }
-  if (!is_regular(lon) || !is_regular(lat)) {
+  lon_axis <- lattice_axis(lon)
+  lat_axis <- lattice_axis(lat)
+  if (is.null(lon_axis) || is.null(lat_axis)) {
     stop("Points are not on a regular lon/lat grid, so spatial derivatives are ",
          "not well defined.",
          "\n  Regular products -- Copernicus, HYCOM, CCMP, most ERDDAP grids -- ",
@@ -157,24 +172,25 @@ rasterize_step <- function(points, vars) {
 
   # The raster is built from the lattice's dimensions rather than handed the raw
   # coordinates, because terra::rast(type = "xyz") runs its own regularity check
-  # and rejects the same float32 quantisation that is_regular() has just decided
-  # to tolerate. Constructing the grid explicitly puts the two in agreement:
-  # having established the spacing is uniform, the median is what it is.
-  nx <- length(lon)
-  ny <- length(lat)
-  dx <- stats::median(diff(lon))
-  dy <- stats::median(diff(lat))
+  # and rejects the same float32 quantisation that lattice_axis() has just
+  # decided to tolerate. Constructing the grid explicitly puts the two in
+  # agreement. A column or row absent from this step is a gap in the lattice,
+  # not an irregularity: its cells are left NA.
+  nx <- lon_axis$n
+  ny <- lat_axis$n
+  dx <- lon_axis$spacing
+  dy <- lat_axis$spacing
 
   grid <- terra::rast(
     nrows = ny, ncols = nx,
-    xmin = min(lon) - dx / 2, xmax = max(lon) + dx / 2,
-    ymin = min(lat) - dy / 2, ymax = max(lat) + dy / 2,
+    xmin = min(lon) - dx / 2, xmax = min(lon) + (nx - 1) * dx + dx / 2,
+    ymin = min(lat) - dy / 2, ymax = min(lat) + (ny - 1) * dy + dy / 2,
     crs = sf::st_crs(points)$wkt, nlyrs = length(vars)
   )
 
   # terra numbers rows from the top, so the northernmost latitude is row 1.
-  column <- match(coords[, 1], lon)
-  row <- ny - match(coords[, 2], lat) + 1
+  column <- lon_axis$position[match(coords[, 1], lon)] + 1
+  row <- ny - lat_axis$position[match(coords[, 2], lat)]
   cell <- (row - 1) * nx + column
 
   values <- sf::st_drop_geometry(points)[vars]
@@ -196,23 +212,55 @@ rasterize_step <- function(points, vars) {
 #' the file format, not of the grid, and a tolerance tight enough to reject it
 #' rejects every real Copernicus download.
 #'
-#' 1e-3 is loose enough for that and still far tighter than any genuine
-#' irregularity. Scattered observations have spacings that differ by order one,
-#' and a grid missing a row or column has one interval of double width, so both
-#' are still caught by a wide margin.
+#' 1e-3 of a cell is loose enough for that and still far tighter than any
+#' genuine irregularity: scattered observations and mesh nodes sit at positions
+#' that are off a whole number of cells by order one.
 #'
-#' The comparison is against the median spacing rather than the first, so a
-#' single odd interval at the start cannot set the reference for everything else.
+#' A lattice with a missing row or column is still a lattice. The values only
+#' have to sit on whole multiples of one spacing, not at every multiple, so a
+#' gap of two or three cells is accepted and its cells are left `NA` by
+#' [rasterize_step()]. A gap that is not a whole number of cells is rejected.
 #'
 #' @param values sorted unique coordinate values
-#' @param tolerance relative tolerance on the spacing
-#' @return `TRUE` if the spacing is constant within tolerance
+#' @param tolerance tolerance, as a fraction of one cell
+#' @return `TRUE` if the values lie on a lattice within tolerance
 #' @keywords internal
 is_regular <- function(values, tolerance = 1e-3) {
-  spacing <- diff(values)
-  reference <- stats::median(spacing)
-  if (!is.finite(reference) || reference == 0) return(FALSE)
-  max(abs(spacing - reference)) <= tolerance * abs(reference)
+  !is.null(lattice_axis(values, tolerance))
+}
+
+#' Recover one axis of a lattice from the coordinates present on it
+#'
+#' The spacing is first estimated from the smallest positive gap, which on a
+#' lattice with missing columns is still one cell, as the median of the gaps
+#' within half a cell of it. It is then refined to the full extent divided by
+#' the whole number of cells it spans, so float32 noise in single gaps does not
+#' set the spacing for all of them. Each value must then sit within `tolerance`
+#' of a whole number of cells from the first.
+#'
+#' @param values sorted unique coordinate values
+#' @param tolerance tolerance, as a fraction of one cell
+#' @return `NULL` if the values are not on a lattice; otherwise a list with the
+#'   cell `spacing`, the number of cells `n` from first to last value inclusive,
+#'   and each value's 0-based `position` along the axis
+#' @keywords internal
+lattice_axis <- function(values, tolerance = 1e-3) {
+  if (length(values) < 2) return(NULL)
+  gaps <- diff(values)
+  smallest <- min(gaps)
+  if (!is.finite(smallest) || smallest <= 0) return(NULL)
+  one_cell <- stats::median(gaps[gaps < 1.5 * smallest])
+
+  span <- values[length(values)] - values[1]
+  cells <- round(span / one_cell)
+  # More cells than a gridded product could plausibly hold means the smallest
+  # gap is not a cell at all: two scattered points happened to lie close.
+  if (cells > 100 * length(values)) return(NULL)
+  spacing <- span / cells
+
+  offset <- (values - values[1]) / spacing
+  if (max(abs(offset - round(offset))) > tolerance) return(NULL)
+  list(spacing = spacing, n = cells + 1, position = round(offset))
 }
 
 #' Apply a raster-valued function to every time step
@@ -284,6 +332,15 @@ per_time_step <- function(env_dat, vars, fun) {
 resolve_vars <- function(env_dat, vars, kind = c("any", "spatial", "temporal")) {
   kind <- match.arg(kind)
   available <- covariate_columns(env_dat)
+
+  # Operations that work step by step announce undated rows here, once per
+  # user-facing call, and a temporal one checks that locations can be matched
+  # across steps unambiguously. A spatial one makes the same check per step in
+  # rasterize_step().
+  if (!identical(kind, "any")) warn_undated(env_dat)
+  if (identical(kind, "temporal")) {
+    check_unique_locations(env_dat, match_step_index(env_dat, time_steps(env_dat)))
+  }
   is_numeric_column <- function(v) is.numeric(env_dat[[v]])
 
   if (is.null(vars)) {

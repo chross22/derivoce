@@ -226,8 +226,10 @@ test_that("a grid with float32 coordinates is accepted, as Copernicus supplies",
 
 test_that("genuinely irregular spacing is still rejected", {
   # The looser tolerance must not let real irregularity through. Both of these
-  # are off by orders of magnitude more than float32 noise.
-  expect_false(is_regular(c(0, 1, 2, 4, 5)))          # a missing column
+  # are off by orders of magnitude more than float32 noise. A missing column is
+  # not irregularity: the gap is a whole number of cells, and is filled with NA
+  # (test-input-checks.R).
+  expect_false(is_regular(c(0, 1, 2, 3.5, 4.5)))      # a fractional gap
   expect_false(is_regular(sort(runif(20))))            # scattered
   expect_true(is_regular(seq(0, 1, by = 0.1)))         # exact
 })

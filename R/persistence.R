@@ -82,6 +82,7 @@ front_frequency <- function(env_dat, var, threshold = NULL, quantile = 0.9,
   steps <- time_steps(env_dat)
   location <- location_key(env_dat)
   step_index <- match_step_index(env_dat, steps)
+  check_unique_locations(env_dat, step_index, location)
 
   frequency <- rep(NA_real_, nrow(env_dat))
   for (i in seq_len(nrow(steps))) {

@@ -145,3 +145,106 @@ warn_degenerate <- function(env_dat, vars, kind) {
 
   invisible(NULL)
 }
+
+#' Rows whose time stamp is incomplete
+#'
+#' A row with `NA` in `YEAR`, `MONTH`, `DAY`, or `HOUR` where present has no
+#' time step. [time_steps()] leaves such rows out of the step table and
+#' [match_step_index()] gives them no step, so every derived column is `NA` for
+#' them. Before that policy, an undated row formed a step of its own and was
+#' lagged against itself, which returned its own value as its lag and a temporal
+#' gradient of exactly zero.
+#'
+#' @param env_dat a data frame or `sf` object carrying the time columns
+#' @return logical, one per row; `TRUE` where any present time column is `NA`
+#' @keywords internal
+undated_rows <- function(env_dat) {
+  present <- intersect(time_columns(), names(env_dat))
+  if (length(present) == 0) return(rep(FALSE, nrow(env_dat)))
+  tbl <- if (inherits(env_dat, "sf")) sf::st_drop_geometry(env_dat) else env_dat
+  Reduce(`|`, lapply(tbl[present], is.na))
+}
+
+#' Warn once that undated rows will get `NA`
+#'
+#' Called from [resolve_vars()] for temporal and spatial operations, which is
+#' where each user-facing call announces itself once. A function that calls
+#' another internally resolves its own variables with `kind = "any"`, as the
+#' degeneracy warnings already require, so the warning is not repeated. The
+#' warning has class `derivoce_undated` so a caller can handle it specifically.
+#'
+#' @param env_dat an `sf` POINT object
+#' @return invisibly, the number of undated rows
+#' @keywords internal
+warn_undated <- function(env_dat) {
+  count <- sum(undated_rows(env_dat))
+  if (count > 0) {
+    present <- intersect(time_columns(), names(env_dat))
+    warning(structure(
+      class = c("derivoce_undated", "warning", "condition"),
+      list(message = paste0(
+        count, " row(s) have a missing time stamp (NA in ",
+        paste(present, collapse = ", "), "). They belong to no time step, so ",
+        "every column derived here is NA for them."),
+        call = NULL)
+    ))
+  }
+  invisible(count)
+}
+
+#' Stop when a location appears more than once within a time step
+#'
+#' Every derivation here assumes one row per location and time step. Matching
+#' by location then keeps an arbitrary one of the duplicates -- `match()` keeps
+#' the first, and rasterizing keeps the last -- so the result depends on row
+#' order and nothing says so. Long-format data holding several depth levels is
+#' the usual cause; a fetch bound to itself twice is another.
+#'
+#' @param env_dat an `sf` POINT object
+#' @param step_index each row's time step, from [match_step_index()]; `NA` rows
+#'   are ignored. `NULL` treats all rows as one step.
+#' @param location each row's key from [location_key()], or `NULL` to compute it
+#' @return invisibly `NULL`; called for the error
+#' @keywords internal
+check_unique_locations <- function(env_dat, step_index = NULL, location = NULL) {
+  location <- location %||% location_key(env_dat)
+  step_index <- step_index %||% rep(1L, length(location))
+  keep <- !is.na(step_index)
+  repeated <- duplicated(data.frame(step = step_index[keep],
+                                    location = location[keep]))
+  if (!any(repeated)) return(invisible(NULL))
+
+  first <- which(keep)[which(repeated)[1]]
+  stamp <- sf::st_drop_geometry(env_dat)[first,
+                                         intersect(time_columns(), names(env_dat)),
+                                         drop = FALSE]
+  stop(sum(repeated), " row(s) repeat a location already present in their ",
+       "time step: a location appears more than once within a time step.",
+       "\n  First: (", location[first], ") at ",
+       paste(names(stamp), unlist(stamp), sep = " ", collapse = ", "), ".",
+       "\n  Each time step must hold one row per location, or the result ",
+       "depends on which duplicate\n  happens to come first. Long-format data ",
+       "with several depth levels does this: filter to one depth level\n  ",
+       "first. A fetch bound to itself twice does too: remove the duplicate ",
+       "rows.", call. = FALSE)
+}
+
+#' Stop when points carry no coordinate reference system
+#'
+#' Gridded derivatives convert cell spacing to distance, which needs to know
+#' whether the coordinates are degrees or metres. With no CRS terra cannot say,
+#' and the failure surfaced as "missing value where TRUE/FALSE needed".
+#'
+#' @param env_dat an `sf` object
+#' @return invisibly `NULL`; called for the error
+#' @keywords internal
+check_crs <- function(env_dat) {
+  if (is.na(sf::st_crs(env_dat))) {
+    stop("The points have no coordinate reference system, so grid spacing ",
+         "cannot be converted to distance.",
+         "\n  Set one first, e.g. sf::st_crs(env) <- 4326 for lon/lat degrees ",
+         "(what datamatch's access functions return).", call. = FALSE)
+  }
+  invisible(NULL)
+}
+

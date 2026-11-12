@@ -164,19 +164,27 @@ lag_source_step <- function(steps, n, by) {
   # month before; without the hour in the key, every hour of a day would draw
   # from whichever hour happened to be listed first.
   hour <- if ("HOUR" %in% names(steps)) steps$HOUR else 0L
+  # time_steps() never lists an undated step, but should one arrive, it must
+  # match nothing: matched NA to NA, it would be lagged against itself.
+  undated <- undated_rows(steps)
 
   if (identical(by, "hour")) {
     # Whole hours since a fixed origin, so a lag crosses midnight, month ends and
     # leap days without any calendar reasoning.
     current <- as.numeric(as.Date(paste(steps$YEAR, steps$MONTH, steps$DAY,
                                         sep = "-"))) * 24 + hour
-    return(match(current - n, current))
+    current[undated] <- NA
+    return(match(current - n, current, incomparables = NA))
   }
 
   if (identical(by, "day")) {
     # Real dates, so month lengths and leap years take care of themselves.
     current <- as.Date(paste(steps$YEAR, steps$MONTH, steps$DAY, sep = "-"))
-    return(match(paste(current - n, hour), paste(current, hour)))
+    key <- paste(current, hour)
+    key[undated] <- NA
+    target <- paste(current - n, hour)
+    target[undated] <- NA
+    return(match(target, key, incomparables = NA))
   }
 
   # Months and years are the same arithmetic, done on a month counter so that
@@ -185,8 +193,11 @@ lag_source_step <- function(steps, n, by) {
   counter <- steps$YEAR * 12 + (steps$MONTH - 1)
   target <- counter - months_back
 
-  match(paste(target %/% 12, target %% 12 + 1, steps$DAY, hour),
-        paste(steps$YEAR, steps$MONTH, steps$DAY, hour))
+  wanted <- paste(target %/% 12, target %% 12 + 1, steps$DAY, hour)
+  key <- paste(steps$YEAR, steps$MONTH, steps$DAY, hour)
+  wanted[undated] <- NA
+  key[undated] <- NA
+  match(wanted, key, incomparables = NA)
 }
 
 #' Time-integrated covariate
@@ -205,8 +216,9 @@ lag_source_step <- function(steps, n, by) {
 #'   as datamatch's access functions return
 #' @param vars covariate columns to integrate; `NULL` does all of them
 #' @param window `"year"` to accumulate from the start of each calendar year,
-#'   `"all"` to accumulate over the whole record, or a positive integer for a
-#'   rolling window of that many time steps
+#'   `"all"` to accumulate over the whole record, or a single whole number of
+#'   at least 1 for a rolling window of that many time steps. A fractional
+#'   window is an error.
 #' @param suffix suffix for the new columns
 #' @return `env_dat` with an integrated column per covariate
 #' @references
@@ -222,10 +234,17 @@ lag_source_step <- function(steps, n, by) {
 integrate_covariate <- function(env_dat, vars = NULL, window = "year",
                                 suffix = "_int") {
   vars <- resolve_vars(env_dat, vars, kind = "temporal")
+  if (is.numeric(window) &&
+      (length(window) != 1 || is.na(window) || window != round(window))) {
+    stop("A numeric window must be a single whole number of steps.",
+         call. = FALSE)
+  }
   if (is.numeric(window) && window < 1) {
     stop("A numeric window must be at least 1.", call. = FALSE)
   }
-  if (is.character(window) && !(window %in% c("year", "all"))) {
+  if (!is.numeric(window) &&
+      !(is.character(window) && length(window) == 1 &&
+        window %in% c("year", "all"))) {
     stop("window must be \"year\", \"all\", or a positive integer.", call. = FALSE)
   }
 

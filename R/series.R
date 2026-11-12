@@ -44,6 +44,8 @@
 #' @seealso [box_anomaly()], [section_transport()], [derived_indices()]
 #' @export
 index_series <- function(env_dat, vars = NULL) {
+  # Undated rows belong to no step, so they are left out of the series.
+  warn_undated(env_dat)
   steps <- time_steps(env_dat)
   step_index <- match_step_index(env_dat, steps)
   available <- covariate_columns(env_dat)

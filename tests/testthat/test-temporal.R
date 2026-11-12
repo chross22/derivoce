@@ -84,6 +84,10 @@ test_that("integrate_covariate rejects an unusable window", {
   env <- make_env()
 
   expect_error(integrate_covariate(env, "SST", window = 0), "at least 1")
+  # A fractional window used to give fractional step indices and a total over
+  # a number of steps nobody asked for.
+  expect_error(integrate_covariate(env, "SST", window = 2.5), "whole number")
+  expect_error(integrate_covariate(env, "SST", window = c(2, 3)), "whole number")
   expect_error(integrate_covariate(env, "SST", window = "decade"),
                "must be \"year\", \"all\", or a positive integer")
 })

@@ -76,6 +76,7 @@ section_transport <- function(env_dat, from, to, u = "UO", v = "VO",
                               spacing = NULL, min_coverage = 0.5,
                               name = "transport") {
   resolve_vars(env_dat, c(u, v))
+  warn_undated(env_dat)
   check_endpoint(from, "from")
   check_endpoint(to, "to")
   if (isTRUE(all.equal(as.numeric(from), as.numeric(to)))) {
