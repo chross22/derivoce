@@ -248,3 +248,27 @@ check_crs <- function(env_dat) {
   invisible(NULL)
 }
 
+#' Default name for a column whose unit depends on `per`
+#'
+#' The EML registry describes a derived column by its name, so a column holding
+#' metres under the name that means kilometres would be archived wrongly by a
+#' factor of 1000. Each unit therefore has its own default name, and a name the
+#' registry holds for the other unit is refused.
+#'
+#' @param name the name the caller gave, or `NULL` for the default
+#' @param per the unit in use, one of `names(defaults)`
+#' @param defaults named character vector, unit to default name
+#' @param what the argument name, for the message
+#' @return the name to use
+#' @keywords internal
+unit_name <- function(name, per, defaults, what = "name") {
+  if (is.null(name)) return(defaults[[per]])
+  other <- setdiff(names(defaults), per)
+  clash <- other[defaults[other] == name]
+  if (length(clash) > 0) {
+    stop("`", what, " = \"", name, "\"` is the name for the result per ",
+         clash[1], ", but `per = \"", per, "\"`.\n  Use `", what, " = \"",
+         defaults[[per]], "\"` or a name of your own.", call. = FALSE)
+  }
+  name
+}

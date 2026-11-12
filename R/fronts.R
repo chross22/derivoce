@@ -114,7 +114,8 @@ distance_to_front <- function(env_dat, var, threshold = NULL, quantile = 0.9,
                                         cutoff, scale)
   }
 
-  env_dat[[name %||% paste0(var, "_front_dist")]] <- result
+  env_dat[[unit_name(name, per, c(km = paste0(var, "_front_dist"),
+                                  m = paste0(var, "_front_dist_m")))]] <- result
   env_dat
 }
 

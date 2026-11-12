@@ -148,6 +148,27 @@ test_that("flow diagnostics carry the units they are computed in", {
   expect_equal(out$unit[out$attributeName == "okubo_weiss"], "perSecondSquared")
 })
 
+test_that("a water-mass residual is not mistaken for a decomposition residual", {
+  env <- eml_field()
+  env <- water_mass_fraction(env, endmembers = list(
+    LSW = c(temperature = 6, salinity = 34.4),
+    WSW = c(temperature = 12, salinity = 35.4)
+  ), temperature = "SST", salinity = "SST", residual = TRUE)
+
+  out <- eml_attributes(env, "lsw_frac_residual")
+
+  expect_match(out$attributeDefinition, "mixing line")
+  expect_equal(out$unit, "dimensionless")
+})
+
+test_that("section transports are archived per unit depth", {
+  fixed <- eml_fixed_registry()
+  for (column in c("transport", "scotian_inflow", "channel_inflow")) {
+    expect_equal(fixed[[column]]$unit, "metersSquaredPerSecond")
+    expect_match(fixed[[column]]$definition, "per unit depth")
+  }
+})
+
 test_that("every column is described when none are named", {
   env <- eml_field()
   env <- current_speed(env)
@@ -282,4 +303,23 @@ test_that("an archive still describes a depth column", {
   expect_length(eml_col_classes(d), length(documented_columns(d)))
   expect_equal(eml_col_classes(d)[match("BOTS_depth", documented_columns(d))],
                "numeric")
+})
+
+test_that("a gradient per metre is archived per metre, not per kilometre", {
+  env <- horizontal_gradient(eml_field(), "SST", per = "m", components = TRUE)
+
+  expect_true(all(c("SST_grad_per_m", "SST_grad_per_m_x", "SST_grad_per_m_y")
+                  %in% names(env)))
+  out <- eml_attributes(env, c("SST_grad_per_m", "SST_grad_per_m_x"),
+                        units = c(SST = "celsius"))
+  expect_equal(out$unit, rep("celsiusPerMeter", 2))
+  expect_true("celsiusPerMeter" %in% eml_custom_units(out)$id)
+})
+
+test_that("a per-kilometre name is refused for a per-metre result", {
+  expect_error(horizontal_gradient(eml_field(), "SST", per = "m",
+                                   suffix = "_grad"),
+               "per km")
+  expect_no_error(horizontal_gradient(eml_field(), "SST", per = "m",
+                                      suffix = "_slope"))
 })

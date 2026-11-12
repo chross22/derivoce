@@ -23,9 +23,12 @@
 #' @param per distance unit for the result: `"km"` (default) or `"m"`
 #' @param components also add the eastward and northward components, as
 #'   `<var>_grad_x` and `<var>_grad_y`
-#' @param suffix suffix for the magnitude column
-#' @return `env_dat` with a `<var>_grad` column per covariate, in covariate units
-#'   per `per`
+#' @param suffix suffix for the magnitude column. `NULL` gives `_grad` per km and
+#'   `_grad_per_m` per metre, so the name says which unit it holds and
+#'   [eml_attributes()] archives each under its own. Either default is refused
+#'   for the other unit.
+#' @return `env_dat` with a `<var>_grad` (or `<var>_grad_per_m`) column per
+#'   covariate, in covariate units per `per`
 #' @references
 #' Ross C, Runge J, Roberts J, Brady D, Tupper B, Record N (2023). Estimating
 #' North Atlantic right whale prey based on Calanus finmarchicus thresholds.
@@ -42,8 +45,10 @@
 #' }
 #' @export
 horizontal_gradient <- function(env_dat, vars = NULL, per = c("km", "m"),
-                                components = FALSE, suffix = "_grad") {
+                                components = FALSE, suffix = NULL) {
   per <- match.arg(per)
+  suffix <- unit_name(suffix, per, c(km = "_grad", m = "_grad_per_m"),
+                      "suffix")
   vars <- resolve_vars(env_dat, vars, kind = "spatial")
 
   per_time_step(env_dat, vars, function(rast) {

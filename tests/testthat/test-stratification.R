@@ -75,6 +75,25 @@ test_that("only the density difference matters, not its absolute scale", {
   )
 })
 
+test_that("density levels on different conventions are refused", {
+  # One level as sigma-theta and the other as full density would put ~1000
+  # kg/m^3 into every layer difference: N^2 positive, large, and no warning.
+  mixed <- strat_field(rho_shallow = 24, rho_deep = 1026)
+  expect_error(buoyancy_frequency(mixed, "rho_s", "rho_d", depths = c(0, 100)),
+               "sigma-theta")
+
+  reversed <- strat_field(rho_shallow = 1024, rho_deep = 26)
+  expect_error(buoyancy_frequency(reversed, "rho_s", "rho_d",
+                                  depths = c(0, 100)), "sigma-theta")
+})
+
+test_that("missing density does not trip the convention check", {
+  env <- strat_field(rho_shallow = 24, rho_deep = 26)
+  env$rho_s[1] <- NA
+  out <- buoyancy_frequency(env, "rho_s", "rho_d", depths = c(0, 100))
+  expect_true(is.na(out$N2[1]))
+})
+
 test_that("frequency returns N, and drops the unstable cells", {
   stable <- strat_field(rho_shallow = 24, rho_deep = 26)
   unstable <- strat_field(rho_shallow = 27, rho_deep = 25)
@@ -131,7 +150,36 @@ test_that("per second and per day differ by 86400", {
   sec <- eady_growth_rate(env, deep = c("UO_deep", "VO_deep"),
                           depths = c(0, 100), per = "second")
 
-  expect_equal(day$eady_growth, sec$eady_growth * 86400)
+  # Each unit has its own column, so that the name alone says which it holds.
+  expect_equal(day$eady_growth, sec$eady_growth_per_s * 86400)
+  expect_false("eady_growth" %in% names(sec))
+})
+
+test_that("each Eady unit is archived under its own unit", {
+  env <- strat_field(rho_shallow = 24, rho_deep = 26, u = 0.4)
+  env <- buoyancy_frequency(env, "rho_s", "rho_d", depths = c(0, 100))
+  env <- eady_growth_rate(env, deep = c("UO_deep", "VO_deep"),
+                          depths = c(0, 100))
+  env <- eady_growth_rate(env, deep = c("UO_deep", "VO_deep"),
+                          depths = c(0, 100), per = "second")
+
+  out <- eml_attributes(env, c("eady_growth", "eady_growth_per_s"))
+
+  expect_equal(out$unit[out$attributeName == "eady_growth"], "perDay")
+  expect_equal(out$unit[out$attributeName == "eady_growth_per_s"], "perSecond")
+})
+
+test_that("a name the registry holds for the other unit is refused", {
+  # Otherwise s^-1 values would be archived as day^-1, off by 86400.
+  env <- strat_field(rho_shallow = 24, rho_deep = 26, u = 0.4)
+  env <- buoyancy_frequency(env, "rho_s", "rho_d", depths = c(0, 100))
+
+  expect_error(eady_growth_rate(env, deep = c("UO_deep", "VO_deep"),
+                                depths = c(0, 100), per = "second",
+                                name = "eady_growth"), "per day")
+  expect_error(eady_growth_rate(env, deep = c("UO_deep", "VO_deep"),
+                                depths = c(0, 100),
+                                name = "eady_growth_per_s"), "per second")
 })
 
 test_that("more shear grows faster and more stratification grows slower", {

@@ -54,7 +54,9 @@
 #'   as datamatch's access functions return
 #' @param shallow name of the density column for the shallower level, in kg/m^3
 #'   or as sigma-theta; both give the same answer since only the difference
-#'   enters
+#'   enters, but both levels must use the same one. Levels that differ by more
+#'   than 100 kg/m^3 anywhere are an error, since no ocean column does and a
+#'   mixed pair would put about 1000 kg/m^3 into the difference
 #' @param deep name of the density column for the deeper level
 #' @param depths the two depths in metres, shallower first, positive downwards
 #' @param frequency return \eqn{N} in s^-1 instead of \eqn{N^2} in s^-2. `N` is
@@ -75,6 +77,7 @@ buoyancy_frequency <- function(env_dat, shallow, deep, depths,
                                frequency = FALSE, name = NULL) {
   resolve_vars(env_dat, c(shallow, deep))
   depths <- check_depths(depths)
+  check_density_convention(env_dat[[shallow]], env_dat[[deep]], shallow, deep)
 
   # Gravity, and a reference density for the Boussinesq approximation. Using a
   # constant rather than the local density changes the answer by well under a
@@ -139,7 +142,10 @@ buoyancy_frequency <- function(env_dat, shallow, deep, depths,
 #' @param stratification name of an \eqn{N^2} column, in s^-2, as produced by
 #'   [buoyancy_frequency()]
 #' @param per `"day"` (the default) or `"second"`
-#' @param name name for the new column
+#' @param name name for the new column. `NULL` gives `eady_growth` per day and
+#'   `eady_growth_per_s` per second, so the name says which unit it holds and
+#'   [eml_attributes()] archives each under its own. Either name is refused for
+#'   the other unit.
 #' @return `env_dat` with a growth rate column, in day^-1 or s^-1
 #' @references
 #' Eady ET (1949). Long waves and cyclone waves. *Tellus* **1**(3), 33-52.
@@ -164,6 +170,16 @@ eady_growth_rate <- function(env_dat, shallow = c("UO", "VO"), deep,
                              depths, stratification = "N2",
                              per = c("day", "second"), name = NULL) {
   per <- match.arg(per)
+  # The registry describes these two names by unit, so writing one unit under
+  # the other's name would archive it wrongly by a factor of 86400.
+  default_name <- c(day = "eady_growth", second = "eady_growth_per_s")
+  name <- name %||% default_name[[per]]
+  other <- setdiff(names(default_name), per)
+  if (name == default_name[[other]]) {
+    stop("`", name, "` is the name for the growth rate per ", other,
+         ", but `per = \"", per, "\"`.\n  Use `name = \"",
+         default_name[[per]], "\"` or a name of your own.", call. = FALSE)
+  }
   if (length(shallow) != 2 || length(deep) != 2) {
     stop("`shallow` and `deep` must each name two columns, the eastward and ",
          "northward velocity at that level.", call. = FALSE)
@@ -187,8 +203,31 @@ eady_growth_rate <- function(env_dat, shallow = c("UO", "VO"), deep,
   if (per == "day") rate <- rate * 86400
 
   warn_eady_undefined(n2, f)
-  env_dat[[name %||% "eady_growth"]] <- rate
+  env_dat[[name]] <- rate
   env_dat
+}
+
+#' Check that two density levels use the same convention
+#'
+#' Full density sits near 1025 kg/m^3 and sigma-theta near 25. Within a real
+#' column the two levels differ by a few kg/m^3 at most, so a difference above
+#' 100 means one level is on each convention. The resulting N^2 would be
+#' positive and some 300 times too large, which no other check would catch.
+#'
+#' @param shallow,deep the two density vectors
+#' @param shallow_name,deep_name their column names, for the message
+#' @return `NULL`, invisibly; stops if the conventions are mixed
+#' @keywords internal
+check_density_convention <- function(shallow, deep, shallow_name, deep_name) {
+  gap <- abs(deep - shallow)
+  if (any(gap > 100, na.rm = TRUE)) {
+    stop("`", shallow_name, "` and `", deep_name, "` differ by up to ",
+         round(max(gap, na.rm = TRUE)), " kg/m^3, which no ocean column ",
+         "does.\n  One is likely sigma-theta and the other full density; ",
+         "compute both the same way\n  with potential_density().",
+         call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 #' Coriolis parameter from latitude

@@ -19,14 +19,14 @@ eml_fixed_registry <- function() {
       definition = "Great-circle distance to the nearest coastline, from Natural Earth.",
       unit = "kilometer"),
     transport = list(
-      definition = "Volume transport across a section, positive in the direction of the section normal.",
-      unit = "cubicMetersPerSecond"),
+      definition = "Volume transport per unit depth across a section, the velocity normal to the section integrated along it, positive in the direction of the section normal. Multiply by a layer thickness for a volume flux.",
+      unit = "metersSquaredPerSecond"),
     scotian_inflow = list(
-      definition = "Volume transport of Scotian Shelf Water across the Cape Sable section into the Gulf of Maine.",
-      unit = "cubicMetersPerSecond"),
+      definition = "Volume transport per unit depth of Scotian Shelf Water across the Cape Sable section into the Gulf of Maine. Multiply by a layer thickness for a volume flux.",
+      unit = "metersSquaredPerSecond"),
     channel_inflow = list(
-      definition = "Volume transport across the Northeast Channel section.",
-      unit = "cubicMetersPerSecond"),
+      definition = "Volume transport per unit depth across the Northeast Channel section. Multiply by a layer thickness for a volume flux.",
+      unit = "metersSquaredPerSecond"),
     egom_salinity = list(
       definition = "Eastern Gulf of Maine surface salinity anomaly, an index of winter Scotian Shelf inflow after Grodsky et al. (2025).",
       unit = "practicalSalinityUnit"),
@@ -45,6 +45,9 @@ eml_fixed_registry <- function() {
     eady_growth = list(
       definition = "Eady growth rate of baroclinic instability, 0.31 * |f| * |dU/dz| / N, in the maximum-growth form of Lindzen and Farrell (1980) for the instability of Eady (1949).",
       unit = "perDay"),
+    eady_growth_per_s = list(
+      definition = "Eady growth rate of baroclinic instability, 0.31 * |f| * |dU/dz| / N, in the maximum-growth form of Lindzen and Farrell (1980) for the instability of Eady (1949). Per second rather than per day.",
+      unit = "perSecond"),
     vorticity = list(
       definition = "Relative vorticity, dv/dx - du/dy. Positive is counter-clockwise.",
       unit = "perSecond"),
@@ -75,15 +78,27 @@ eml_fixed_registry <- function() {
     radius = list(
       definition = "Equivalent radius of the eddy containing this cell, sqrt(area/pi).",
       unit = "kilometer"),
+    radius_m = list(
+      definition = "Equivalent radius of the eddy containing this cell, sqrt(area/pi).",
+      unit = "meter"),
     eddy_dist = list(
       definition = "Distance to the nearest identified eddy, zero inside one.",
       unit = "kilometer"),
+    eddy_dist_m = list(
+      definition = "Distance to the nearest identified eddy, zero inside one.",
+      unit = "meter"),
     cyclonic_eddy_dist = list(
       definition = "Distance to the nearest cyclonic eddy, zero inside one.",
       unit = "kilometer"),
+    cyclonic_eddy_dist_m = list(
+      definition = "Distance to the nearest cyclonic eddy, zero inside one.",
+      unit = "meter"),
     anticyclonic_eddy_dist = list(
       definition = "Distance to the nearest anticyclonic eddy, zero inside one.",
       unit = "kilometer"),
+    anticyclonic_eddy_dist_m = list(
+      definition = "Distance to the nearest anticyclonic eddy, zero inside one.",
+      unit = "meter"),
     forward_ftle = list(
       definition = "Forward finite-time Lyapunov exponent, marking repelling structures and transport barriers.",
       unit = "perDay"),
@@ -125,6 +140,9 @@ eml_fixed_registry <- function() {
 #' @keywords internal
 eml_suffix_registry <- function() {
   list(
+    list(pattern = "_front_dist_m$",
+         definition = "Distance to the nearest front, found by thresholding the horizontal gradient after Belkin and O'Reilly (2009).",
+         unit = function(source, units) "meter"),
     list(pattern = "_front_dist$",
          definition = "Distance to the nearest front, found by thresholding the horizontal gradient after Belkin and O'Reilly (2009).",
          unit = function(source, units) "kilometer"),
@@ -134,6 +152,17 @@ eml_suffix_registry <- function() {
     list(pattern = "_box_anom$",
          definition = "Departure of the box mean from its reference, one value per time step broadcast to every row.",
          unit = function(source, units) derived_unit(source, units)),
+    # Before the per-kilometre patterns, which would not match these anyway,
+    # but a reader looking for the metre forms finds them beside their kin.
+    list(pattern = "_grad_per_m_x$",
+         definition = "Eastward component of the horizontal gradient, by central differences.",
+         unit = function(source, units) derived_unit(source, units, "PerMeter")),
+    list(pattern = "_grad_per_m_y$",
+         definition = "Northward component of the horizontal gradient, by central differences.",
+         unit = function(source, units) derived_unit(source, units, "PerMeter")),
+    list(pattern = "_grad_per_m$",
+         definition = "Magnitude of the horizontal gradient, by central differences on the lon/lat lattice, per unit distance rather than per degree.",
+         unit = function(source, units) derived_unit(source, units, "PerMeter")),
     list(pattern = "_grad_x$",
          definition = "Eastward component of the horizontal gradient, by central differences.",
          unit = function(source, units) derived_unit(source, units, "PerKilometer")),
@@ -152,6 +181,12 @@ eml_suffix_registry <- function() {
     list(pattern = "_int$",
          definition = "Covariate accumulated over preceding time steps.",
          unit = function(source, units) derived_unit(source, units)),
+    # Before `_residual$`: water_mass_fraction() names its residual
+    # `<name>_frac_residual`, which is a distance in T-S space and not a
+    # remainder of the decomposition.
+    list(pattern = "_frac_residual$",
+         definition = "Perpendicular distance in temperature-salinity space from the mixing line joining the two endmembers, with each axis divided by the endmember separation in that variable. Near zero where the water is a mixture of the two endmembers; large where it is not, and the paired fraction then means little.",
+         unit = function(source, units) "dimensionless"),
     list(pattern = "_seasonal$",
          definition = "Repeating seasonal component, estimated jointly with the trend and centred on zero.",
          unit = function(source, units) derived_unit(source, units)),
@@ -193,15 +228,15 @@ eml_unit_registry <- function() {
   data.frame(
     id = c("perSecond", "perSecondSquared", "perDay",
            "metersSquaredPerSecondSquared", "practicalSalinityUnit",
-           "celsiusPerKilometer", "celsiusPerYear", "sverdrup",
+           "celsiusPerKilometer", "celsiusPerMeter", "celsiusPerYear", "sverdrup",
            "millimolesPerCubicMeter", "milligramsPerSquareMeterPerDay",
            "milligramsPerCubicMeterPerDay", "wattsPerSquareMeter"),
     unitType = c("frequency", "unknown", "frequency", "unknown", "dimensionless",
-                 "unknown", "unknown", "volumetricRate", "amountOfSubstance",
+                 "unknown", "unknown", "unknown", "volumetricRate", "amountOfSubstance",
                  "unknown", "unknown", "powerPerArea"),
-    parentSI = c("hertz", NA, "hertz", NA, NA, NA, NA,
+    parentSI = c("hertz", NA, "hertz", NA, NA, NA, NA, NA,
                  "cubicMetersPerSecond", "molePerCubicMeter", NA, NA, "watt"),
-    multiplierToSI = c(1, NA, 1 / 86400, NA, NA, NA, NA,
+    multiplierToSI = c(1, NA, 1 / 86400, NA, NA, NA, NA, NA,
                        1e6, 0.001, NA, NA, 1),
     description = c(
       "Reciprocal seconds, as for vorticity, divergence, strain rate and buoyancy frequency.",
@@ -210,6 +245,7 @@ eml_unit_registry <- function() {
       "Metres squared per second squared, the unit of kinetic energy per unit mass.",
       "Practical Salinity Unit, dimensionless on the Practical Salinity Scale 1978.",
       "Degrees Celsius per kilometre, as for a horizontal temperature gradient.",
+      "Degrees Celsius per metre, as for a horizontal temperature gradient with `per = \"m\"`.",
       "Degrees Celsius per year, as for a fitted temperature trend.",
       "Sverdrup, 10^6 cubic metres per second, the conventional unit of ocean volume transport.",
       "Millimoles per cubic metre, as datamatch serves nitrate, phosphate and dissolved oxygen.",

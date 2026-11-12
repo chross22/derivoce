@@ -80,7 +80,8 @@
 #'   which a cell counts as rotational. Positive; 0.2 follows the literature
 #' @param min_cells smallest connected region kept, in cells
 #' @param measures any of `"in_eddy"`, `"polarity"` and `"radius"`
-#' @param per distance unit for the radius, `"km"` or `"m"`
+#' @param per distance unit for the radius, `"km"` or `"m"`. The radius column
+#'   is `radius` per km and `radius_m` per metre
 #' @param suffix appended to each measure to name its column
 #' @return `env_dat` with one column per requested measure. `in_eddy` is 1, 0
 #'   or `NA`; `polarity` and `radius` are `NA` outside an eddy
@@ -106,6 +107,11 @@ detect_eddies <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
   measures <- match.arg(measures, several.ok = TRUE)
   resolve_vars(env_dat, c(u, v), kind = "spatial")
   check_eddy_args(threshold, min_cells)
+  # The radius is named by its unit, so the archive can tell kilometres from
+  # metres; the other measures have none.
+  column_names <- measures
+  radius_names <- c(km = "radius", m = "radius_m")
+  column_names[measures == "radius"] <- unit_name(NULL, per, radius_names)
 
   per_time_step(env_dat, c(u, v), function(rast) {
     found <- eddy_patches(rast, u, v, threshold, min_cells, per)
@@ -120,7 +126,7 @@ detect_eddies <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
     )[measures]
 
     out <- do.call(c, unname(layers))
-    names(out) <- paste0(measures, suffix)
+    names(out) <- paste0(column_names, suffix)
     out
   })
 }
@@ -139,10 +145,15 @@ detect_eddies <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
 #'
 #' @inheritParams detect_eddies
 #' @param polarity `"any"`, `"cyclonic"`, or `"anticyclonic"`
-#' @param name name for the new column
+#' @param name name for the new column. `NULL` gives `eddy_dist` (or
+#'   `cyclonic_eddy_dist`, `anticyclonic_eddy_dist`) per km, with `_m` appended
+#'   per metre; the km name is refused with `per = "m"` and the reverse
 #' @return `env_dat` with a distance column, in `per` units. A cell inside a
 #'   qualifying eddy has a distance of 0. A step containing no qualifying eddy
-#'   returns `NA` rather than a distance to nothing
+#'   returns `NA` rather than a distance to nothing. Cells where there was
+#'   nothing to judge are `NA`, as for `in_eddy` in [detect_eddies()]: the
+#'   outermost ring and anywhere the velocity is missing, which over a masked
+#'   product is land
 #' @examples
 #' \dontrun{
 #' env <- distance_to_eddy(env, polarity = "cyclonic")
@@ -184,10 +195,11 @@ distance_to_eddy <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
     out
   })
 
-  target <- name %||% switch(polarity,
-                             any = "eddy_dist",
-                             cyclonic = "cyclonic_eddy_dist",
-                             anticyclonic = "anticyclonic_eddy_dist")
+  stem <- switch(polarity,
+                 any = "eddy_dist",
+                 cyclonic = "cyclonic_eddy_dist",
+                 anticyclonic = "anticyclonic_eddy_dist")
+  target <- unit_name(name, per, c(km = stem, m = paste0(stem, "_m")))
   result[[target]] <- result[["eddy_distance__tmp"]]
   result[["eddy_distance__tmp"]] <- NULL
   result

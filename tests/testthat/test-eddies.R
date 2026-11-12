@@ -295,3 +295,19 @@ test_that("bad arguments are rejected", {
   env$VO <- NULL
   expect_error(detect_eddies(env), "VO")
 })
+
+test_that("distances and radii in metres carry their own names and units", {
+  env <- eddy_field()
+
+  found <- detect_eddies(env, per = "m")
+  expect_true("radius_m" %in% names(found))
+  expect_false("radius" %in% names(found))
+  expect_equal(eml_attributes(found, "radius_m")$unit, "meter")
+
+  near <- distance_to_eddy(env, per = "m")
+  km <- distance_to_eddy(env)
+  expect_equal(near$eddy_dist_m, km$eddy_dist * 1000, tolerance = 1e-6)
+  expect_equal(eml_attributes(near, "eddy_dist_m")$unit, "meter")
+
+  expect_error(distance_to_eddy(env, per = "m", name = "eddy_dist"), "per km")
+})

@@ -237,3 +237,14 @@ test_that("invalid levels are rejected", {
   expect_error(distance_to_contour(env, "DEPTH", levels = numeric(0)), "finite")
   expect_error(distance_to_contour(env, "DEPTH", levels = NA), "finite")
 })
+
+test_that("a front distance in metres is named and archived in metres", {
+  env <- make_env(function(lon, lat, year, month) ifelse(lon > -68, 20, 10))
+  out <- distance_to_front(env, "SST", per = "m", threshold = 1e-3)
+
+  expect_true("SST_front_dist_m" %in% names(out))
+  expect_equal(eml_attributes(out, "SST_front_dist_m")$unit, "meter")
+  expect_error(distance_to_front(env, "SST", per = "m", threshold = 1e-3,
+                                 name = "SST_front_dist"),
+               "per km")
+})
