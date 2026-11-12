@@ -61,6 +61,25 @@ test_that("the same location gets the same distance in every time step", {
   expect_equal(result$shore_dist[result$MONTH == 3], first)
 })
 
+test_that("a projected CRS gives the same distances as longitude-latitude", {
+  skip_if_not_installed("rnaturalearth")
+  skip_if_not_installed("rnaturalearthdata")
+
+  # The margin is in degrees. Applied to a bounding box in metres it would pad
+  # by five metres, crop the coast away and report the wrong shore as nearest.
+  geographic <- make_env(function(lon, lat, year, month) 10,
+                         lon = c(-68.5, -67.5, -66.5), lat = 42)
+  projected <- sf::st_transform(geographic, 32619)
+
+  a <- distance_to_shore(geographic)
+  b <- distance_to_shore(projected)
+
+  expect_equal(b$shore_dist, a$shore_dist, tolerance = 1e-6)
+  # The input's own geometry and CRS are handed back untouched.
+  expect_equal(sf::st_crs(b), sf::st_crs(projected))
+  expect_equal(sf::st_coordinates(b), sf::st_coordinates(projected))
+})
+
 test_that("the coastline is padded beyond the data's extent", {
   skip_if_not_installed("rnaturalearth")
   skip_if_not_installed("rnaturalearthdata")

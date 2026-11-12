@@ -25,6 +25,10 @@
 #' Distances are computed against true geodesic distance on the ellipsoid rather
 #' than a projected approximation, so they stay correct across a wide domain.
 #'
+#' Data in a projected CRS are transformed to longitude-latitude for the
+#' calculation, so `margin` stays in degrees and the distances are the same as
+#' for the same points in EPSG:4326. The returned object keeps its own CRS.
+#'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
 #' @param resolution Natural Earth coastline resolution: `"medium"`, `"large"`,
@@ -59,15 +63,23 @@ distance_to_shore <- function(env_dat, resolution = c("medium", "large", "small"
          "Install it with install.packages('rnaturalearth').", call. = FALSE)
   }
 
-  coastline <- shoreline(env_dat, resolution = resolution, margin = margin)
+  # The margin is in degrees and the distance geodesic, so both are worked in
+  # longitude-latitude whatever the data's CRS. Only the result is written back,
+  # so the caller's geometry and CRS are returned unchanged.
+  points <- sf::st_geometry(env_dat)
+  if (!isTRUE(sf::st_is_longlat(points))) {
+    points <- sf::st_transform(points, 4326)
+  }
+
+  coastline <- shoreline(points, resolution = resolution, margin = margin)
 
   # Distance to shore is static and the grid repeats every time step, so
   # computing per unique location rather than per row saves the whole
   # calculation on all but the first month.
-  coords <- sf::st_coordinates(env_dat)
+  coords <- sf::st_coordinates(points)
   key <- paste(coords[, 1], coords[, 2], sep = ",")
   unique_index <- !duplicated(key)
-  unique_points <- sf::st_geometry(env_dat)[unique_index]
+  unique_points <- points[unique_index]
 
   nearest <- sf::st_nearest_feature(unique_points, coastline)
   distances <- sf::st_distance(unique_points, coastline[nearest, ],
@@ -80,7 +92,8 @@ distance_to_shore <- function(env_dat, resolution = c("medium", "large", "small"
 
 #' Coastline geometry covering the data's extent
 #'
-#' @param env_dat an `sf` object
+#' @param env_dat an `sf` or `sfc` object in longitude-latitude, since `margin`
+#'   is added to its bounding box in degrees
 #' @param resolution Natural Earth resolution
 #' @param margin degrees of padding around the data
 #' @return an `sf` geometry of coastlines
