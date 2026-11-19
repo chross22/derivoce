@@ -66,10 +66,18 @@
 #' ))
 #' }
 #' @seealso [derived_indices()]
+#' @section Experimental:
+#' The two-endmember mixing line is this package's own construction. Endmember
+#' names are not checked against their order, fractions are clamped to 0 to 1
+#' without a message, and the example endmembers are not from a cited
+#' characterisation (`docs/audit.md`, item 17).
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 water_mass_fraction <- function(env_dat, endmembers, temperature = "SST",
                                 salinity = "SSS", residual = FALSE,
                                 name = NULL) {
+  experimental("water_mass_fraction")
   resolve_vars(env_dat, c(temperature, salinity))
   endmembers <- check_endmembers(endmembers)
 

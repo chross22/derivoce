@@ -172,10 +172,16 @@ box_anomaly <- function(env_dat, var, box,
 #' env <- eastern_gom_salinity(env)
 #' }
 #' @seealso [box_anomaly()], [eastern_gom_box()], [scotian_shelf_inflow()]
+#' @section Experimental:
+#' The box approximates the region of Grodsky et al. (2025) and the index has
+#' not been checked against their published series.
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 eastern_gom_salinity <- function(env_dat, salinity = "SSS",
                                  reference = c("climatology", "record", "none"),
                                  name = "egom_salinity", min_coverage = 0.5) {
+  experimental("eastern_gom_salinity")
   box_anomaly(env_dat, var = salinity, box = eastern_gom_box(),
               reference = match.arg(reference), name = name,
               min_coverage = min_coverage)
@@ -189,8 +195,14 @@ eastern_gom_salinity <- function(env_dat, salinity = "SSS",
 #' @return a named list with `xmin`, `xmax`, `ymin`, `ymax`
 #' @examples
 #' eastern_gom_box()
+#' @section Experimental:
+#' The box approximates the region of Grodsky et al. (2025) and has not been
+#' checked against their published series.
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 eastern_gom_box <- function() {
+  experimental("eastern_gom_box")
   list(xmin = -68.0, xmax = -66.0, ymin = 43.0, ymax = 44.5)
 }
 

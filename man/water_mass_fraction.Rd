@@ -75,6 +75,16 @@ This is why the endmembers are an argument with no default. They vary by
 region, season, and year, and a wrong pair produces confident nonsense.
 }
 
+\section{Experimental}{
+
+The two-endmember mixing line is this package's own construction. Endmember
+names are not checked against their order, fractions are clamped to 0 to 1
+without a message, and the example endmembers are not from a cited
+characterisation (\code{docs/audit.md}, item 17).
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 # Deep water: which slope water is filling the basins?

@@ -71,10 +71,18 @@
 #' }
 #' @seealso [scotian_shelf_inflow()], [northeast_channel_inflow()],
 #'   [derived_indices()]
+#' @section Experimental:
+#' Sample points with no velocity are filled by scaling the observed flow to
+#' the whole section, which assumes the missing flow resembles the observed
+#' (`docs/audit.md`, item 1). The result is transport per unit depth at one
+#' level, not a volume flux.
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 section_transport <- function(env_dat, from, to, u = "UO", v = "VO",
                               spacing = NULL, min_coverage = 0.5,
                               name = "transport") {
+  experimental("section_transport")
   resolve_vars(env_dat, c(u, v))
   warn_undated(env_dat)
   check_endpoint(from, "from")
@@ -171,9 +179,17 @@ section_transport <- function(env_dat, from, to, u = "UO", v = "VO",
 #' env <- scotian_shelf_inflow(env)
 #' }
 #' @seealso [northeast_channel_inflow()], [section_transport()]
+#' @section Experimental:
+#' The section endpoints were chosen on GLORYS 2008 to 2012 by requiring a
+#' positive net inflow, in the same period the index is judged on. There is no
+#' out-of-sample test, and a small rotation of the Cape Sable line changes the
+#' index about nine-fold (`docs/audit.md`, item 9).
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 scotian_shelf_inflow <- function(env_dat, u = "UO", v = "VO", spacing = NULL,
                                  min_coverage = 0.5, name = "scotian_inflow") {
+  experimental("scotian_shelf_inflow")
   section <- scotian_shelf_inflow_section()
   section_transport(env_dat, from = section$from, to = section$to,
                     u = u, v = v, spacing = spacing,
@@ -247,10 +263,17 @@ scotian_shelf_inflow <- function(env_dat, u = "UO", v = "VO", spacing = NULL,
 #' env <- northeast_channel_inflow(env)
 #' }
 #' @seealso [scotian_shelf_inflow()], [section_transport()]
+#' @section Experimental:
+#' The section endpoints were chosen on GLORYS 2008 to 2012, in the same period
+#' the index is judged on, with no out-of-sample test (`docs/audit.md`, item
+#' 9).
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 northeast_channel_inflow <- function(env_dat, u = "UO", v = "VO",
                                      spacing = NULL, min_coverage = 0.5,
                                      name = "channel_inflow") {
+  experimental("northeast_channel_inflow")
   section <- northeast_channel_section()
   section_transport(env_dat, from = section$from, to = section$to,
                     u = u, v = v, spacing = spacing,
@@ -296,8 +319,15 @@ northeast_channel_inflow <- function(env_dat, u = "UO", v = "VO",
 #' scotian_shelf_inflow_section()
 #' northeast_channel_section()
 #' @seealso [section_transport()] for an arbitrary line
+#' @section Experimental:
+#' Both sections' endpoints were chosen on GLORYS 2008 to 2012, the Cape Sable
+#' line by requiring a positive net inflow, in the same period the indices are
+#' judged on, with no out-of-sample test (`docs/audit.md`, item 9).
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 scotian_shelf_inflow_section <- function() {
+  experimental("scotian_shelf_inflow_section")
   # A near-meridional line at about 66 W, from the Nova Scotia shore south
   # across the passage between Cape Sable and Browns Bank. Travelling from ->
   # to, the right-hand normal points west, which is the way water rounding the
@@ -314,6 +344,7 @@ scotian_shelf_inflow_section <- function() {
 #' @rdname scotian_shelf_inflow_section
 #' @export
 northeast_channel_section <- function() {
+  experimental("northeast_channel_section")
   # Across the channel at about 66.4 W, from the Browns Bank side down to
   # Georges Bank. Depth along it runs roughly 75 m, 250 m, 75 m, so it starts on
   # a bank, crosses the deep channel, and ends on the other bank, which is what

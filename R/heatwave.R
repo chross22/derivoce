@@ -97,6 +97,13 @@
 #' env <- marine_heatwave(env, "SST", direction = "cold")
 #' }
 #' @seealso [cell_anomaly()], [box_anomaly()]
+#' @section Experimental:
+#' It departs from Hobday et al. (2016): the climatology and threshold are
+#' monthly rather than an 11-day day-of-year window over a fixed 30-year
+#' baseline, `max_gap` is applied before `min_steps`, and category is assigned
+#' per row rather than at the event's peak (`docs/audit.md`, items 10 and 11).
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 marine_heatwave <- function(env_dat, var = "SST", percentile = 0.9,
                             min_steps = 1L, max_gap = 0L,
@@ -104,6 +111,7 @@ marine_heatwave <- function(env_dat, var = "SST", percentile = 0.9,
                             measures = c("event", "intensity", "category",
                                          "duration", "cumulative"),
                             prefix = NULL) {
+  experimental("marine_heatwave")
   direction <- match.arg(direction)
   measures <- match.arg(measures, several.ok = TRUE)
   resolve_vars(env_dat, var, kind = "temporal")

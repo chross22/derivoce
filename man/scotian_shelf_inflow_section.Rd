@@ -47,6 +47,15 @@ rather than inferred from the endpoint order.
 \code{docs/section-placement-diagnostics.R} re-runs it on any \code{uo}/\code{vo} extract.
 }
 
+\section{Experimental}{
+
+Both sections' endpoints were chosen on GLORYS 2008 to 2012, the Cape Sable
+line by requiring a positive net inflow, in the same period the indices are
+judged on, with no out-of-sample test (\code{docs/audit.md}, item 9).
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 scotian_shelf_inflow_section()
 northeast_channel_section()

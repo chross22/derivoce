@@ -89,6 +89,16 @@ it, since the window is usually longer. Start with a short \code{max_days} on a
 small domain.
 }
 
+\section{Experimental}{
+
+A particle still inside at \code{max_days} is recorded as \code{max_days}, with no
+column marking it as censored (\code{docs/audit.md}, item 21). Trajectories share
+\code{\link[=ftle]{ftle()}}'s scheme: a fixed \code{step_hours}, bilinear interpolation, and land as
+a barrier.
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 # Retention in the eastern Gulf of Maine.

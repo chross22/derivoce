@@ -71,11 +71,19 @@
 #' env <- decompose_covariate(env, "SST", components = "slope")
 #' }
 #' @seealso [cell_anomaly()], [box_anomaly()], [index_series()]
+#' @section Experimental:
+#' A seasonal term can be fitted with a single residual degree of freedom, and
+#' the slope is returned without a standard error, so a trend from a short
+#' record looks as certain as one from a long one (`docs/audit.md`, item 13). A
+#' calendar month missing entirely for a cell stops the fit (item 14).
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 decompose_covariate <- function(env_dat, vars = NULL, degree = 1,
                                 components = c("trend", "seasonal", "residual",
                                                "slope"),
                                 suffix = "_") {
+  experimental("decompose_covariate")
   components <- match.arg(components, several.ok = TRUE)
   vars <- resolve_vars(env_dat, vars, kind = "temporal")
 

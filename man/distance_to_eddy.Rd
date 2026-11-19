@@ -57,6 +57,15 @@ do opposite things to the water column, distance to the nearest \emph{cyclonic}
 eddy is often the covariate that carries a signal where distance to the
 nearest eddy of any sort does not.
 }
+\section{Experimental}{
+
+Eddies are found by \code{\link[=detect_eddies]{detect_eddies()}}, whose patch labelling is this
+package's own construction and whose polarity is not corrected for the
+Southern Hemisphere (\code{docs/audit.md}, item 23).
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 env <- distance_to_eddy(env, polarity = "cyclonic")

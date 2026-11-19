@@ -87,6 +87,17 @@ correspondingly smoother. Prefer a daily (\code{P1D}) product where the choice
 exists.
 }
 
+\section{Experimental}{
+
+Trajectories are integrated through the gridded velocity with a fixed
+\code{step_hours}, bilinear interpolation, and land and the record ends as
+barriers, and stretching below 1 is clamped to zero (\code{docs/audit.md}, items
+2, 34 and 50 to 52). It is checked against an analytic strain field, not
+against a reference implementation on real data.
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 env <- datamatch::accessCopernicus(

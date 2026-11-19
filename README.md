@@ -93,16 +93,40 @@ names](#column-names) for why.
 
 ## What it computes
 
+The functions come in two kinds. The **stable** ones compute a textbook
+quantity by a textbook formula and are checked against cases with a known
+answer:
+
 | | |
 |---|---|
 | **Gradients** | `horizontal_gradient()` (per **kilometre**, not per degree), `vertical_gradient()` (stratification between two levels), `temporal_gradient()` |
-| **Time** | `lag_covariate()`, `integrate_covariate()`, `rolling_covariate()`, `decompose_covariate()` (trend, cycle, residual, fitted together), `index_series()` |
-| **Anomalies and extremes** | `cell_anomaly()`, `box_anomaly()`, `marine_heatwave()` (Hobday categories, warm or cold) |
-| **Density and stratification** | `potential_density()` (sigma-theta, UNESCO 1983), `buoyancy_frequency()` (N², the real measure), `eady_growth_rate()`, `water_mass_fraction()` |
-| **Fronts and contours** | `distance_to_front()`, `front_frequency()`, `distance_to_contour()`, `distance_to_isobath()`, `distance_to_shore()` |
-| **Flow structure** | `eke()`, `current_speed()`, `flow_deformation()`, `ftle()`, `fsle()`, `detect_eddies()`, `distance_to_eddy()`, `residence_time()` |
-| **Regional indices** | `scotian_shelf_inflow()`, `northeast_channel_inflow()`, `eastern_gom_salinity()`, `section_transport()`, with `*_section()` and `*_box()` geometries, and `derived_indices()` to list them |
-| **Archiving** | `eml_attributes()`, `eml_custom_units()`, `eml_col_classes()` |
+| **Time** | `lag_covariate()`, `integrate_covariate()`, `rolling_covariate()`, `index_series()` |
+| **Anomalies** | `cell_anomaly()`, `box_anomaly()` |
+| **Density** | `potential_density()` (sigma-theta, UNESCO 1983), `buoyancy_frequency()` (N², the real measure) |
+| **Contours and coast** | `distance_to_contour()`, `distance_to_isobath()`, `distance_to_shore()` |
+| **Flow** | `eke()`, `current_speed()`, `flow_deformation()` |
+| **Archiving** | `eml_attributes()`, `eml_custom_units()`, `eml_col_classes()`, `derived_indices()` |
+
+The **experimental** ones involve method choices or tuning that have not yet
+been validated against a reference, and their arguments and results may
+change. Each help page says why under "Experimental", and the first call of
+each in a session prints a short note (`options(derivoce.quiet_experimental =
+TRUE)` silences it). `experimental_functions()` lists them.
+
+| | |
+|---|---|
+| **Fronts** | `distance_to_front()`, `front_frequency()` |
+| **Coherent structures** | `ftle()`, `fsle()`, `detect_eddies()`, `distance_to_eddy()`, `residence_time()` |
+| **Time series** | `decompose_covariate()` (trend, cycle, residual, fitted together), `marine_heatwave()` (Hobday categories, warm or cold) |
+| **Mixing and stratification** | `eady_growth_rate()`, `water_mass_fraction()` |
+| **Regional indices** | `scotian_shelf_inflow()`, `northeast_channel_inflow()`, `eastern_gom_salinity()`, `section_transport()`, with `*_section()` and `*_box()` geometries |
+
+**Contributions are welcome**, to the experimental functions above all: a
+validation against a published result or a reference implementation, a fix
+for a limitation listed in a help page or in
+[`docs/audit.md`](docs/audit.md), or a case where a function gives the wrong
+answer. Open an [issue](https://github.com/chross22/derivoce/issues) or a pull
+request.
 
 Two choices worth knowing before you use any of it. Horizontal gradients come
 back in **covariate units per kilometre** rather than per degree, because a

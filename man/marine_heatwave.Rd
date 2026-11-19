@@ -111,6 +111,16 @@ events relative to recent conditions. If you want a fixed baseline, compute
 the threshold on a subset and apply it.
 }
 
+\section{Experimental}{
+
+It departs from Hobday et al. (2016): the climatology and threshold are
+monthly rather than an 11-day day-of-year window over a fixed 30-year
+baseline, \code{max_gap} is applied before \code{min_steps}, and category is assigned
+per row rather than at the event's peak (\code{docs/audit.md}, items 10 and 11).
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 env <- marine_heatwave(env, "SST")

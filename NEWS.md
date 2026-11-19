@@ -1,5 +1,23 @@
 # derivoce (development version)
 
+## Stable and experimental functions
+
+* The exported functions are now divided into stable and experimental. The
+  experimental ones are `decompose_covariate()`, `detect_eddies()`,
+  `distance_to_eddy()`, `distance_to_front()`, `eady_growth_rate()`,
+  `eastern_gom_box()`, `eastern_gom_salinity()`, `front_frequency()`, `fsle()`,
+  `ftle()`, `marine_heatwave()`, `northeast_channel_inflow()`,
+  `northeast_channel_section()`, `residence_time()`, `scotian_shelf_inflow()`,
+  `scotian_shelf_inflow_section()`, `section_transport()` and
+  `water_mass_fraction()`: their methods involve choices or tuning not yet
+  validated against a reference, and their arguments and results may change.
+* Each says why in an "Experimental" section of its help page, they form their
+  own group in the reference index, and the first call of each in a session
+  prints a note. `options(derivoce.quiet_experimental = TRUE)` silences it.
+* New `experimental_functions()` lists them.
+* The README, the vignettes and `docs/methods.md` invite contributions,
+  especially validations and fixes for the experimental functions.
+
 ## Calendar time only
 
 Every function that looks back in time now counts in calendar units, and none

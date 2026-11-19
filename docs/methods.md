@@ -14,6 +14,7 @@ older pipeline they replace. The function documentation says *what*; this says
   - [Not every column is a covariate](#not-every-column-is-a-covariate)
   - [Why this is a warning and not a narrower default](#why-this-is-a-warning-and-not-a-narrower-default)
   - [Non-numeric columns are an error instead](#non-numeric-columns-are-an-error-instead)
+- [Stable and experimental functions](#stable-and-experimental-functions)
 - [Horizontal gradients](#horizontal-gradients)
   - [The unit question, which is the whole design](#the-unit-question-which-is-the-whole-design)
   - [Why this is not `raster::terrain()`](#why-this-is-not-rasterterrain)
@@ -186,6 +187,59 @@ caller who never mentioned `CHL_source` did not intend it, and erroring over a
 column they did not ask for would make the `NULL` default unusable on every
 gap-filled object. Explicit request, explicit failure; implicit sweep, implicit
 skip.
+
+---
+
+## Stable and experimental functions
+
+The exported functions are divided into two classes by how far their method is
+settled.
+
+**Stable.** The quantity is a textbook one, computed by a textbook formula, and
+is checked against a case with a known answer: central-difference gradients,
+calendar lags and windows, time integrals, cell and box anomalies, potential
+density (UNESCO 1983), buoyancy frequency, current speed, eddy kinetic energy,
+the velocity gradient diagnostics, distance to a contour or the coast, and the
+index and EML helpers.
+
+**Experimental.** The method involves choices or tuning that have not been
+validated against a published result or a reference implementation, or it has
+an open limitation in `docs/audit.md`. `experimental_functions()` returns the
+list:
+
+| Function | Reason | Audit item |
+|---|---|---|
+| `ftle()` | Fixed-step trajectories through gridded velocity; checked against an analytic strain field only | 2, 34, 50 to 52 |
+| `fsle()` | Separation time quantised to the step, biasing the exponent low | 20 |
+| `residence_time()` | Censored values carry no indicator | 21 |
+| `detect_eddies()`, `distance_to_eddy()` | Patch labelling and radius are the package's own; polarity not corrected south of the equator | 23 |
+| `front_frequency()`, `distance_to_front()` | The default quantile threshold always finds fronts | 22 |
+| `marine_heatwave()` | Monthly climatology, gap bridging before the minimum duration, per-row category: departures from Hobday et al. (2016) | 10, 11 |
+| `decompose_covariate()` | Seasonal fit allowed one residual degree of freedom; no standard error on the slope; a missing calendar month stops the fit | 13, 14 |
+| `eady_growth_rate()` | Two fixed depths shared by every cell | 16 |
+| `water_mass_fraction()` | Own construction; endmember names unchecked, clamping silent, example endmembers uncited | 17 |
+| `section_transport()` | Missing points filled by scaling the observed flow | 1 |
+| `scotian_shelf_inflow()`, `northeast_channel_inflow()` and their `*_section()` | Endpoints chosen in-sample on GLORYS 2008 to 2012; no out-of-sample test | 9 |
+| `eastern_gom_salinity()`, `eastern_gom_box()` | Box approximates Grodsky et al. (2025); not checked against their series | Section 3 |
+
+The class is stated in three places: under "Experimental" in each help page,
+with the reason; as a separate group in the reference index; and at run time,
+where the first call of each experimental function in a session prints one
+message of class `derivoce_experimental`. The message is not repeated for an
+experimental function called inside another, so `scotian_shelf_inflow()` gives
+one note, not one for it and one for `section_transport()`.
+`options(derivoce.quiet_experimental = TRUE)` silences it.
+
+A message was chosen over a warning because nothing has gone wrong in the call:
+a warning would be caught by code that treats warnings as failures and would
+teach users to ignore warnings. Once per session keeps the note from repeating
+in a loop.
+
+A function moves to stable when its open audit items are closed and it has been
+checked against an independent result. Contributions toward that are
+welcome: a validation, a fix for a listed limitation, or a case that gives the
+wrong answer, as an issue or pull request at
+<https://github.com/chross22/derivoce/issues>.
 
 ---
 

@@ -91,6 +91,16 @@ substituting \code{max_days} would report a slow separation rate where there was
 none at all.
 }
 
+\section{Experimental}{
+
+The separation time is quantised to the integration step, which biases the
+exponent low: about 3\% at 9 days and 25\% at 1 day for a 6-hour step
+(\code{docs/audit.md}, item 20). Trajectories share \code{\link[=ftle]{ftle()}}'s scheme: a fixed
+\code{step_hours}, bilinear interpolation, and land as a barrier.
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 # Structures at the 50 km scale, comparable across the whole shelf

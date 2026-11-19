@@ -77,6 +77,15 @@ Pass \code{threshold} instead to set an absolute gradient value, which is the ri
 choice when a physically meaningful cutoff is known.
 }
 
+\section{Experimental}{
+
+With the default quantile threshold every field has fronts: a field of
+uniform gradient scores about 9\% of cells as frontal (\code{docs/audit.md}, item
+22). A physical \code{threshold} avoids this.
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 # Distance to the sharpest 10\% of thermal gradients

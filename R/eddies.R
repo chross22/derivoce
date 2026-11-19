@@ -98,11 +98,19 @@
 #' upwelling <- env$in_eddy == 1 & env$polarity > 0
 #' }
 #' @seealso [flow_deformation()], [distance_to_eddy()], [eke()]
+#' @section Experimental:
+#' The Okubo-Weiss threshold follows Isern-Fontanet et al. (2003), but the
+#' patch labelling and the radius are this package's own construction, and
+#' polarity is not corrected for the Southern Hemisphere (`docs/audit.md`, item
+#' 23).
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 detect_eddies <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
                           min_cells = 4L,
                           measures = c("in_eddy", "polarity", "radius"),
                           per = c("km", "m"), suffix = "") {
+  experimental("detect_eddies")
   per <- match.arg(per)
   measures <- match.arg(measures, several.ok = TRUE)
   resolve_vars(env_dat, c(u, v), kind = "spatial")
@@ -159,11 +167,18 @@ detect_eddies <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
 #' env <- distance_to_eddy(env, polarity = "cyclonic")
 #' }
 #' @seealso [detect_eddies()], [distance_to_front()]
+#' @section Experimental:
+#' Eddies are found by [detect_eddies()], whose patch labelling is this
+#' package's own construction and whose polarity is not corrected for the
+#' Southern Hemisphere (`docs/audit.md`, item 23).
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 distance_to_eddy <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
                              min_cells = 4L,
                              polarity = c("any", "cyclonic", "anticyclonic"),
                              per = c("km", "m"), name = NULL) {
+  experimental("distance_to_eddy")
   polarity <- match.arg(polarity)
   per <- match.arg(per)
   resolve_vars(env_dat, c(u, v), kind = "spatial")

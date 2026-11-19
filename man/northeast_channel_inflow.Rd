@@ -79,6 +79,15 @@ circulation carrying more slope water because more rings are present, rather
 than the circulation itself having strengthened.
 }
 
+\section{Experimental}{
+
+The section endpoints were chosen on GLORYS 2008 to 2012, in the same period
+the index is judged on, with no out-of-sample test (\code{docs/audit.md}, item
+9).
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 env <- northeast_channel_inflow(env)

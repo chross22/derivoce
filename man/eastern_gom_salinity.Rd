@@ -51,6 +51,14 @@ the thing being measured, so restrict to winter months at the fetch, or subset
 afterwards, rather than reading an annual value as an inflow index.
 }
 
+\section{Experimental}{
+
+The box approximates the region of Grodsky et al. (2025) and the index has
+not been checked against their published series.
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 env <- eastern_gom_salinity(env)

@@ -90,6 +90,16 @@ to afford a parameter per calendar month; where it cannot, it is reported as
 zero rather than estimated badly, and the function warns.
 }
 
+\section{Experimental}{
+
+A seasonal term can be fitted with a single residual degree of freedom, and
+the slope is returned without a standard error, so a trend from a short
+record looks as certain as one from a long one (\code{docs/audit.md}, item 13). A
+calendar month missing entirely for a cell stops the fit (item 14).
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 env <- decompose_covariate(env, "SST")

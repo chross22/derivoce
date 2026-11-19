@@ -79,6 +79,15 @@ or a missing value — are left out of the denominator rather than counted as
 not frontal.
 }
 
+\section{Experimental}{
+
+With the default quantile threshold every field has fronts: a field of
+uniform gradient scores about 9\% of cells as frontal (\code{docs/audit.md}, item
+22). A physical \code{threshold} avoids this.
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 # A static map of where thermal fronts persist.

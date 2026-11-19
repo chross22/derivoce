@@ -87,6 +87,16 @@ flows the other, which is exactly the situation in the Northeast Channel. Read
 the output as an index of variability rather than as a flux.
 }
 
+\section{Experimental}{
+
+Sample points with no velocity are filled by scaling the observed flow to
+the whole section, which assumes the missing flow resembles the observed
+(\code{docs/audit.md}, item 1). The result is transport per unit depth at one
+level, not a volume flux.
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 env <- datamatch::accessCopernicus(vars = c("UO", "VO"), ...)

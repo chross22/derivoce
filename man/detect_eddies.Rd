@@ -123,6 +123,16 @@ rotation-dominated regions, which is a good working definition of an eddy and
 not the same thing as a closed-contour eddy from altimetry.
 }
 
+\section{Experimental}{
+
+The Okubo-Weiss threshold follows Isern-Fontanet et al. (2003), but the
+patch labelling and the radius are this package's own construction, and
+polarity is not corrected for the Southern Hemisphere (\code{docs/audit.md}, item
+23).
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 env <- detect_eddies(env)

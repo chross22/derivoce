@@ -61,10 +61,18 @@
 #' env <- residence_time(env, box = eastern_gom_box(), max_days = 60)
 #' }
 #' @seealso [ftle()], [fsle()], [box_anomaly()]
+#' @section Experimental:
+#' A particle still inside at `max_days` is recorded as `max_days`, with no
+#' column marking it as censored (`docs/audit.md`, item 21). Trajectories share
+#' [ftle()]'s scheme: a fixed `step_hours`, bilinear interpolation, and land as
+#' a barrier.
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 residence_time <- function(env_dat, box = NULL, u = "UO", v = "VO",
                            max_days = 60, step_hours = 6,
                            direction = c("forward", "backward"), name = NULL) {
+  experimental("residence_time")
   direction <- match.arg(direction)
   resolve_vars(env_dat, c(u, v))
   warn_undated(env_dat)

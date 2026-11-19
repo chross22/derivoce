@@ -77,10 +77,19 @@
 #' @references
 #' Haller, G. (2015). Lagrangian coherent structures. *Annual Review of Fluid
 #' Mechanics*, 47, 137-162.
+#' @section Experimental:
+#' Trajectories are integrated through the gridded velocity with a fixed
+#' `step_hours`, bilinear interpolation, and land and the record ends as
+#' barriers, and stretching below 1 is clamped to zero (`docs/audit.md`, items
+#' 2, 34 and 50 to 52). It is checked against an analytic strain field, not
+#' against a reference implementation on real data.
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 ftle <- function(env_dat, u = "UO", v = "VO", integration_days = 14,
                  direction = c("backward", "forward"), step_hours = 6,
                  name = NULL) {
+  experimental("ftle")
   direction <- match.arg(direction)
   resolve_vars(env_dat, c(u, v))
   warn_undated(env_dat)

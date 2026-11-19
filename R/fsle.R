@@ -71,11 +71,19 @@
 #' structures in the Mediterranean Sea from finite-size Lyapunov exponents.
 #' *Geophysical Research Letters*, 31(17).
 #' @seealso [ftle()], and `docs/methods.md` for when to prefer which
+#' @section Experimental:
+#' The separation time is quantised to the integration step, which biases the
+#' exponent low: about 3% at 9 days and 25% at 1 day for a 6-hour step
+#' (`docs/audit.md`, item 20). Trajectories share [ftle()]'s scheme: a fixed
+#' `step_hours`, bilinear interpolation, and land as a barrier.
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 fsle <- function(env_dat, u = "UO", v = "VO", final_separation = 50,
                  initial_separation = NULL, max_days = 60,
                  direction = c("backward", "forward"), step_hours = 6,
                  name = NULL) {
+  experimental("fsle")
   direction <- match.arg(direction)
   resolve_vars(env_dat, c(u, v))
   warn_undated(env_dat)

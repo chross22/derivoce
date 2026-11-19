@@ -54,10 +54,17 @@
 #' env <- front_frequency(env, "SST", scope = "step", n = 12, by = "month")
 #' }
 #' @seealso [distance_to_front()], [rolling_covariate()]
+#' @section Experimental:
+#' With the default quantile threshold every field has fronts: a field of
+#' uniform gradient scores about 9% of cells as frontal (`docs/audit.md`, item
+#' 22). A physical `threshold` avoids this.
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 front_frequency <- function(env_dat, var, threshold = NULL, quantile = 0.9,
                             scope = c("record", "step"), per = c("km", "m"),
                             n = NULL, by = NULL, name = NULL) {
+  experimental("front_frequency")
   scope <- match.arg(scope)
   per <- match.arg(per)
   resolve_vars(env_dat, var)

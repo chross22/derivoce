@@ -15,43 +15,28 @@ template:
   light-switch: true
 
 reference:
-- title: Gradients and fronts
+- title: Gradients and distances
   desc: >
     A front is where a field changes sharply, not where it is large. These
-    compute the change and then locate it.
+    compute the change, and the distance to a contour or the coast.
   contents:
   - distance_to_contour
-  - distance_to_front
   - distance_to_isobath
   - distance_to_shore
-  - front_frequency
   - horizontal_gradient
   - temporal_gradient
   - vertical_gradient
 
-- title: Flow and mixing
+- title: Flow and density
   desc: >
-    Quantities derived from velocity fields: how fast, how deformed, how
-    strongly stratified, and how long water stays.
+    Quantities derived from velocity and density fields by textbook formulas:
+    how fast, how deformed, how energetic, how strongly stratified.
   contents:
   - buoyancy_frequency
   - current_speed
-  - eady_growth_rate
   - eke
   - flow_deformation
   - potential_density
-  - residence_time
-  - water_mass_fraction
-
-- title: Coherent structures
-  desc: >
-    Eddies, and the Lyapunov exponents that reveal the transport barriers
-    between them.
-  contents:
-  - detect_eddies
-  - distance_to_eddy
-  - fsle
-  - ftle
 
 - title: Time treatments
   desc: >
@@ -60,23 +45,9 @@ reference:
   contents:
   - box_anomaly
   - cell_anomaly
-  - decompose_covariate
   - integrate_covariate
   - lag_covariate
-  - marine_heatwave
   - rolling_covariate
-
-- title: Named regions and sections
-  desc: >
-    Standing definitions for the Gulf of Maine features this work returns
-    to, so a section is computed the same way every time.
-  contents:
-  - eastern_gom_box
-  - eastern_gom_salinity
-  - northeast_channel_inflow
-  - scotian_shelf_inflow
-  - scotian_shelf_inflow_section
-  - section_transport
 
 - title: Indices and metadata
   desc: >
@@ -88,3 +59,42 @@ reference:
   - eml_col_classes
   - eml_custom_units
   - index_series
+
+- title: Experimental
+  desc: >
+    Functions whose methods involve choices or tuning not yet validated
+    against a reference. Each help page says why under "Experimental", and
+    the first call in a session prints a note. Arguments and results may
+    change. Improvements are welcome.
+  contents:
+  - experimental_functions
+
+- subtitle: Coherent structures and fronts
+  contents:
+  - detect_eddies
+  - distance_to_eddy
+  - distance_to_front
+  - front_frequency
+  - fsle
+  - ftle
+  - residence_time
+
+- subtitle: Time series
+  contents:
+  - decompose_covariate
+  - marine_heatwave
+
+- subtitle: Mixing and stratification
+  contents:
+  - eady_growth_rate
+  - water_mass_fraction
+
+- subtitle: Named regions and sections
+  contents:
+  - eastern_gom_box
+  - eastern_gom_salinity
+  - northeast_channel_inflow
+  - northeast_channel_section
+  - scotian_shelf_inflow
+  - scotian_shelf_inflow_section
+  - section_transport

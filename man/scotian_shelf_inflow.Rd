@@ -64,6 +64,16 @@ where it rounds the cape rather than to reproduce a particular published
 section, and no published index is being replicated here.
 }
 
+\section{Experimental}{
+
+The section endpoints were chosen on GLORYS 2008 to 2012 by requiring a
+positive net inflow, in the same period the index is judged on. There is no
+out-of-sample test, and a small rotation of the Cape Sable line changes the
+index about nine-fold (\code{docs/audit.md}, item 9).
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 env <- scotian_shelf_inflow(env)

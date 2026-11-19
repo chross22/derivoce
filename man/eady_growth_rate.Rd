@@ -79,6 +79,16 @@ and which would look like intense instability exactly where the assumption
 has failed.
 }
 
+\section{Experimental}{
+
+Shear and stratification come from two fixed depths shared by every cell, so
+where the water is shallower than the deeper level, or the column is not
+close to two layers, the rate does not describe it (\code{docs/audit.md}, item
+16).
+
+Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+}
+
 \examples{
 \dontrun{
 env <- buoyancy_frequency(env, "rho_surface", "rho_deep",

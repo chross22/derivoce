@@ -70,10 +70,17 @@
 #' env <- distance_to_front(env, "SST", threshold = 0.05)
 #' env <- distance_to_front(env, "SST", threshold = 5e-5, per = "m")
 #' }
+#' @section Experimental:
+#' With the default quantile threshold every field has fronts: a field of
+#' uniform gradient scores about 9% of cells as frontal (`docs/audit.md`, item
+#' 22). A physical `threshold` avoids this.
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 distance_to_front <- function(env_dat, var, threshold = NULL, quantile = 0.9,
                               scope = c("record", "step"), per = c("km", "m"),
                               name = NULL) {
+  experimental("distance_to_front")
   scope <- match.arg(scope)
   per <- match.arg(per)
   # No `kind` here on purpose: the horizontal_gradient() call below resolves the

@@ -11,6 +11,9 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6,
                       fig.height = 4)
 library(derivoce)
+# The experimental functions are marked in the text; their once-per-session
+# note would only repeat it in the output.
+options(derivoce.quiet_experimental = TRUE)
 ```
 
 An ocean model gives you temperature, salinity, and currents. What concentrates
@@ -22,6 +25,13 @@ quantity.
 Everything here is real output. The vignette builds a small synthetic field so
 the examples run without a Copernicus account, and every number and figure below
 was produced by the code shown.
+
+Some functions are marked **experimental**: their methods involve choices or
+tuning not yet validated against a reference, and their results may change.
+They are `r paste0("\x60", experimental_functions(), "()\x60", collapse = ", ")`.
+Each help page says why, and the first call of each in a session prints a short
+note. Improvements to them are welcome, at
+<https://github.com/chross22/derivoce/issues>.
 
 ## The shape
 

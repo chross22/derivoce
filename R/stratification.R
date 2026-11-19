@@ -165,10 +165,18 @@ buoyancy_frequency <- function(env_dat, shallow, deep, depths,
 #'                         depths = c(0.494, 92.326))
 #' }
 #' @seealso [buoyancy_frequency()], [detect_eddies()], [flow_deformation()]
+#' @section Experimental:
+#' Shear and stratification come from two fixed depths shared by every cell, so
+#' where the water is shallower than the deeper level, or the column is not
+#' close to two layers, the rate does not describe it (`docs/audit.md`, item
+#' 16).
+#'
+#' Improvements are welcome: see [experimental_functions()].
 #' @export
 eady_growth_rate <- function(env_dat, shallow = c("UO", "VO"), deep,
                              depths, stratification = "N2",
                              per = c("day", "second"), name = NULL) {
+  experimental("eady_growth_rate")
   per <- match.arg(per)
   # The registry describes these two names by unit, so writing one unit under
   # the other's name would archive it wrongly by a factor of 86400.
