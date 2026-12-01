@@ -104,6 +104,22 @@ test_that("the named sections are fixed, documented, and oriented into the Gulf"
   }
 })
 
+test_that("the section normals are the bearings their documentation states", {
+  # ?scotian_shelf_inflow_section gives about 259 and 290 degrees true. The
+  # earlier documentation gave 259 and 260 for the two, which was true of a
+  # superseded Channel line (docs/audit.md, item 24).
+  env <- make_flow(function(lon, lat) cbind(rep(0, length(lon)), 0),
+                   lon = seq(-67, -65.5, by = 0.1), lat = seq(41.5, 44, by = 0.1),
+                   months = 1)
+  bearing <- function(section) {
+    normal <- section_geometry(env, section$from, section$to)$normal
+    (atan2(normal[1], normal[2]) * 180 / pi) %% 360
+  }
+
+  expect_equal(bearing(scotian_shelf_inflow_section()), 259, tolerance = 1 / 259)
+  expect_equal(bearing(northeast_channel_section()), 290, tolerance = 1 / 290)
+})
+
 test_that("the Northeast Channel section crosses the channel rather than following it", {
   # The first version of this section ran nearly along the channel axis, so only
   # a quarter of the flow passed through it and the transport was the difference

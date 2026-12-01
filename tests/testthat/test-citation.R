@@ -47,6 +47,34 @@ test_that("inst/CITATION does not hard-code a version", {
   expect_setequal(setdiff(hard, ver), character(0))
 })
 
+test_that("the citation year comes from the package, not the clock", {
+  # The year was format(Sys.Date(), "%Y"), so the same installed version cited
+  # itself as 2026 this year and 2027 the next (docs/audit.md, item 36).
+  root <- pkg_root()
+  skip_if(is.na(root), "package root not found")
+  cit <- file.path(root, "inst", "CITATION")
+  skip_if_not(file.exists(cit))
+
+  year_of <- function(meta) {
+    parsed <- utils::readCitationFile(
+      cit, meta = c(list(Package = "derivoce", Version = "0.2.0"), meta)
+    )
+    unclass(parsed)[[1]]$year
+  }
+
+  expect_equal(year_of(list(Date = "2019-03-01")), "2019")
+  expect_equal(year_of(list(`Date/Publication` = "2021-06-30 12:00:00 UTC")),
+               "2021")
+  expect_equal(year_of(list(Packaged = "2022-01-05 10:00:00 UTC; builder")),
+               "2022")
+  # The release date outranks the build date.
+  expect_equal(year_of(list(Date = "2019-03-01",
+                            Packaged = "2022-01-05 10:00:00 UTC; builder")),
+               "2019")
+  # No date in the metadata: no year, rather than today's.
+  expect_null(year_of(list()))
+})
+
 test_that("the README says how to cite the package", {
   root <- pkg_root()
   skip_if(is.na(root), "package root not found")

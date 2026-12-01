@@ -84,6 +84,7 @@ section_transport <- function(env_dat, from, to, u = "UO", v = "VO",
                               name = "transport") {
   experimental("section_transport")
   resolve_vars(env_dat, c(u, v))
+  warn_velocity_units(env_dat, u, v)
   warn_undated(env_dat)
   check_endpoint(from, "from")
   check_endpoint(to, "to")
@@ -156,10 +157,31 @@ section_transport <- function(env_dat, from, to, u = "UO", v = "VO",
 #' line, and [scotian_shelf_inflow_section()] to see or plot the geometry used
 #' here.
 #'
-#' The endpoints run from Cape Sable southwest across the shelf toward the head
-#' of the Northeast Channel. They are **approximate**, chosen to cut the current
-#' where it rounds the cape rather than to reproduce a particular published
-#' section, and no published index is being replicated here.
+#' The line runs nearly north to south at about 66 W, from the Nova Scotia shore
+#' off Cape Sable across the passage between the cape and Browns Bank. It was
+#' chosen to cut the current where it rounds the cape rather than to reproduce
+#' a particular published section, and no published index is being replicated
+#' here.
+#'
+#' @section How the section was chosen, and what that means:
+#' The endpoints were selected **in-sample**, on the same model output their
+#' performance is reported on. They were searched for on GLORYS monthly surface
+#' velocities for January to April 2010, scored on how squarely the mean flow
+#' crosses the line and how far the flow has died away at its ends, and the
+#' search kept only lines with net transport into the Gulf. On a re-check over
+#' 2008 to 2012 a line scoring higher on capture was found and rejected because
+#' its mean winter transport fell from about +1,400 to +160 m^2/s, with 45% of
+#' winters positive against 75%. That choice was made on the index's own values
+#' over the same five years.
+#'
+#' Two things follow. The index is, by construction, mostly positive in the
+#' winters of 2008 to 2012, so its sign there is not evidence of anything. And
+#' the comparison above, also in-sample, shows that a modest change of
+#' orientation moves the winter mean about nine-fold, so the magnitude depends
+#' on the exact line. No out-of-sample test and no endpoint-jitter sensitivity
+#' band exist: they need GLORYS extracts that were not available (`docs/audit.md`,
+#' item 9). Read the index as relative variability along this one line, and
+#' re-run `docs/section-placement-diagnostics.R` on the period being modelled.
 #'
 #' @inheritParams section_transport
 #' @param name name for the new column
@@ -180,10 +202,12 @@ section_transport <- function(env_dat, from, to, u = "UO", v = "VO",
 #' }
 #' @seealso [northeast_channel_inflow()], [section_transport()]
 #' @section Experimental:
-#' The section endpoints were chosen on GLORYS 2008 to 2012 by requiring a
-#' positive net inflow, in the same period the index is judged on. There is no
-#' out-of-sample test, and a small rotation of the Cape Sable line changes the
-#' index about nine-fold (`docs/audit.md`, item 9).
+#' The section endpoints were selected on GLORYS 2010 and 2008 to 2012 with
+#' positive net inflow as a criterion, in the same period the index is judged
+#' on. There is no out-of-sample test or endpoint sensitivity band, and a
+#' modest rotation of the line changes the winter mean about nine-fold
+#' (`docs/audit.md`, item 9). The result is surface transport per unit depth,
+#' not a volume flux.
 #'
 #' Improvements are welcome: see [experimental_functions()].
 #' @export
@@ -216,6 +240,24 @@ scotian_shelf_inflow <- function(env_dat, u = "UO", v = "VO", spacing = NULL,
 #' moored estimates, and is best read as relative variability. If depth-resolved
 #' velocities are available, fetch them at channel depth and pass them here
 #' instead.
+#'
+#' @section How the section was chosen, and what that means:
+#' The endpoints were selected **in-sample**, on the same model output their
+#' performance is reported on. A first line was fitted to GLORYS monthly surface
+#' velocities for January to April 2010, keeping only lines with net transport
+#' into the Gulf. It held up poorly in other winters, so the search was re-run
+#' over all 60 months of 2008 to 2012, scored on how squarely the flow crosses
+#' the line, how steadily it does so month to month, and how far the flow has
+#' died away at the ends. The replacement was preferred also for its larger and
+#' more often positive winter transport (+1,688 against +456 m^2/s; 80% of
+#' winters positive against 70%), judged over the same five years.
+#'
+#' The reported capture of 0.80 over 2008 to 2012 is therefore a fitted value,
+#' not a validation, and the sign of the index in those winters is partly a
+#' consequence of the selection. No out-of-sample test and no endpoint-jitter
+#' sensitivity band exist: they need GLORYS extracts that were not available
+#' (`docs/audit.md`, item 9). Re-run `docs/section-placement-diagnostics.R` on
+#' the period being modelled before relying on the magnitude.
 #'
 #' @section The inflow regime is not stationary:
 #' Slope water entering here is modulated by Gulf Stream warm-core rings. Du et
@@ -264,9 +306,11 @@ scotian_shelf_inflow <- function(env_dat, u = "UO", v = "VO", spacing = NULL,
 #' }
 #' @seealso [scotian_shelf_inflow()], [section_transport()]
 #' @section Experimental:
-#' The section endpoints were chosen on GLORYS 2008 to 2012, in the same period
-#' the index is judged on, with no out-of-sample test (`docs/audit.md`, item
-#' 9).
+#' The section endpoints were selected on GLORYS 2008 to 2012, in the same
+#' period the index is judged on, with no out-of-sample test or endpoint
+#' sensitivity band (`docs/audit.md`, item 9). The result is surface transport
+#' per unit depth, which in this baroclinic channel can run opposite to the
+#' deep inflow.
 #'
 #' Improvements are welcome: see [experimental_functions()].
 #' @export
@@ -287,8 +331,8 @@ northeast_channel_inflow <- function(env_dat, u = "UO", v = "VO",
 #' reproduces a specific published section.
 #'
 #' @section How these were placed:
-#' Not by eye. Both were measured against GLORYS monthly surface velocities for
-#' January to April 2010 on two diagnostics:
+#' Not by eye, but **in-sample**: both were selected on GLORYS monthly surface
+#' velocities and scored on the same months. Two diagnostics were used:
 #'
 #' \itemize{
 #'   \item **capture fraction**, `|mean flow . n|` over `|mean flow|`, which is 1
@@ -298,20 +342,38 @@ northeast_channel_inflow <- function(env_dat, u = "UO", v = "VO",
 #'     rather than cutting through it
 #' }
 #'
-#' An earlier pair chosen from a map scored 0.65 and 0.27 on capture. The
-#' Northeast Channel one ran nearly along the channel axis, so its transport was
-#' the difference between two opposing halves. The current pair score 0.99 and
-#' 0.93, with Channel endpoints at about 4% of the peak.
+#' An earlier pair chosen from a map scored 0.65 and 0.27 on capture for
+#' January to April 2010. The Northeast Channel one ran nearly along the channel
+#' axis, so its transport was the difference between two opposing halves. A
+#' search over January to April 2010, keeping only lines with net transport into
+#' the Gulf, gave a pair scoring 0.99 and 0.93 on those four months, but the
+#' Channel line fell to 0.59 over the winters of 2008 to 2012.
 #'
-#' The Northeast Channel line was then cross-checked against ETOPO depth, since
-#' bathymetry is what defines that channel: along it, depth runs roughly 120 m,
-#' 250 m, 80 m, so it starts on one bank, crosses the deep water, and ends on the
-#' other.
+#' The current pair:
 #'
-#' Both normals point westerly, into the Gulf, which was verified explicitly
-#' rather than inferred from the endpoint order.
+#' \itemize{
+#'   \item **Cape Sable** is the line from the 2010 search, kept after a re-check
+#'     over all 60 months of 2008 to 2012 (capture about 0.72 over the 60 months,
+#'     0.75 in winter, 0.65 in summer). A line scoring 0.78 was rejected
+#'     because its winter transport nearly vanished. The normal points about
+#'     259 degrees true, west-southwest.
+#'   \item **Northeast Channel** was re-placed by a search over the 60 months,
+#'     scoring capture, its month-to-month spread and the endpoint ratio. It
+#'     scores 0.80 on capture over the 60 months and 0.84 over the winters,
+#'     with an endpoint ratio of 0.36. Along it, depth runs about 60 m on the
+#'     Browns Bank side, 250 m in the channel and 75 m on Georges Bank, so it
+#'     crosses the channel rather than running along it. The normal points about
+#'     290 degrees true, west-northwest.
+#' }
 #'
-#' `docs/methods.md` records the full derivation, and
+#' Every score above is in-sample. No out-of-sample test or endpoint-jitter
+#' sensitivity band exists (`docs/audit.md`, item 9).
+#'
+#' Both normals point into the Gulf, which was verified explicitly rather than
+#' inferred from the endpoint order, and a test asserts that each is mostly
+#' westward.
+#'
+#' `docs/methods.md` records the derivation, and
 #' `docs/section-placement-diagnostics.R` re-runs it on any `uo`/`vo` extract.
 #'
 #' @return a list with `from` and `to`, each `c(longitude, latitude)`
@@ -320,9 +382,10 @@ northeast_channel_inflow <- function(env_dat, u = "UO", v = "VO",
 #' northeast_channel_section()
 #' @seealso [section_transport()] for an arbitrary line
 #' @section Experimental:
-#' Both sections' endpoints were chosen on GLORYS 2008 to 2012, the Cape Sable
-#' line by requiring a positive net inflow, in the same period the indices are
-#' judged on, with no out-of-sample test (`docs/audit.md`, item 9).
+#' Both sections' endpoints were selected on GLORYS 2010 and 2008 to 2012, with
+#' net inflow into the Gulf among the criteria, in the same period the indices
+#' are judged on. There is no out-of-sample test and no endpoint sensitivity
+#' band (`docs/audit.md`, item 9).
 #'
 #' Improvements are welcome: see [experimental_functions()].
 #' @export
@@ -330,8 +393,10 @@ scotian_shelf_inflow_section <- function() {
   experimental("scotian_shelf_inflow_section")
   # A near-meridional line at about 66 W, from the Nova Scotia shore south
   # across the passage between Cape Sable and Browns Bank. Travelling from ->
-  # to, the right-hand normal points west, which is the way water rounding the
-  # cape enters the Gulf, so inflow is positive.
+  # to, the right-hand normal points about 259 degrees true (west-southwest),
+  # which is the way water rounding the cape enters the Gulf, so inflow is
+  # positive. Selected in-sample (see the roxygen above, and docs/audit.md,
+  # item 9).
   #
   # Kept after a 60-month re-check, in preference to an orientation that scored
   # higher on capture. That one aligned better with the total flow but nearly
@@ -346,15 +411,18 @@ scotian_shelf_inflow_section <- function() {
 northeast_channel_section <- function() {
   experimental("northeast_channel_section")
   # Across the channel at about 66.4 W, from the Browns Bank side down to
-  # Georges Bank. Depth along it runs roughly 75 m, 250 m, 75 m, so it starts on
-  # a bank, crosses the deep channel, and ends on the other bank, which is what
-  # makes it a crossing rather than a chord.
+  # Georges Bank. Depth along it runs 60, 126, 222, 253, 253, 201, 82, 81, 73 m
+  # (docs/methods.md), so it starts on a bank, crosses the deep channel, and
+  # ends on the other bank, which is what makes it a crossing rather than a
+  # chord. Travelling from -> to, the right-hand normal points about 290 degrees
+  # true (west-northwest), into the Gulf.
   #
   # Placed on 60 months rather than one season. An earlier version tuned on four
   # months of 2010 scored 0.93 on capture for that window and only 0.59 across
   # five winters; this scores 0.84 there and 0.80 over all 60 months, with a
   # winter transport nearly four times larger, so it is measuring the inflow
-  # rather than a residual of it.
+  # rather than a residual of it. All of these are in-sample scores
+  # (docs/audit.md, item 9).
   list(from = c(-66.19, 42.72), to = c(-66.61, 41.88))
 }
 

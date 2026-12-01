@@ -115,3 +115,37 @@ test_that("the large coastline requires its data package", {
   expect_error(distance_to_shore(gom_env(), resolution = "large"),
                "rnaturalearthhires")
 })
+
+test_that("distance is great-circle on a sphere, as documented", {
+  skip_if_not_installed("rnaturalearth")
+  skip_if_not_installed("rnaturalearthdata")
+  skip_if_not(sf::sf_use_s2(), "s2 is switched off in this session")
+
+  # ?distance_to_shore says a sphere of radius 6371 km, not the ellipsoid
+  # (docs/audit.md, item 33). Check the claim against the haversine distance
+  # to the nearest point on the coast.
+  env <- make_env(function(lon, lat, year, month) 10, lon = -67, lat = 42)
+  got <- distance_to_shore(env)$shore_dist
+
+  coast <- shoreline(sf::st_geometry(env), margin = 5)
+  nearest <- sf::st_nearest_points(sf::st_geometry(env)[1],
+                                   sf::st_union(coast))
+  ends <- sf::st_coordinates(sf::st_cast(nearest, "POINT"))[, 1:2] * pi / 180
+  h <- sin(diff(ends[, 2]) / 2)^2 +
+    cos(ends[1, 2]) * cos(ends[2, 2]) * sin(diff(ends[, 1]) / 2)^2
+  sphere_km <- unname(2 * 6371.0088 * asin(sqrt(h)))
+
+  expect_equal(got, sphere_km, tolerance = 1e-4)
+})
+
+test_that("distance is unsigned: a point on land is not negative", {
+  skip_if_not_installed("rnaturalearth")
+  skip_if_not_installed("rnaturalearthdata")
+
+  # Inland Maine, some tens of km from the sea. Documented as unsigned, so it
+  # gets a positive distance like a point offshore (docs/audit.md, item 33).
+  inland <- make_env(function(lon, lat, year, month) 10, lon = -69.5,
+                     lat = 45.2)
+
+  expect_gt(distance_to_shore(inland)$shore_dist, 20)
+})

@@ -25,7 +25,10 @@ test_that("a cell halfway along the mixing line returns one half", {
 
 test_that("the residual separates water on the mixing line from water off it", {
   on_line <- water_mass_fraction(flat_env(9, 34.9), slope_waters, residual = TRUE)
-  off_line <- water_mass_fraction(flat_env(9, 33.0), slope_waters, residual = TRUE)
+  expect_warning(
+    off_line <- water_mass_fraction(flat_env(9, 33.0), slope_waters,
+                                    residual = TRUE),
+    "clamped")
 
   expect_true(all(on_line$lsw_frac_residual < 1e-9))
   expect_gt(unique(off_line$lsw_frac_residual), 0.5)
@@ -34,7 +37,8 @@ test_that("the residual separates water on the mixing line from water off it", {
 test_that("fractions are clamped rather than extrapolated", {
   # Colder and fresher than either endmember. Reporting 1.4 would present an
   # endmember problem as a measurement.
-  result <- water_mass_fraction(flat_env(0, 33), slope_waters)
+  expect_warning(result <- water_mass_fraction(flat_env(0, 33), slope_waters),
+                 "clamped")
 
   expect_true(all(result$lsw_frac >= 0 & result$lsw_frac <= 1))
 })

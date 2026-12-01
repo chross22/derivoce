@@ -257,3 +257,156 @@ test_that("a missing column is an error naming it", {
   expect_error(buoyancy_frequency(env, "rho_s", "NOPE", depths = c(0, 100)),
                "NOPE")
 })
+
+# ---- per-cell depth (docs/audit.md, item 16) --------------------------------
+
+# Two cells, one in 50 m of water and one in 100 m, with the same density and
+# velocity difference between the surface and the bottom.
+bottom_field <- function(rho_shallow = 24, rho_deep = 26, u = 0.4) {
+  env <- strat_field(rho_shallow = rho_shallow, rho_deep = rho_deep, u = u)
+  coords <- sf::st_coordinates(env)
+  env$BOTTOM_DEPTH <- ifelse(coords[, 1] < -69.9, 50, 100)
+  env
+}
+
+test_that("a depth column gives each cell its own layer thickness", {
+  # Two scalars would give both cells the 100 m spacing, so the 50 m cell's N^2
+  # would be half what it is.
+  env <- bottom_field()
+
+  out <- buoyancy_frequency(env, "rho_s", "rho_d",
+                            depths = c(0, "BOTTOM_DEPTH"))
+
+  shallow_cell <- env$BOTTOM_DEPTH == 50
+  expect_equal(out$N2[shallow_cell],
+               rep(expected_n2(24, 26, 50), sum(shallow_cell)))
+  expect_equal(out$N2[!shallow_cell],
+               rep(expected_n2(24, 26, 100), sum(!shallow_cell)))
+
+  # A list says the same thing without coercing the number to text.
+  listed <- buoyancy_frequency(env, "rho_s", "rho_d",
+                               depths = list(0, "BOTTOM_DEPTH"))
+  expect_equal(listed$N2, out$N2)
+})
+
+test_that("the Eady shear uses each cell's own layer thickness", {
+  env <- bottom_field(u = 0.4)
+  env <- buoyancy_frequency(env, "rho_s", "rho_d",
+                            depths = c(0, "BOTTOM_DEPTH"))
+
+  out <- eady_growth_rate(env, deep = c("UO_deep", "VO_deep"),
+                          depths = c(0, "BOTTOM_DEPTH"))
+
+  f <- 2 * 7.2921e-5 * sin(43 * pi / 180)
+  expected <- function(dz) {
+    0.31 * f * (0.4 / dz) / sqrt(expected_n2(24, 26, dz)) * 86400
+  }
+  shallow_cell <- env$BOTTOM_DEPTH == 50
+  expect_equal(unique(out$eady_growth[shallow_cell]), expected(50))
+  expect_equal(unique(out$eady_growth[!shallow_cell]), expected(100))
+})
+
+test_that("a cell shallower than the upper level is NA and counted", {
+  # A fixed 60 m level over a 50 m cell has no layer between it and the bottom.
+  env <- bottom_field()
+
+  expect_warning(
+    out <- buoyancy_frequency(env, "rho_s", "rho_d",
+                              depths = c(60, "BOTTOM_DEPTH")),
+    "2 of 4 rows"
+  )
+  expect_true(all(is.na(out$N2[env$BOTTOM_DEPTH == 50])))
+  expect_equal(unique(out$N2[env$BOTTOM_DEPTH == 100]),
+               expected_n2(24, 26, 40))
+})
+
+test_that("a depth column that is not a depth is refused", {
+  env <- bottom_field()
+  env$ELEVATION <- -env$BOTTOM_DEPTH
+
+  expect_error(buoyancy_frequency(env, "rho_s", "rho_d",
+                                  depths = c(0, "ELEVATION")),
+               "positive downwards")
+  expect_error(buoyancy_frequency(env, "rho_s", "rho_d",
+                                  depths = c(0, "NOPE")),
+               "NOPE")
+  # Every row reversed is the levels swapped, not a few shallow cells.
+  expect_error(buoyancy_frequency(env, "rho_s", "rho_d",
+                                  depths = c("BOTTOM_DEPTH", 0)),
+               "shallower first")
+})
+
+# ---- latitude for the Coriolis term (docs/audit.md, item 35) ----------------
+
+test_that("the Eady rate uses latitude in degrees whatever the CRS", {
+  # In UTM the second coordinate is northing in metres; read as degrees it
+  # gives a meaningless but finite Coriolis parameter.
+  env <- strat_field(rho_shallow = 24, rho_deep = 26, u = 0.4)
+  env <- buoyancy_frequency(env, "rho_s", "rho_d", depths = c(0, 100))
+  projected <- sf::st_transform(env, 32619)
+
+  a <- eady_growth_rate(env, deep = c("UO_deep", "VO_deep"),
+                        depths = c(0, 100))
+  b <- eady_growth_rate(projected, deep = c("UO_deep", "VO_deep"),
+                        depths = c(0, 100))
+
+  expect_equal(b$eady_growth, a$eady_growth, tolerance = 1e-9)
+  expect_equal(sf::st_crs(b), sf::st_crs(projected))
+})
+
+test_that("the Eady rate refuses points with no CRS", {
+  env <- strat_field(rho_shallow = 24, rho_deep = 26, u = 0.4)
+  env <- buoyancy_frequency(env, "rho_s", "rho_d", depths = c(0, 100))
+  sf::st_crs(env) <- NA
+
+  expect_error(eady_growth_rate(env, deep = c("UO_deep", "VO_deep"),
+                                depths = c(0, 100)),
+               "no coordinate reference system")
+})
+
+# ---- warnings report the share however small (docs/audit.md, section 4) -----
+
+many_cells <- function(unstable) {
+  env <- make_env(function(lon, lat, year, month) 0,
+                  lon = seq(-70, -66, by = 0.5), lat = c(42, 43))
+  env$rho_s <- 24
+  env$rho_d <- 26
+  env$rho_d[seq_len(unstable)] <- 23
+  env$UO <- 0.4
+  env$VO <- 0
+  env$UO_deep <- 0
+  env$VO_deep <- 0
+  env
+}
+
+test_that("a few unstable cells are reported, with their count and share", {
+  # 1 of 18 cells, about 6%: below the old 10% threshold, so it was silent.
+  env <- many_cells(unstable = 1)
+
+  expect_warning(buoyancy_frequency(env, "rho_s", "rho_d", depths = c(0, 100)),
+                 "1 of 18 cells \\(5.6%\\)")
+  expect_false(warned(
+    buoyancy_frequency(many_cells(0), "rho_s", "rho_d", depths = c(0, 100))
+  ))
+})
+
+test_that("a few cells with no growth rate are reported, with their share", {
+  env <- suppressWarnings(
+    buoyancy_frequency(many_cells(unstable = 1), "rho_s", "rho_d",
+                       depths = c(0, 100))
+  )
+
+  expect_warning(eady_growth_rate(env, deep = c("UO_deep", "VO_deep"),
+                                  depths = c(0, 100)),
+                 "1 of 18 cells \\(5.6%\\)")
+})
+
+test_that("missing stratification is not reported as instability", {
+  # Land cells have no density at all. They are NA, but not because the
+  # column was unstable, and counting them would warn on every masked grid.
+  env <- buoyancy_frequency(many_cells(0), "rho_s", "rho_d", depths = c(0, 100))
+  env$N2[1:3] <- NA
+
+  expect_false(warned(eady_growth_rate(env, deep = c("UO_deep", "VO_deep"),
+                                       depths = c(0, 100))))
+})
