@@ -145,6 +145,21 @@ test_that("an explicit threshold is honoured", {
              mean(default$SST_front_freq > 0, na.rm = TRUE))
 })
 
+test_that("a field without gradient contrast is never frontal by default", {
+  # A smooth ramp has no front, but the plain quantile rule called its steepest
+  # tenth frontal in every step, which would read as a persistent front.
+  env <- make_env(function(lon, lat, year, month) 3 * lat + 2 * lon,
+                  lon = seq(-70, -66, by = 0.1), lat = seq(41, 44, by = 0.1),
+                  months = 1:3)
+
+  expect_warning(result <- front_frequency(env, "SST", scope = "step"),
+                 "no gradient stands out")
+  expect_equal(max(result$SST_front_freq, na.rm = TRUE), 0)
+
+  unfloored <- front_frequency(env, "SST", scope = "step", min_gradient = 0)
+  expect_equal(max(unfloored$SST_front_freq, na.rm = TRUE), 1)
+})
+
 test_that("the column can be named", {
   env <- front_field(rep(-69, 3))
   result <- front_frequency(env, "SST", name = "thermal_persistence")

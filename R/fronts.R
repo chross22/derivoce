@@ -22,13 +22,28 @@
 #'     series, so "front" means the same physical sharpness in every month. Winter
 #'     months with weak stratification may then contain no fronts at all — which is
 #'     a real result, not a failure.
-#'   \item `"step"` takes a separate threshold per time step, so every month has
-#'     fronts by construction. Use this when the question is where the sharpest
-#'     features are *this month*, and not whether this month has sharp features.
+#'   \item `"step"` takes a separate threshold per time step, so every month
+#'     with any gradient contrast has fronts. Use this when the question is
+#'     where the sharpest features are *this month*, and not whether this month
+#'     has sharp features.
 #' }
 #'
+#' A quantile alone always selects some cells, so it finds fronts in a field
+#' that has none: on a smooth ramp it called the steepest tenth of the field
+#' frontal. The quantile cutoff is therefore raised to a floor. By default
+#' (`min_gradient = NULL`) the floor is 1.5 times the median gradient over the
+#' same scope. On a smooth ramp, whose steepest cells are within a few percent
+#' of its median, nothing reaches it, so no cell is frontal and the function
+#' warns. A field with real fronts, or even a smooth random field without
+#' them, has a 90th percentile well above 1.5 times its median, and its result
+#' is unchanged. A number for `min_gradient` sets the floor as an absolute
+#' gradient instead; `min_gradient = 0` gives the plain quantile rule. No
+#' absolute default is set, because the meaningful value depends on the
+#' variable and its units.
+#'
 #' Pass `threshold` instead to set an absolute gradient value, which is the right
-#' choice when a physically meaningful cutoff is known.
+#' choice when a physically meaningful cutoff is known. A gradient of exactly
+#' zero is never frontal, whatever the cutoff.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
@@ -43,6 +58,10 @@
 #'   distance unit of the gradient that `threshold` is compared against
 #' @param name name for the new column. `NULL` gives `<var>_front_dist` per km
 #'   and `<var>_front_dist_m` per metre; either is refused for the other unit
+#' @param min_gradient floor on the frontal cutoff, in the units of
+#'   `threshold`. `NULL` (the default) uses 1.5 times the median gradient when
+#'   the cutoff comes from `quantile`, and no floor with `threshold`; `0` gives
+#'   the plain quantile rule. See "Choosing the threshold"
 #' @return `env_dat` with a distance-to-front column. Cells on a front are `0`. A
 #'   time step containing no front is `NA` throughout, since "distance to nothing"
 #'   has no value. Cells with no gradient are `NA` too: the outermost ring,
@@ -71,15 +90,16 @@
 #' env <- distance_to_front(env, "SST", threshold = 5e-5, per = "m")
 #' }
 #' @section Experimental:
-#' With the default quantile threshold every field has fronts: a field of
-#' uniform gradient scores about 9% of cells as frontal (`docs/audit.md`, item
-#' 22). A physical `threshold` avoids this.
+#' Fronts are a plain gradient threshold, without the contextual filtering of
+#' Belkin and O'Reilly (2009). The default contrast floor of 1.5 times the
+#' median gradient is a heuristic chosen on synthetic fields, not calibrated
+#' against an observed front climatology.
 #'
 #' Improvements are welcome: see [experimental_functions()].
 #' @export
 distance_to_front <- function(env_dat, var, threshold = NULL, quantile = 0.9,
                               scope = c("record", "step"), per = c("km", "m"),
-                              name = NULL) {
+                              name = NULL, min_gradient = NULL) {
   experimental("distance_to_front")
   scope <- match.arg(scope)
   per <- match.arg(per)
@@ -95,30 +115,28 @@ distance_to_front <- function(env_dat, var, threshold = NULL, quantile = 0.9,
     stop("quantile must be strictly between 0 and 1.", call. = FALSE)
   }
 
+  check_min_gradient(min_gradient)
+
   gradient_column <- paste0(var, "__front_grad")
   with_gradient <- horizontal_gradient(env_dat, var, per = per,
                                        suffix = "__front_grad")
   gradients <- with_gradient[[gradient_column]]
 
-  record_threshold <- threshold %||% stats::quantile(gradients, quantile,
-                                                      na.rm = TRUE, names = FALSE)
-
   steps <- time_steps(env_dat)
+  rows_by_step <- lapply(seq_len(nrow(steps)),
+                         function(i) step_rows(env_dat, steps[i, ]))
+  cutoffs <- front_cutoffs(gradients, rows_by_step, threshold, quantile, scope,
+                           min_gradient)
+  warn_no_contrast("distance_to_front", cutoffs$flat, scope, quantile,
+                   "are NA")
+
   result <- rep(NA_real_, nrow(env_dat))
   scale <- if (per == "km") 1000 else 1
 
   for (i in seq_len(nrow(steps))) {
-    rows <- step_rows(env_dat, steps[i, ])
-    step_gradients <- gradients[rows]
-
-    cutoff <- if (!is.null(threshold) || scope == "record") {
-      record_threshold
-    } else {
-      stats::quantile(step_gradients, quantile, na.rm = TRUE, names = FALSE)
-    }
-
+    rows <- rows_by_step[[i]]
     result[rows] <- step_front_distance(with_gradient[rows, ], gradient_column,
-                                        cutoff, scale)
+                                        cutoffs$cutoff[i], scale)
   }
 
   env_dat[[unit_name(name, per, c(km = paste0(var, "_front_dist"),
@@ -356,14 +374,14 @@ distance_to_geometry <- function(points, contour) {
 #' @keywords internal
 step_front_distance <- function(points, gradient_column, cutoff, scale) {
   gradients <- points[[gradient_column]]
-  if (all(is.na(gradients)) || !any(gradients >= cutoff, na.rm = TRUE)) {
+  if (is.na(cutoff) || !any(is_frontal(gradients, cutoff), na.rm = TRUE)) {
     return(rep(NA_real_, nrow(points)))
   }
 
   grid <- rasterize_step(points, gradient_column)
   # terra::distance() measures from NA cells to the nearest non-NA cell, so the
   # fronts are what must be left non-NA.
-  fronts <- terra::ifel(grid >= cutoff, 1, NA)
+  fronts <- terra::ifel(grid >= cutoff & grid > 0, 1, NA)
 
   distances <- terra::distance(fronts)
   # terra::distance() fills every NA cell, including those with no gradient at
@@ -371,4 +389,115 @@ step_front_distance <- function(points, gradient_column, cutoff, scale) {
   # outer ring would read as a measurement.
   distances <- terra::mask(distances, grid)
   terra::extract(distances, sf::st_coordinates(points))[, 1] / scale
+}
+
+# How far the frontal cutoff must stand above the median gradient by default.
+#
+# A quantile always selects some cells, so on its own it finds fronts in a field
+# that has none. On a smooth ramp the 90th percentile of the gradient is within
+# a few percent of the median; in a smooth random field with no front it is
+# about 1.8 times the median (a Rayleigh-distributed magnitude); a field with
+# real fronts has a heavier tail still. 1.5 rejects the first and leaves the
+# other two as they were.
+front_contrast <- 1.5
+
+#' Whether a gradient is frontal under a cutoff
+#'
+#' A gradient of exactly zero is never frontal, even when the cutoff is zero
+#' because most of the field is flat.
+#'
+#' @param gradients numeric vector of gradient magnitudes
+#' @param cutoff the cutoff
+#' @return logical vector, `NA` where the gradient is
+#' @keywords internal
+is_frontal <- function(gradients, cutoff) gradients >= cutoff & gradients > 0
+
+#' Validate `min_gradient`
+#'
+#' @param min_gradient `NULL` or a single non-negative number
+#' @return invisible `NULL`
+#' @keywords internal
+check_min_gradient <- function(min_gradient) {
+  if (!is.null(min_gradient) &&
+      (!is.numeric(min_gradient) || length(min_gradient) != 1 ||
+       !is.finite(min_gradient) || min_gradient < 0)) {
+    stop("`min_gradient` must be NULL or a single non-negative number, in ",
+         "units of `var` per `per`.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+#' The frontal cutoff for each time step
+#'
+#' Shared by [distance_to_front()] and [front_frequency()], so a cell frontal
+#' in one is frontal in the other.
+#'
+#' With `threshold`, the cutoff is `threshold`, raised to `min_gradient` if
+#' that is larger. Otherwise it is the `quantile` of the gradient over the
+#' record or the step, raised to a floor: `min_gradient` when given, and
+#' otherwise `front_contrast` (1.5) times the median gradient over the same
+#' scope.
+#'
+#' @param gradients numeric vector of gradient magnitudes, one per row
+#' @param rows_by_step list of row indices, one element per time step
+#' @param threshold explicit cutoff, or `NULL`
+#' @param quantile quantile used when `threshold` is `NULL`
+#' @param scope `"record"` or `"step"`
+#' @param min_gradient absolute floor, or `NULL` for the relative default
+#' @return list with `cutoff`, one per step, and `flat`, `TRUE` for each step
+#'   where the default floor raised the cutoff above every gradient, so that a
+#'   front the quantile alone would have reported was not
+#' @keywords internal
+front_cutoffs <- function(gradients, rows_by_step, threshold, quantile, scope,
+                          min_gradient) {
+  cutoff_for <- function(values) {
+    if (all(is.na(values))) return(c(NA_real_, 0))
+    if (!is.null(threshold)) return(c(max(threshold, min_gradient %||% 0), 0))
+    q <- stats::quantile(values, quantile, na.rm = TRUE, names = FALSE)
+    floor <- min_gradient %||% (front_contrast * stats::median(values, na.rm = TRUE))
+    c(max(q, floor), is.null(min_gradient) && floor > q)
+  }
+
+  n <- length(rows_by_step)
+  if (!is.null(threshold) || scope == "record") {
+    one <- cutoff_for(gradients)
+    cutoff <- rep(one[1], n)
+    raised <- rep(one[2] == 1, n)
+  } else {
+    each <- vapply(rows_by_step, function(rows) cutoff_for(gradients[rows]),
+                   numeric(2))
+    cutoff <- each[1, ]
+    raised <- each[2, ] == 1
+  }
+
+  found <- vapply(seq_len(n), function(i) {
+    any(is_frontal(gradients[rows_by_step[[i]]], cutoff[i]), na.rm = TRUE)
+  }, logical(1))
+
+  list(cutoff = cutoff, flat = raised & !found)
+}
+
+#' Warn when the contrast floor removed every front from a step
+#'
+#' @param fn calling function, for the message
+#' @param flat logical, one per time step, from [front_cutoffs()]
+#' @param scope `"record"` or `"step"`
+#' @param quantile the quantile in use
+#' @param outcome what happens to those steps' values, for the message
+#' @return invisible `NULL`
+#' @keywords internal
+warn_no_contrast <- function(fn, flat, scope, quantile, outcome) {
+  if (!any(flat)) return(invisible(NULL))
+  where <- if (scope == "record") "over the record" else
+    paste0("in ", sum(flat), " of ", length(flat), " time steps")
+  warning(
+    fn, "(): no gradient stands out from the background ", where, ". The ",
+    100 * quantile, "% quantile of the gradient is less than ", front_contrast,
+    " times its median,\n  as on a smooth ramp, and no cell reaches that ",
+    "level, so no cell is frontal and those steps ", outcome, ".\n  Pass ",
+    "`min_gradient` to set the floor as an absolute gradient, or ",
+    "`min_gradient = 0` for the plain quantile rule.",
+    call. = FALSE
+  )
+  invisible(NULL)
 }

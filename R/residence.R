@@ -18,6 +18,14 @@
 #' which is right-censored data, and treating it as a measurement will bias
 #' every summary of it downwards — the more retentive the site, the worse.
 #'
+#' A second column, named after the first with `_censored` appended, marks
+#' them: 1 where the particle was still inside at `max_days`, 0 where it left
+#' and the residence time is a measured duration, and `NA` wherever the
+#' residence time is `NA`. A value of `max_days` alone cannot say which, since a
+#' particle that left at exactly `max_days` reads the same. The pair is the
+#' input a survival model (for example `survival::Surv(time, 1 - censored)`)
+#' expects.
+#'
 #' The function warns with the fraction censored. If that fraction is large the
 #' honest options are to raise `max_days`, or to treat the column as censored
 #' and model it accordingly, or to use it only as an ordering rather than as a
@@ -49,8 +57,11 @@
 #' @param step_hours integration step
 #' @param direction `"forward"` for how long water will stay, `"backward"` for
 #'   how long it has already been there
-#' @param name name for the new column
-#' @return `env_dat` with a residence time column, in days. `NA` outside the box
+#' @param name name for the new column; the censoring flag is named after it
+#'   with `_censored` appended
+#' @return `env_dat` with two columns added: the residence time, in days, and
+#'   its censoring flag (`<name>_censored`, 1 if the particle was still inside
+#'   at `max_days`, 0 if it left). Both are `NA` outside the box
 #'   and for particles that left the velocity field or ran aground without
 #'   leaving the box. A particle runs aground when any cell its velocity is
 #'   interpolated from is land (`NA` velocity). A record of a single time step
@@ -62,10 +73,11 @@
 #' }
 #' @seealso [ftle()], [fsle()], [box_anomaly()]
 #' @section Experimental:
-#' A particle still inside at `max_days` is recorded as `max_days`, with no
-#' column marking it as censored (`docs/audit.md`, item 21). Trajectories share
-#' [ftle()]'s scheme: a fixed `step_hours`, bilinear interpolation, and land as
-#' a barrier.
+#' Trajectories share [ftle()]'s scheme: a fixed `step_hours`, bilinear
+#' interpolation, and land as a barrier. Exit is detected once per step, so a
+#' residence time is resolved only to `step_hours` (see "Resolution"). It is
+#' checked against analytic crossing times in a steady current, not against a
+#' reference implementation on real data.
 #'
 #' Improvements are welcome: see [experimental_functions()].
 #' @export
@@ -75,6 +87,7 @@ residence_time <- function(env_dat, box = NULL, u = "UO", v = "VO",
   experimental("residence_time")
   direction <- match.arg(direction)
   resolve_vars(env_dat, c(u, v))
+  warn_velocity_units(env_dat, u, v)
   warn_undated(env_dat)
 
   if (max_days <= 0) {
@@ -97,6 +110,7 @@ residence_time <- function(env_dat, box = NULL, u = "UO", v = "VO",
   n_steps <- ceiling(max_days / step_days)
 
   result <- rep(NA_real_, nrow(env_dat))
+  flag <- rep(NA_real_, nrow(env_dat))
   censored <- 0L
   escaped <- 0L
   beyond <- 0L
@@ -142,13 +156,19 @@ residence_time <- function(env_dat, box = NULL, u = "UO", v = "VO",
     still_inside <- is.na(elapsed)
     censored <- censored + sum(still_inside)
     elapsed[still_inside] <- max_days
-    elapsed[is.infinite(elapsed) | elapsed == -1] <- NA_real_
+    unknown <- is.infinite(elapsed) | elapsed == -1
+    elapsed[unknown] <- NA_real_
 
     result[rows[active]] <- elapsed
+    # Recorded beside the value rather than left to be inferred from it: a
+    # particle that left at exactly max_days also reads max_days.
+    flag[rows[active]] <- ifelse(unknown, NA_real_, as.numeric(still_inside))
   }
 
   warn_residence(released, censored, escaped, max_days, beyond)
-  env_dat[[name %||% paste0(direction, "_residence")]] <- result
+  column <- name %||% paste0(direction, "_residence")
+  env_dat[[column]] <- result
+  env_dat[[paste0(column, "_censored")]] <- flag
   env_dat
 }
 
@@ -202,17 +222,20 @@ warn_residence <- function(released, censored, escaped, max_days, beyond = 0L) {
       "at least that, so the column is\n  right-censored and its mean is ",
       "biased downwards -- most severely at the most retentive sites,",
       "\n  which is usually the comparison being made. Raise max_days, or ",
-      "treat the column as censored\n  rather than as a duration.",
+      "treat the column as censored\n  rather than as a duration: the ",
+      "companion `_censored` column is 1 for these particles.",
       call. = FALSE
     )
   }
 
   # Like the margin lost to the domain edge, a few steps at the end of the
-  # record are expected, so only a record that gives almost nothing is reported.
-  if (beyond / released >= 0.9) {
+  # record are expected, so the rule is the one warn_lagrangian() applies to
+  # ftle() and fsle(): reported once half the particles are lost to it.
+  if (beyond / released >= 0.5) {
     warning(
-      beyond, " of ", released, " particles were still inside the box when the ",
-      "record ended, and are NA.",
+      beyond, " of ", released, " particles (",
+      signif(100 * beyond / released, 2), "%) were still inside the box when ",
+      "the record ended, and are NA.",
       "\n  Fields are never held steady past the first or last time step, so a ",
       "particle with no flow\n  left to follow has no residence time. Fetch a ",
       "longer series, or lower max_days.",

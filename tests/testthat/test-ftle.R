@@ -1,8 +1,14 @@
+# The fixtures here are small grids with two time steps. A backward run has no
+# record before the first step, and the outer ring has no central difference,
+# so most of each result is NA, which ftle() warns about when fewer than half
+# the points have a value. That warning is tested in test-lagrangian-domain.R;
+# here it is expected and suppressed, so only the values are under test.
+
 test_that("a motionless field has zero FTLE", {
   # Nothing moves, so nothing separates and the strain tensor is the identity.
   env <- make_flow(function(lon, lat) cbind(rep(0, length(lon)), rep(0, length(lon))))
 
-  result <- ftle(env, integration_days = 5, step_hours = 12)
+  result <- suppressWarnings(ftle(env, integration_days = 5, step_hours = 12))
   values <- result$backward_ftle[!is.na(result$backward_ftle)]
 
   expect_gt(length(values), 0)
@@ -17,7 +23,7 @@ test_that("a constant m/s flow gives a small but real FTLE from meridian converg
   # Across 42-43N the spread is cos(42)/cos(43) - 1, about 1.6%.
   env <- make_flow(function(lon, lat) cbind(rep(0.1, length(lon)), rep(0, length(lon))))
 
-  result <- ftle(env, integration_days = 5, step_hours = 12)
+  result <- suppressWarnings(ftle(env, integration_days = 5, step_hours = 12))
   values <- result$backward_ftle[!is.na(result$backward_ftle)]
 
   expect_true(all(values > 0))
@@ -44,7 +50,7 @@ test_that("a saddle flow recovers its analytic exponent", {
     cbind(rate_per_day * x / 86400, -rate_per_day * y / 86400)
   })
 
-  result <- ftle(env, integration_days = 10, step_hours = 6)
+  result <- suppressWarnings(ftle(env, integration_days = 10, step_hours = 6))
   values <- result$backward_ftle[!is.na(result$backward_ftle)]
 
   expect_equal(median(values), rate_per_day, tolerance = 0.02)
@@ -64,8 +70,8 @@ test_that("forward and backward integration both detect a symmetric saddle", {
     cbind(rate_per_day * x / 86400, -rate_per_day * y / 86400)
   })
 
-  backward <- ftle(env, integration_days = 10, direction = "backward")
-  forward <- ftle(env, integration_days = 10, direction = "forward")
+  backward <- suppressWarnings(ftle(env, integration_days = 10, direction = "backward"))
+  forward <- suppressWarnings(ftle(env, integration_days = 10, direction = "forward"))
 
   expect_true("backward_ftle" %in% names(backward))
   expect_true("forward_ftle" %in% names(forward))
@@ -77,10 +83,12 @@ test_that("forward and backward integration both detect a symmetric saddle", {
 test_that("direction is recorded in the default column name", {
   env <- make_flow(function(lon, lat) cbind(rep(0.05, length(lon)), rep(0, length(lon))))
 
-  expect_true("backward_ftle" %in% names(ftle(env, integration_days = 2)))
-  expect_true("forward_ftle" %in%
-                names(ftle(env, integration_days = 2, direction = "forward")))
-  expect_true("lcs" %in% names(ftle(env, integration_days = 2, name = "lcs")))
+  suppressWarnings({
+    expect_true("backward_ftle" %in% names(ftle(env, integration_days = 2)))
+    expect_true("forward_ftle" %in%
+                  names(ftle(env, integration_days = 2, direction = "forward")))
+    expect_true("lcs" %in% names(ftle(env, integration_days = 2, name = "lcs")))
+  })
 })
 
 test_that("a stronger strain field gives a larger exponent", {
@@ -95,8 +103,8 @@ test_that("a stronger strain field gives a larger exponent", {
     })
   }
 
-  weak <- ftle(saddle(0.02), integration_days = 10)
-  strong <- ftle(saddle(0.08), integration_days = 10)
+  weak <- suppressWarnings(ftle(saddle(0.02), integration_days = 10))
+  strong <- suppressWarnings(ftle(saddle(0.08), integration_days = 10))
 
   expect_lt(median(weak$backward_ftle, na.rm = TRUE),
             median(strong$backward_ftle, na.rm = TRUE))
@@ -105,7 +113,7 @@ test_that("a stronger strain field gives a larger exponent", {
 test_that("grid boundary cells are NA", {
   env <- make_flow(function(lon, lat) cbind(rep(0.1, length(lon)), rep(0, length(lon))))
 
-  result <- ftle(env, integration_days = 2)
+  result <- suppressWarnings(ftle(env, integration_days = 2))
   coords <- sf::st_coordinates(result)
   on_edge <- coords[, 1] == min(coords[, 1]) | coords[, 1] == max(coords[, 1]) |
     coords[, 2] == min(coords[, 2]) | coords[, 2] == max(coords[, 2])

@@ -20,6 +20,12 @@
 #' fixed fraction of cells is frontal in every step and frequency becomes purely
 #' about location. The second is usually what "persistence" is meant to mean.
 #'
+#' The quantile cutoff is raised to the same floor as in [distance_to_front()]:
+#' by default 1.5 times the median gradient over the scope, so a step whose
+#' field is a smooth ramp, with no gradient standing out, has no frontal cell
+#' rather than a fixed fraction of them. `min_gradient` sets an absolute floor
+#' instead, and `min_gradient = 0` gives the plain quantile rule.
+#'
 #' @section The window:
 #' `n = NULL`, the default, uses the whole record and gives a static map: one
 #' value per cell, repeated on every step. That is a description of the domain
@@ -44,6 +50,9 @@
 #' @param by what `n` counts, `"hour"`, `"day"`, `"month"` or `"year"`, as in
 #'   [rolling_covariate()]. Required when `n` is given, and unused otherwise.
 #' @param name name for the new column
+#' @param min_gradient floor on the frontal cutoff, in units of `var` per
+#'   `per`. `NULL` (the default) uses 1.5 times the median gradient when the
+#'   cutoff comes from `quantile`; `0` gives the plain quantile rule
 #' @return `env_dat` with a frequency column between 0 and 1
 #' @examples
 #' \dontrun{
@@ -55,19 +64,22 @@
 #' }
 #' @seealso [distance_to_front()], [rolling_covariate()]
 #' @section Experimental:
-#' With the default quantile threshold every field has fronts: a field of
-#' uniform gradient scores about 9% of cells as frontal (`docs/audit.md`, item
-#' 22). A physical `threshold` avoids this.
+#' Shares [distance_to_front()]'s plain gradient threshold, and its default
+#' contrast floor of 1.5 times the median gradient, a heuristic chosen on
+#' synthetic fields rather than calibrated against an observed front
+#' climatology.
 #'
 #' Improvements are welcome: see [experimental_functions()].
 #' @export
 front_frequency <- function(env_dat, var, threshold = NULL, quantile = 0.9,
                             scope = c("record", "step"), per = c("km", "m"),
-                            n = NULL, by = NULL, name = NULL) {
+                            n = NULL, by = NULL, name = NULL,
+                            min_gradient = NULL) {
   experimental("front_frequency")
   scope <- match.arg(scope)
   per <- match.arg(per)
   resolve_vars(env_dat, var)
+  check_min_gradient(min_gradient)
 
   if (!is.null(threshold) && threshold <= 0) {
     stop("threshold must be positive; a gradient magnitude is never negative.",
@@ -84,7 +96,8 @@ front_frequency <- function(env_dat, var, threshold = NULL, quantile = 0.9,
 
   if (!is.null(n)) by <- calendar_unit(by, "front_frequency")
 
-  frontal <- frontal_indicator(env_dat, var, threshold, quantile, scope, per)
+  frontal <- frontal_indicator(env_dat, var, threshold, quantile, scope, per,
+                               min_gradient)
 
   steps <- time_steps(env_dat)
   location <- location_key(env_dat)
@@ -127,30 +140,29 @@ front_frequency <- function(env_dat, var, threshold = NULL, quantile = 0.9,
 #' @param quantile quantile used when `threshold` is `NULL`
 #' @param scope `"record"` or `"step"`
 #' @param per `"km"` or `"m"`
+#' @param min_gradient absolute floor on the cutoff, or `NULL` for the
+#'   relative default; see [front_cutoffs()]
 #' @return numeric vector of 1, 0 and `NA`
 #' @keywords internal
-frontal_indicator <- function(env_dat, var, threshold, quantile, scope, per) {
+frontal_indicator <- function(env_dat, var, threshold, quantile, scope, per,
+                              min_gradient = NULL) {
   gradient_column <- paste0(var, "__freq_grad")
   with_gradient <- horizontal_gradient(env_dat, var, per = per,
                                        suffix = "__freq_grad")
   gradients <- with_gradient[[gradient_column]]
 
-  record_threshold <- threshold %||%
-    stats::quantile(gradients, quantile, na.rm = TRUE, names = FALSE)
-
   steps <- time_steps(env_dat)
+  rows_by_step <- lapply(seq_len(nrow(steps)),
+                         function(i) step_rows(env_dat, steps[i, ]))
+  cutoffs <- front_cutoffs(gradients, rows_by_step, threshold, quantile, scope,
+                           min_gradient)
+  warn_no_contrast("front_frequency", cutoffs$flat, scope, quantile,
+                   "count as not frontal")
+
   indicator <- rep(NA_real_, nrow(env_dat))
-
   for (i in seq_len(nrow(steps))) {
-    rows <- step_rows(env_dat, steps[i, ])
-    step_gradients <- gradients[rows]
-
-    cutoff <- if (!is.null(threshold) || scope == "record") {
-      record_threshold
-    } else {
-      stats::quantile(step_gradients, quantile, na.rm = TRUE, names = FALSE)
-    }
-    indicator[rows] <- as.numeric(step_gradients >= cutoff)
+    rows <- rows_by_step[[i]]
+    indicator[rows] <- as.numeric(is_frontal(gradients[rows], cutoffs$cutoff[i]))
   }
   indicator
 }

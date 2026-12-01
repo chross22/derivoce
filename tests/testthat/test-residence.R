@@ -220,3 +220,31 @@ test_that("a particle that runs aground is NA, not carried across the land", {
     env$MONTH < 3
   expect_false(anyNA(result$forward_residence[east]))
 })
+
+test_that("censored values are marked in their own column", {
+  # A residence of max_days is ambiguous on its own: a particle that left at
+  # exactly max_days and one still inside both read 5. The flag separates them,
+  # so a survival model can be given the censoring rather than guess it.
+  env <- steady_field(u = 0.1)
+  box <- list(xmin = -69.5, xmax = -68.5, ymin = 42.9, ymax = 43.1)
+
+  result <- suppressWarnings(residence_time(env, box, max_days = 5))
+  value <- result$forward_residence
+  flag <- result$forward_residence_censored
+
+  expect_false(is.null(flag))
+  # Defined exactly where the residence is.
+  expect_identical(is.na(flag), is.na(value))
+  expect_true(all(flag %in% c(0, 1, NA)))
+  # Both outcomes occur: western points stay 5 days at 0.1 m/s, eastern ones
+  # leave sooner.
+  expect_true(any(flag == 1, na.rm = TRUE))
+  expect_true(any(flag == 0, na.rm = TRUE))
+  expect_true(all(value[which(flag == 1)] == 5))
+  expect_true(all(value[which(flag == 0)] <= 5))
+
+  # The flag follows a custom name.
+  named <- suppressWarnings(
+    residence_time(env, box, max_days = 5, name = "gom_retention"))
+  expect_true("gom_retention_censored" %in% names(named))
+})

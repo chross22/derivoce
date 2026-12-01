@@ -45,6 +45,17 @@
 #' smooth as the grid. On a coarse product a real eddy smaller than a few cells
 #' will not appear at all.
 #'
+#' The derivatives are taken on a local plane at each cell (eastward distance
+#' scaled by the cosine of latitude), and the curvature terms of the spherical
+#' forms are omitted. On a sphere of radius \eqn{a} at latitude \eqn{\phi},
+#' vorticity and shear strain each lack \eqn{+u\tan\phi/a}, and divergence and
+#' normal strain each lack \eqn{-v\tan\phi/a}. At 43 degrees N a 0.5 m/s current
+#' gives about \eqn{7 \times 10^{-8}} s^-1, under 1 percent of the
+#' \eqn{10^{-5}} s^-1 typical of mesoscale vorticity, and less at lower
+#' latitudes. The omission matters for weak, broad flows at high latitude: a
+#' uniform eastward current returns zero vorticity here, where on the sphere it
+#' has \eqn{u\tan\phi/a}. [detect_eddies()] uses the same planar forms.
+#'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
 #' @param u name of the eastward velocity column, in m/s
@@ -87,6 +98,7 @@ flow_deformation <- function(env_dat, u = "UO", v = "VO",
              "strain_rate", "okubo_weiss", "rossby")
   measures <- match.arg(measures, choices = known, several.ok = TRUE)
   resolve_vars(env_dat, c(u, v), kind = "spatial")
+  warn_velocity_units(env_dat, u, v)
 
   per_time_step(env_dat, c(u, v), function(rast) {
     # Metres, not kilometres, so the derivatives come out in s^-1 rather than

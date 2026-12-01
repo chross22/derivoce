@@ -27,6 +27,16 @@
 #' where \eqn{\lambda_{max}(C)} is the largest eigenvalue of the strain tensor and
 #' \eqn{T} the integration time. Units are inverse days.
 #'
+#' @section Values of zero:
+#' \eqn{\lambda_{max}} is clamped to at least 1 before the logarithm, so the
+#' FTLE is never negative. \eqn{\lambda_{max} < 1} means a neighbourhood was
+#' compressed in every direction over the window, which a divergence-free flow
+#' cannot do but a surface flow with convergence can. That is a real result,
+#' but it is not an exponential separation rate, and it is reported as 0. A
+#' zero therefore means "no net separation", and covers both no deformation
+#' and net contraction. Where convergence itself is the question,
+#' [flow_deformation()] gives the divergence directly.
+#'
 #' @section Choosing an integration time:
 #' `integration_days` sets the scale of structure resolved: too short and no
 #' separation has accumulated, too long and the ridges blur as particles wander
@@ -80,9 +90,9 @@
 #' @section Experimental:
 #' Trajectories are integrated through the gridded velocity with a fixed
 #' `step_hours`, bilinear interpolation, and land and the record ends as
-#' barriers, and stretching below 1 is clamped to zero (`docs/audit.md`, items
-#' 2, 34 and 50 to 52). It is checked against an analytic strain field, not
-#' against a reference implementation on real data.
+#' barriers (`docs/audit.md`, items 2 and 50 to 52), and net contraction is
+#' reported as zero (see "Values of zero"). It is checked against an analytic
+#' strain field, not against a reference implementation on real data.
 #'
 #' Improvements are welcome: see [experimental_functions()].
 #' @export
@@ -92,6 +102,7 @@ ftle <- function(env_dat, u = "UO", v = "VO", integration_days = 14,
   experimental("ftle")
   direction <- match.arg(direction)
   resolve_vars(env_dat, c(u, v))
+  warn_velocity_units(env_dat, u, v)
   warn_undated(env_dat)
 
   if (integration_days <= 0) {
@@ -428,7 +439,8 @@ ftle_from_flow_map <- function(seeds, final, integration_days) {
   lambda_max <- (trace + gap) / 2
 
   # lambda < 1 means net convergence over the window, which is a real result but
-  # not an exponential separation rate; clamp so the log stays defined.
+  # not an exponential separation rate; clamp so the FTLE is never negative.
+  # Documented under "Values of zero" in ?ftle.
   values <- matrix(NA_real_, nx, ny)
   values[interior_x, interior_y] <- log(sqrt(pmax(lambda_max, 1))) / integration_days
 

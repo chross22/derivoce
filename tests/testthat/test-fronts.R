@@ -73,10 +73,74 @@ test_that("record scope keeps one physical threshold across time steps", {
   february <- by_record$SST_front_dist[by_record$MONTH == 2]
   expect_true(all(is.na(february)))
 
-  # Under "step" each month is thresholded against itself, so February gets
-  # fronts by construction.
-  by_step <- distance_to_front(env, "SST", quantile = 0.95, scope = "step")
-  expect_false(all(is.na(by_step$SST_front_dist[by_step$MONTH == 2])))
+  # Under "step" each month is thresholded against itself. February's field is
+  # a plain ramp, whose steepest cells are barely steeper than its median, so
+  # by default it has no front even so; with the contrast floor removed, its
+  # own quantile finds some.
+  by_step <- suppressWarnings(
+    distance_to_front(env, "SST", quantile = 0.95, scope = "step"))
+  expect_true(all(is.na(by_step$SST_front_dist[by_step$MONTH == 2])))
+  unfloored <- distance_to_front(env, "SST", quantile = 0.95, scope = "step",
+                                 min_gradient = 0)
+  expect_false(all(is.na(unfloored$SST_front_dist[unfloored$MONTH == 2])))
+})
+
+# A smooth ramp, 2 per degree of longitude and 3 per degree of latitude. Its
+# gradient in physical units varies only through cos(latitude), about 2% across
+# the grid, so it has no front anywhere. The old quantile rule still called the
+# steepest tenth of it frontal.
+ramp_env <- function(months = 1) {
+  make_env(function(lon, lat, year, month) 3 * lat + 2 * lon,
+           lon = seq(-70, -66, by = 0.1), lat = seq(41, 44, by = 0.1),
+           months = months)
+}
+
+test_that("a field without gradient contrast has no fronts by default", {
+  env <- ramp_env()
+
+  expect_warning(result <- distance_to_front(env, "SST"), "no gradient stands out")
+  expect_true(all(is.na(result$SST_front_dist)))
+})
+
+test_that("min_gradient = 0 restores the plain quantile rule", {
+  env <- ramp_env()
+
+  expect_no_warning(result <- distance_to_front(env, "SST", min_gradient = 0))
+  frontal <- mean(result$SST_front_dist == 0, na.rm = TRUE)
+  expect_gt(frontal, 0.05)
+  expect_lt(frontal, 0.15)
+})
+
+test_that("an absolute min_gradient removes fronts weaker than it", {
+  # The step front is 5 units over 0.1 degrees, far steeper than 1 per km; a
+  # floor of 1e3 per km is steeper than anything in the field.
+  env <- make_env(function(lon, lat, year, month) ifelse(lon > -69, 15, 10),
+                  lon = seq(-70, -68, by = 0.1))
+
+  kept <- distance_to_front(env, "SST", min_gradient = 0.01)
+  expect_equal(min(kept$SST_front_dist, na.rm = TRUE), 0)
+
+  removed <- distance_to_front(env, "SST", min_gradient = 1e3)
+  expect_true(all(is.na(removed$SST_front_dist)))
+
+  # It also floors an explicit threshold.
+  floored <- distance_to_front(env, "SST", threshold = 0.01, min_gradient = 1e3)
+  expect_true(all(is.na(floored$SST_front_dist)))
+})
+
+test_that("a real front is unaffected by the default contrast floor", {
+  env <- make_env(function(lon, lat, year, month) ifelse(lon > -69, 15, 10),
+                  lon = seq(-70, -68, by = 0.1))
+
+  expect_equal(distance_to_front(env, "SST")$SST_front_dist,
+               distance_to_front(env, "SST", min_gradient = 0)$SST_front_dist)
+})
+
+test_that("min_gradient is validated", {
+  env <- ramp_env()
+
+  expect_error(distance_to_front(env, "SST", min_gradient = -1), "min_gradient")
+  expect_error(distance_to_front(env, "SST", min_gradient = c(1, 2)), "min_gradient")
 })
 
 test_that("a time step with no front is NA rather than zero", {

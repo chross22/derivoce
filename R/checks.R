@@ -30,32 +30,37 @@ flow_scale <- function(env_dat, u, v) {
 #' @keywords internal
 displacement_km <- function(speed, days) speed * 86400 * days / 1000
 
-#' Warn when a Lagrangian diagnostic returns almost nothing
+#' Warn when a Lagrangian diagnostic returns too little
 #'
-#' A field that is nearly all `NA` is the expected result of asking for a longer
+#' A field that is mostly `NA` is the expected result of asking for a longer
 #' trajectory than the domain can hold, and every individual `NA` is correct.
-#' What is not acceptable is returning that silently: the caller sees an empty
+#' What is not acceptable is returning that silently: the caller sees a sparse
 #' column and cannot tell an unsuitable domain from a broken function.
 #'
-#' The threshold is deliberately high. Losing a margin to the domain edge is
-#' normal and does not need saying every time. Losing essentially everything
-#' does.
+#' The warning is given when fewer than half the points have a value. Losing a
+#' margin to the domain edge is normal and does not need saying every time; on
+#' a grid of ordinary size that margin is well under half. Below half, the
+#' result describes a minority of the domain, which is worth knowing before it
+#' enters a model. The message states the usable fraction, so the caller can
+#' judge it rather than only learn that a threshold was crossed.
 #'
 #' @param fn name of the calling function, for the message
 #' @param na_fraction fraction of the output that is `NA`
 #' @param detail one or more sentences diagnosing the cause
 #' @param advice what the caller can change
-#' @param threshold warn at or above this fraction
+#' @param threshold warn when the `NA` fraction exceeds this
 #' @return invisibly `NULL`
 #' @keywords internal
-warn_lagrangian <- function(fn, na_fraction, detail, advice, threshold = 0.9) {
-  if (!is.finite(na_fraction) || na_fraction < threshold) return(invisible(NULL))
+warn_lagrangian <- function(fn, na_fraction, detail, advice, threshold = 0.5) {
+  if (!is.finite(na_fraction) || na_fraction <= threshold) return(invisible(NULL))
 
   headline <- if (na_fraction >= 1) {
     paste0(fn, "() returned no values at all: every point is NA.")
   } else {
-    paste0(fn, "() returned almost nothing: ",
-           format(round(100 * na_fraction, 1), nsmall = 1), "% of points are NA.")
+    paste0(fn, "() returned values for only ",
+           format(round(100 * (1 - na_fraction), 1), nsmall = 1),
+           "% of points; the rest are NA. This warning is given whenever ",
+           "fewer than half the points have a value.")
   }
 
   warning(headline, "\n  ", detail, "\n  ", advice, call. = FALSE)
@@ -272,3 +277,30 @@ unit_name <- function(name, per, defaults, what = "name") {
   }
   name
 }
+
+#' Warn when velocities look like they are not in m/s
+#'
+#' Every flow function assumes m/s. Ocean currents rarely exceed 2.5 m/s, even
+#' in the Gulf Stream core, so a field whose 99th percentile speed is above
+#' 5 m/s is almost certainly in another unit: cm/s, as some ADCP and drifter
+#' products serve, would make every rate and distance 100 times too large. The
+#' percentile rather than the maximum keeps one bad cell from triggering it.
+#'
+#' @param env_dat the input
+#' @param u,v the velocity columns
+#' @return `NULL`, invisibly; called for the warning
+#' @keywords internal
+warn_velocity_units <- function(env_dat, u, v) {
+  speed <- sqrt(env_dat[[u]]^2 + env_dat[[v]]^2)
+  speed <- speed[is.finite(speed)]
+  if (length(speed) == 0) return(invisible(NULL))
+  high <- stats::quantile(speed, 0.99, names = FALSE)
+  if (high > 5) {
+    warning("`", u, "` and `", v, "` give speeds of ", signif(high, 3),
+            " at the 99th percentile, but derivoce assumes m/s,\n  and ",
+            "ocean currents rarely exceed 2.5 m/s. If the velocity is in ",
+            "cm/s, divide it by 100 first.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+

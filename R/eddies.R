@@ -29,8 +29,11 @@
 #' @section What each measure is:
 #' * **in_eddy** is 1 inside an identified eddy and 0 outside.
 #' * **polarity** is +1 for cyclonic rotation and -1 for anticyclonic, from the
-#'   sign of the eddy's mean vorticity. In the northern hemisphere cyclonic is
-#'   counter-clockwise and upwelling at the core.
+#'   sign of the eddy's mean of vorticity times the sign of latitude. Cyclonic
+#'   is counter-clockwise in the northern hemisphere and clockwise in the
+#'   southern, and in both it upwells at the core. A cell on the equator
+#'   contributes nothing to the mean, since rotation there has no cyclonic
+#'   sense.
 #' * **radius** is the equivalent radius of the eddy, \eqn{\sqrt{A/\pi}} for its
 #'   area \eqn{A}, in `per` units. Real eddies are not discs, so this is a size,
 #'   not a shape. See below for what it does and does not measure.
@@ -100,9 +103,9 @@
 #' @seealso [flow_deformation()], [distance_to_eddy()], [eke()]
 #' @section Experimental:
 #' The Okubo-Weiss threshold follows Isern-Fontanet et al. (2003), but the
-#' patch labelling and the radius are this package's own construction, and
-#' polarity is not corrected for the Southern Hemisphere (`docs/audit.md`, item
-#' 23).
+#' patch labelling and the radius are this package's own construction, and are
+#' checked against synthetic Gaussian vortices rather than against a reference
+#' eddy atlas.
 #'
 #' Improvements are welcome: see [experimental_functions()].
 #' @export
@@ -114,6 +117,7 @@ detect_eddies <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
   per <- match.arg(per)
   measures <- match.arg(measures, several.ok = TRUE)
   resolve_vars(env_dat, c(u, v), kind = "spatial")
+  warn_velocity_units(env_dat, u, v)
   check_eddy_args(threshold, min_cells)
   # The radius is named by its unit, so the archive can tell kilometres from
   # metres; the other measures have none.
@@ -169,8 +173,8 @@ detect_eddies <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
 #' @seealso [detect_eddies()], [distance_to_front()]
 #' @section Experimental:
 #' Eddies are found by [detect_eddies()], whose patch labelling is this
-#' package's own construction and whose polarity is not corrected for the
-#' Southern Hemisphere (`docs/audit.md`, item 23).
+#' package's own construction and is checked against synthetic Gaussian
+#' vortices rather than against a reference eddy atlas.
 #'
 #' Improvements are welcome: see [experimental_functions()].
 #' @export
@@ -182,6 +186,7 @@ distance_to_eddy <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
   polarity <- match.arg(polarity)
   per <- match.arg(per)
   resolve_vars(env_dat, c(u, v), kind = "spatial")
+  warn_velocity_units(env_dat, u, v)
   check_eddy_args(threshold, min_cells)
 
   wanted <- switch(polarity, any = 0, cyclonic = 1, anticyclonic = -1)
@@ -268,7 +273,12 @@ eddy_patches <- function(rast, u, v, threshold, min_cells, per = "km") {
   }
 
   # Mean vorticity gives the sense of rotation; total area gives the size.
-  spin <- terra::zonal(vorticity, patches, "mean", na.rm = TRUE)
+  # Cyclonic is counter-clockwise (positive vorticity) in the northern
+  # hemisphere and clockwise in the southern, so vorticity is multiplied by the
+  # sign of latitude, cell by cell, before averaging. Without it every southern
+  # eddy is labelled with the wrong polarity.
+  cyclonic <- vorticity * sign(cell_latitude(vorticity))
+  spin <- terra::zonal(cyclonic, patches, "mean", na.rm = TRUE)
   area <- terra::zonal(terra::cellSize(patches, unit = per), patches, "sum",
                        na.rm = TRUE)
   ids <- spin[[1]]
@@ -279,6 +289,28 @@ eddy_patches <- function(rast, u, v, threshold, min_cells, per = "km") {
     radius = terra::subst(patches, from = ids, to = sqrt(area[[2]] / pi)),
     defined = defined
   )
+}
+
+#' Latitude of every cell of a raster
+#'
+#' Read directly on a lon/lat grid. A projected grid's cell centres are
+#' transformed to lon/lat, since the hemisphere is not otherwise known.
+#'
+#' @param rast a `SpatRaster`, used for its geometry only
+#' @return a one-layer `SpatRaster` of latitude, in degrees
+#' @keywords internal
+cell_latitude <- function(rast) {
+  if (terra::is.lonlat(rast)) return(terra::init(rast[[1]], "y"))
+
+  if (terra::crs(rast) == "") {
+    stop("Eddy polarity depends on the hemisphere, and this grid has no CRS ",
+         "to find latitude from. Set one with sf::st_set_crs().", call. = FALSE)
+  }
+  centres <- terra::xyFromCell(rast, seq_len(terra::ncell(rast)))
+  lonlat <- terra::project(centres, from = terra::crs(rast), to = "EPSG:4326")
+  latitude <- rast[[1]]
+  terra::values(latitude) <- lonlat[, 2]
+  latitude
 }
 
 #' Validate the arguments shared by the eddy functions

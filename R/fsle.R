@@ -32,7 +32,13 @@
 #' Each grid point is seeded with two companion particles, offset east and north
 #' by `initial_separation`. All three are advected together, and the separation of
 #' each pair is checked after every step. \eqn{\tau} is the first time either pair
-#' reaches `final_separation`.
+#' reaches `final_separation`. The target is generally crossed partway through a
+#' step, so \eqn{\tau} is placed within the step by linear interpolation of the
+#' log of the separation between the two checks that bracket the crossing,
+#' which is exact for exponential growth. Counting the whole step instead would
+#' bias \eqn{\tau} high and the exponent low, by as much as one step in
+#' \eqn{\tau}: about 3 percent at 9 days and 25 percent at 1 day with the
+#' default 6-hour step.
 #'
 #' Parcels that never separate that far within `max_days` return `NA`: the
 #' question "how long to reach this separation" simply has no answer for them, and
@@ -72,10 +78,11 @@
 #' *Geophysical Research Letters*, 31(17).
 #' @seealso [ftle()], and `docs/methods.md` for when to prefer which
 #' @section Experimental:
-#' The separation time is quantised to the integration step, which biases the
-#' exponent low: about 3% at 9 days and 25% at 1 day for a 6-hour step
-#' (`docs/audit.md`, item 20). Trajectories share [ftle()]'s scheme: a fixed
-#' `step_hours`, bilinear interpolation, and land as a barrier.
+#' Trajectories share [ftle()]'s scheme: a fixed `step_hours`, bilinear
+#' interpolation, and land as a barrier. The crossing time is interpolated
+#' within a step on the assumption of exponential growth between checks. It is
+#' checked against an analytic strain field, not against a reference
+#' implementation on real data.
 #'
 #' Improvements are welcome: see [experimental_functions()].
 #' @export
@@ -86,6 +93,7 @@ fsle <- function(env_dat, u = "UO", v = "VO", final_separation = 50,
   experimental("fsle")
   direction <- match.arg(direction)
   resolve_vars(env_dat, c(u, v))
+  warn_velocity_units(env_dat, u, v)
   warn_undated(env_dat)
 
   if (final_separation <= 0 || max_days <= 0 || step_hours <= 0) {
@@ -226,6 +234,8 @@ separation_time <- function(seeds, delta_0, delta_f, start_time, sign, max_days,
   north <- cbind(seeds[, 1], seeds[, 2] + offset_lat)
 
   elapsed <- rep(NA_real_, nrow(seeds))
+  # Separation at the previous check, for placing the crossing within a step.
+  previous <- rep(delta_0, nrow(seeds))
   n_steps <- ceiling(max_days / step_days)
   dt <- sign * step_days
   time <- start_time
@@ -258,7 +268,15 @@ separation_time <- function(seeds, delta_0, delta_f, start_time, sign, max_days,
     # followed further, so it is retired unanswered rather than carried as NA.
     lost <- is.na(separation)
     reached <- !lost & separation >= delta_f
-    elapsed[active[reached]] <- step * step_days
+    # The target was crossed somewhere in this step, not at its end. Counting
+    # the whole step biases tau high and the exponent low, by up to one step in
+    # tau. Separation grows exponentially between checks, so the crossing is
+    # placed by interpolating the log of separation.
+    before <- log(previous[active[reached]])
+    after <- log(separation[reached])
+    fraction <- ifelse(after > before, (log(delta_f) - before) / (after - before), 1)
+    elapsed[active[reached]] <- (step - 1 + pmin(pmax(fraction, 0), 1)) * step_days
+    previous[active] <- separation
     past_record <- (time - record_end) * sign > 1e-6
     lost_count <- lost_count + sum(lost & !past_record)
     past_record_count <- past_record_count + sum(lost & past_record)

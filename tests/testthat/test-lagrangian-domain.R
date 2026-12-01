@@ -36,8 +36,12 @@ test_that("the named edge follows the direction of integration", {
 test_that("a domain that comfortably holds the trajectory is silent", {
   # The warning must not fire on ordinary use. Losing a margin to the edge is
   # normal; losing essentially everything is not.
+  # Three steps rather than two: a backward run has no record before the first
+  # step, so a two-step record loses half its rows to that alone, and fewer
+  # than half answered is now warned about.
   env <- make_flow(function(lon, lat) cbind(rep(0.02, length(lon)), rep(0, length(lon))),
-                   lon = seq(-70, -68, by = 0.05), lat = seq(42, 43, by = 0.05))
+                   lon = seq(-70, -68, by = 0.05), lat = seq(42, 43, by = 0.05),
+                   months = 1:3)
 
   expect_no_warning(result <- ftle(env, integration_days = 2, step_hours = 12))
   expect_gt(sum(!is.na(result$backward_ftle)), 0)
@@ -86,20 +90,29 @@ test_that("the two FSLE diagnoses are distinguished, not merged", {
   expect_false(grepl("binding constraint is max_days", still))
 })
 
-test_that("a partially empty field is not warned about", {
+test_that("a field with most points answered is not warned about", {
   # Warning whenever any margin is lost would fire on nearly every real call and
-  # train the user to ignore it.
+  # train the user to ignore it, so a minority of NA stays quiet.
+  expect_false(warned(warn_lagrangian("ftle", 0.3, "d", "a")))
   expect_false(warned(warn_lagrangian("ftle", 0.5, "d", "a")))
-  expect_false(warned(warn_lagrangian("ftle", 0.89, "d", "a")))
-  expect_true(warned(warn_lagrangian("ftle", 0.9, "d", "a")))
+})
+
+test_that("a field with fewer than half its points answered is warned about", {
+  # The old threshold was 90% NA, so a result with two thirds of its points
+  # missing came back silently.
+  expect_true(warned(warn_lagrangian("ftle", 0.51, "d", "a")))
+  expect_true(warned(warn_lagrangian("ftle", 0.7, "d", "a")))
   expect_true(warned(warn_lagrangian("ftle", 1, "d", "a")))
 })
 
-test_that("the headline distinguishes empty from nearly empty", {
+test_that("the warning reports the usable fraction and the rule it applied", {
   expect_match(tryCatch(warn_lagrangian("ftle", 1, "d", "a"), warning = conditionMessage),
                "no values at all")
-  expect_match(tryCatch(warn_lagrangian("ftle", 0.95, "d", "a"), warning = conditionMessage),
-               "almost nothing")
+
+  message <- tryCatch(warn_lagrangian("fsle", 0.7, "d", "a"),
+                      warning = conditionMessage)
+  expect_match(message, "fsle\\(\\) returned values for only 30.0% of points")
+  expect_match(message, "fewer than half")
 })
 
 test_that("a particle that runs past the end of the record is lost, not frozen", {

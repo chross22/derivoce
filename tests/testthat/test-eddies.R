@@ -140,6 +140,43 @@ test_that("reversing the flow reverses every polarity", {
   expect_true(mean(forward$polarity[both] == -reversed$polarity[both]) > 0.9)
 })
 
+test_that("polarity is cyclonic by hemisphere, not by direction of turning", {
+  # The northern fixture mirrored across the equator: latitude negated and the
+  # northward velocity with it. Mirroring reverses the sense of turning, so a
+  # counter-clockwise vortex becomes a clockwise one, and the hemisphere changes
+  # too. Cyclonic is counter-clockwise in the north and clockwise in the south,
+  # so each eddy keeps its polarity. Labelling by the sign of vorticity alone
+  # gets every southern eddy backwards.
+  north <- eddy_field(spins = c(1, -1))
+  xy <- sf::st_coordinates(north)
+  south <- sf::st_as_sf(
+    data.frame(x = xy[, 1], y = -xy[, 2], UO = north$UO, VO = -north$VO,
+               YEAR = north$YEAR, MONTH = north$MONTH, DAY = north$DAY),
+    coords = c("x", "y"), crs = 4326)
+
+  out_north <- detect_eddies(north)
+  out_south <- detect_eddies(south)
+
+  # Rows correspond one to one, since only the coordinates were reflected.
+  cyclone_south <- out_south$polarity[which(near(south, -69.5, -42.5) &
+                                              out_south$in_eddy == 1)]
+  anticyclone_south <- out_south$polarity[which(near(south, -67.5, -43.5) &
+                                                  out_south$in_eddy == 1)]
+  expect_gt(length(cyclone_south), 0)
+  expect_true(all(cyclone_south == 1))
+  expect_true(all(anticyclone_south == -1))
+
+  both <- !is.na(out_north$polarity) & !is.na(out_south$polarity)
+  expect_gt(sum(both), 0)
+  expect_equal(out_south$polarity[both], out_north$polarity[both])
+
+  # distance_to_eddy() selects by the same polarity.
+  near_cyclone <- distance_to_eddy(south, polarity = "cyclonic")
+  dist_column <- grep("cyclonic_eddy_dist", names(near_cyclone), value = TRUE)
+  expect_true(all(near_cyclone[[dist_column]][which(
+    near(south, -69.5, -42.5, tol = 0.1))] == 0, na.rm = TRUE))
+})
+
 test_that("cells outside an eddy have no eddy to describe", {
   env <- eddy_field()
 
