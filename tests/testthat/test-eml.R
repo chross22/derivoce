@@ -107,7 +107,8 @@ test_that("a supplied unit is used for the source column itself", {
 
 test_that("suffixes are matched longest-first, not greedily", {
   env <- eml_field()
-  env <- distance_to_front(env, "SST")
+  # The fixture has no frontal contrast, which is not what is tested here.
+  env <- distance_to_front(env, "SST", min_gradient = 0)
   env <- rolling_covariate(env, "SST", n = 2, stat = "mean", by = "month")
 
   front <- eml_attributes(env, "SST_front_dist")
@@ -150,10 +151,12 @@ test_that("flow diagnostics carry the units they are computed in", {
 
 test_that("a water-mass residual is not mistaken for a decomposition residual", {
   env <- eml_field()
-  env <- water_mass_fraction(env, endmembers = list(
+  # The field is not a mixture of these endmembers, which the function rightly
+  # warns about; only the residual column's description is under test here.
+  env <- suppressWarnings(water_mass_fraction(env, endmembers = list(
     LSW = c(temperature = 6, salinity = 34.4),
     WSW = c(temperature = 12, salinity = 35.4)
-  ), temperature = "SST", salinity = "SST", residual = TRUE)
+  ), temperature = "SST", salinity = "SST", residual = TRUE))
 
   out <- eml_attributes(env, "lsw_frac_residual")
 
@@ -244,12 +247,15 @@ test_that("column classes line up with the attributes", {
   expect_true(all(classes %in% c("numeric", "character", "factor", "Date")))
 })
 
-test_that("a logical column is numeric to EML, not character", {
+test_that("a logical column is a nominal flag, and its class agrees", {
+  # TRUE and FALSE are labels, not a quantity on a ratio scale (audit item 37).
   env <- eml_field()
   env$flag <- TRUE
 
-  expect_equal(eml_col_classes(env, "flag"), "numeric")
-  expect_equal(eml_attributes(env, "flag")$domain, "numericDomain")
+  expect_equal(eml_col_classes(env, "flag"), "character")
+  out <- eml_attributes(env, "flag")
+  expect_equal(out$measurementScale, "nominal")
+  expect_equal(out$domain, "textDomain")
 })
 
 test_that("a missing column is an error naming what is available", {
@@ -322,4 +328,132 @@ test_that("a per-kilometre name is refused for a per-metre result", {
                "per km")
   expect_no_error(horizontal_gradient(eml_field(), "SST", per = "m",
                                       suffix = "_slope"))
+})
+
+# Audit items 6, 7, 8 and 37 (docs/audit.md, Section 5).
+
+test_that("a temporal gradient is not archived in the unit of its source", {
+  # Audit item 6. SST_tgrad is degrees per month, day or year depending on
+  # `per`, and the name does not say which, so the source unit is wrong and no
+  # unit can be built from the name alone.
+  env <- temporal_gradient(eml_field(), "SST", by = "month")
+
+  out <- eml_attributes(env, "SST_tgrad")
+  expect_true(is.na(out$unit))
+  expect_match(out$attributeDefinition, "`per`")
+
+  # Said outright, it is used, and declared, since EML does not know it.
+  out <- eml_attributes(env, "SST_tgrad",
+                        units = c(SST_tgrad = "celsiusPerMonth"))
+  expect_equal(out$unit, "celsiusPerMonth")
+  expect_true("celsiusPerMonth" %in% eml_custom_units(out)$id)
+})
+
+test_that("composed units outside the dictionary are declared", {
+  # Audit item 7: a velocity or chlorophyll gradient, and a chlorophyll trend,
+  # used units that nothing declared, so the document failed validation.
+  env <- eml_field()
+  env$CHL <- 0.5 + 0.01 * env$SST
+  env <- horizontal_gradient(env, c("UO", "CHL"))
+
+  out <- eml_attributes(env, c("UO_grad", "CHL_grad"))
+  expect_equal(out$unit, c("metersPerSecondPerKilometer",
+                           "milligramsPerCubicMeterPerKilometer"))
+
+  custom <- eml_custom_units(c(out$unit, "milligramsPerCubicMeterPerYear"))
+  expect_setequal(custom$id, c("metersPerSecondPerKilometer",
+                               "milligramsPerCubicMeterPerKilometer",
+                               "milligramsPerCubicMeterPerYear"))
+  expect_true(all(nzchar(custom$description)))
+
+  # A velocity gradient is a frequency, a thousandth of a hertz per km.
+  uo <- custom[custom$id == "metersPerSecondPerKilometer", ]
+  expect_equal(uo$unitType, "frequency")
+  expect_equal(uo$parentSI, "hertz")
+  expect_equal(uo$multiplierToSI, 1e-3)
+  # A chlorophyll gradient has no SI parent in the dictionary: left missing.
+  chl <- custom[custom$id == "milligramsPerCubicMeterPerKilometer", ]
+  expect_true(is.na(chl$parentSI) && is.na(chl$multiplierToSI))
+})
+
+test_that("every unit a suffixed column can take is standard or declared", {
+  # The invariant of the test above, over every source datamatch serves and
+  # every suffix this package writes.
+  sources <- datamatch_units()
+  units <- unique(unlist(lapply(eml_suffix_registry(), function(entry) {
+    vapply(names(sources), function(s) entry$unit(s, sources), character(1))
+  })))
+  units <- units[!is.na(units)]
+
+  declared <- expect_no_warning(eml_custom_units(units))$id
+  expect_equal(setdiff(units, c(eml_standard_units(), declared)), character(0))
+})
+
+test_that("a unit nobody can declare is warned about", {
+  expect_warning(out <- eml_custom_units("furlongsPerFortnight"),
+                 "furlongsPerFortnight")
+  expect_equal(nrow(out), 0)
+})
+
+test_that("the built-in standard unit list is EML's own", {
+  ids <- standard_units()
+  skip_if(is.null(ids), "emld unit dictionary not available")
+  expect_setequal(eml_standard_units(), ids)
+})
+
+test_that("a unit given for a fixed-name column is used", {
+  # Audit item 8: `speed`, `N`, `radius` and `density` are common names, and a
+  # column of the caller's own under one of them used to take derivoce's unit
+  # over the one the caller gave.
+  env <- eml_field()
+  env$speed <- 3
+  env$density <- 1.2
+
+  out <- eml_attributes(env, c("speed", "density"),
+                        units = c(speed = "knots", density = "gramsPerLiter"))
+  expect_equal(out$unit, c("knots", "gramsPerLiter"))
+})
+
+test_that("the measurement scale follows the quantity, not the storage type", {
+  # Audit item 37: Celsius has no true zero (interval), flags and categories
+  # are labels (nominal, ordinal), and only the rest is ratio.
+  env <- eml_field()
+  env <- cell_anomaly(env, "SST", reference = "record")
+  env <- lag_covariate(env, "SST", n = 1, by = "month")
+  env <- current_speed(env)
+  env$in_eddy <- 1L
+  env$mhw_category <- 2L
+  env$flag <- TRUE
+
+  vars <- c("SST", "SST_lag1month", "SST_anom", "speed", "in_eddy",
+            "mhw_category", "flag")
+  out <- eml_attributes(env, vars)
+
+  expect_equal(out$measurementScale, c("interval", "interval", "ratio", "ratio",
+                                       "nominal", "ordinal", "nominal"))
+  # A label has no unit and no numeric domain.
+  labels <- out$attributeName %in% c("in_eddy", "mhw_category", "flag")
+  expect_true(all(out$domain[labels] == "textDomain"))
+  expect_true(all(is.na(out$unit[labels])))
+  expect_equal(eml_col_classes(env, vars)[labels], rep("character", 3))
+})
+
+test_that("a slope's standard error is archived in the slope's unit", {
+  env <- eml_field()
+  env$SST_slope_se <- 0.01
+
+  out <- eml_attributes(env, "SST_slope_se", units = c(SST = "celsius"))
+
+  expect_equal(out$unit, "celsiusPerYear")
+  expect_match(out$attributeDefinition, "[Ss]tandard error")
+})
+
+test_that("the residence censoring flag is described as a flag", {
+  env <- eml_field()
+  env$forward_residence_censored <- c(0L, 1L)[(seq_len(nrow(env)) %% 2) + 1]
+
+  out <- eml_attributes(env, "forward_residence_censored")
+
+  expect_match(out$attributeDefinition, "lower bound")
+  expect_equal(out$measurementScale, "nominal")
 })

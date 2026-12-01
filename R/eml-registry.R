@@ -5,12 +5,17 @@
 #' derivation and forgetting to describe it is one obvious omission rather than
 #' a silent one.
 #'
-#' @return a named list of `definition`, `unit` and `number`
+#' An entry may also carry `scale`, the EML measurement scale, where it is not
+#' `"ratio"`: `"nominal"` for a flag or label, `"ordinal"` for a ranked
+#' category, `"interval"` for a quantity with an arbitrary zero.
+#'
+#' @return a named list of `definition`, `unit`, and optionally `number` and
+#'   `scale`
 #' @keywords internal
 eml_fixed_registry <- function() {
   list(
     speed = list(
-      definition = "Current speed, the magnitude of the horizontal velocity vector, sqrt(u^2 + v^2).",
+      definition = "Current speed, the magnitude of the horizontal velocity vector, sqrt(u^2 + v^2), as `current_speed()` names it.",
       unit = "metersPerSecond"),
     EKE = list(
       definition = "Eddy kinetic energy, 0.5 * (u'^2 + v'^2), where the anomalies are departures from a mean whose definition is set by the `reference` argument.",
@@ -32,15 +37,17 @@ eml_fixed_registry <- function() {
       unit = "practicalSalinityUnit"),
     sigma_theta = list(
       definition = "Potential density anomaly (sigma-theta): density at one atmosphere from the UNESCO (1983) equation of state, minus 1000.",
-      unit = "kilogramPerCubicMeter"),
+      unit = "kilogramPerCubicMeter",
+      # The zero is the subtracted 1000, not an absence of mass.
+      scale = "interval"),
     density = list(
-      definition = "Potential density at one atmosphere, from the UNESCO (1983) equation of state.",
+      definition = "Potential density at one atmosphere, from the UNESCO (1983) equation of state, as `potential_density()` names it.",
       unit = "kilogramPerCubicMeter"),
     N2 = list(
       definition = "Buoyancy frequency squared, -(g/rho0) * d(rho)/dz, between two depths. Positive where the column is stably stratified.",
       unit = "perSecondSquared"),
     N = list(
-      definition = "Buoyancy frequency between two depths.",
+      definition = "Buoyancy frequency between two depths, as `buoyancy_frequency()` names it.",
       unit = "perSecond"),
     eady_growth = list(
       definition = "Eady growth rate of baroclinic instability, 0.31 * |f| * |dU/dz| / N, in the maximum-growth form of Lindzen and Farrell (1980) for the instability of Eady (1949).",
@@ -71,12 +78,12 @@ eml_fixed_registry <- function() {
       unit = "dimensionless"),
     in_eddy = list(
       definition = "Whether the cell lies inside an identified eddy: 1 inside, 0 outside, missing where Okubo-Weiss could not be computed.",
-      unit = "dimensionless", number = "integer"),
+      unit = "dimensionless", number = "integer", scale = "nominal"),
     polarity = list(
       definition = "Sense of rotation of the eddy containing this cell: +1 cyclonic, -1 anticyclonic.",
-      unit = "dimensionless", number = "integer"),
+      unit = "dimensionless", number = "integer", scale = "nominal"),
     radius = list(
-      definition = "Equivalent radius of the eddy containing this cell, sqrt(area/pi).",
+      definition = "Equivalent radius of the eddy containing this cell, sqrt(area/pi), as `detect_eddies()` names it.",
       unit = "kilometer"),
     radius_m = list(
       definition = "Equivalent radius of the eddy containing this cell, sqrt(area/pi).",
@@ -119,10 +126,10 @@ eml_fixed_registry <- function() {
       unit = "nominalDay"),
     mhw_event = list(
       definition = "Whether the cell is within a marine heatwave or cold spell, after Hobday et al. (2016): 1 within, 0 outside.",
-      unit = "dimensionless", number = "integer"),
+      unit = "dimensionless", number = "integer", scale = "nominal"),
     mhw_category = list(
       definition = "Marine heatwave category after Hobday et al. (2018): 1 moderate, 2 strong, 3 severe, 4 extreme.",
-      unit = "dimensionless", number = "integer"),
+      unit = "dimensionless", number = "integer", scale = "ordinal"),
     mhw_duration = list(
       definition = "Length of the marine heatwave containing this cell, in time steps of the input series.",
       unit = "number", number = "whole")
@@ -135,6 +142,12 @@ eml_fixed_registry <- function() {
 #' `_front_dist` is not mistaken for a rolling statistic. Each entry supplies a
 #' function giving the unit, because most derived units are built from the
 #' source column's own unit.
+#'
+#' An entry with `keeps_level = TRUE` holds values on the source's own scale
+#' (a lag, a trailing mean), so it takes the source's measurement scale: a lag
+#' of a Celsius temperature is interval, like the temperature. Every other
+#' entry is a difference, rate, distance or fraction, which has a true zero and
+#' is ratio.
 #'
 #' @return a list of pattern entries
 #' @keywords internal
@@ -175,12 +188,17 @@ eml_suffix_registry <- function() {
     list(pattern = "_vgrad$",
          definition = "Vertical difference between two levels, a stratification index.",
          unit = function(source, units) NA_character_),
+    # The time unit of the rate is `per` in temporal_gradient(), which the
+    # column name does not record, so no unit can be built from the name. The
+    # source unit would be wrong by the missing denominator (audit item 6,
+    # docs/audit.md, Section 5.1).
     list(pattern = "_tgrad$",
-         definition = "Rate of change between consecutive time steps.",
-         unit = function(source, units) derived_unit(source, units)),
+         definition = "Rate of change since the step one calendar unit earlier, per the time unit set by `per` in temporal_gradient(). The column name does not record that time unit, so the unit must be given in `units`, for example `celsiusPerMonth`.",
+         unit = function(source, units) NA_character_),
     list(pattern = "_int$",
          definition = "Covariate accumulated over preceding time steps.",
-         unit = function(source, units) derived_unit(source, units)),
+         unit = function(source, units) derived_unit(source, units),
+         keeps_level = TRUE),
     # Before `_residual$`: water_mass_fraction() names its residual
     # `<name>_frac_residual`, which is a distance in T-S space and not a
     # remainder of the decomposition.
@@ -196,6 +214,14 @@ eml_suffix_registry <- function() {
     list(pattern = "_trend$",
          definition = "Fitted long-term component, centred on zero.",
          unit = function(source, units) derived_unit(source, units)),
+    # residence_time() names its flag `<name>_censored`, whatever `name` is.
+    list(pattern = "_censored$",
+         definition = "1 where the particle was still inside the box at max_days, so the paired residence time is a lower bound; 0 where it left and the residence time is a measured duration.",
+         unit = function(source, units) "dimensionless",
+         number = "integer", scale = "nominal"),
+    list(pattern = "_slope_se$",
+         definition = "Standard error of the rate of long-term change, from the joint fit of trend and seasonal cycle, assuming independent residuals; too small where they are autocorrelated.",
+         unit = function(source, units) derived_unit(source, units, "PerYear")),
     list(pattern = "_slope$",
          definition = "Rate of long-term change, one value per cell.",
          unit = function(source, units) derived_unit(source, units, "PerYear")),
@@ -210,8 +236,14 @@ eml_suffix_registry <- function() {
          unit = function(source, units) "dimensionless"),
     list(pattern = "_lag[0-9]+(step|hour|day|month|year)?$",
          definition = "Covariate lagged by a fixed number of positions or of calendar units.",
-         unit = function(source, units) derived_unit(source, units)),
-    list(pattern = "_(mean|sd|min|max|sum|median|range)[0-9]+(hour|day|month|year)?$",
+         unit = function(source, units) derived_unit(source, units),
+         keeps_level = TRUE),
+    list(pattern = "_(mean|min|max|sum|median)[0-9]+(hour|day|month|year)?$",
+         definition = "Summary of a trailing window ending at, and including, the current time step.",
+         unit = function(source, units) derived_unit(source, units),
+         keeps_level = TRUE),
+    # A spread is a difference, so it has a true zero whatever the source's is.
+    list(pattern = "_(sd|range)[0-9]+(hour|day|month|year)?$",
          definition = "Summary of a trailing window ending at, and including, the current time step.",
          unit = function(source, units) derived_unit(source, units))
   )
@@ -255,6 +287,133 @@ eml_unit_registry <- function() {
     ),
     stringsAsFactors = FALSE
   )
+}
+
+#' The units EML's dictionary defines
+#'
+#' The 195 unit ids of the EML 2.1.1 standard dictionary. A unit outside this
+#' list must be declared as a custom unit or the document does not validate.
+#' Hardcoded so that [eml_custom_units()] needs no suggested package at run
+#' time; a test checks it against the dictionary shipped with `emld`.
+#'
+#' @return a character vector of unit ids
+#' @keywords internal
+eml_standard_units <- function() {
+  c(
+    "dimensionless", "second", "meter", "kilogram", "kelvin", "coulomb",
+    "ampere", "mole", "candela", "number", "cubicMeter", "nominalMinute",
+    "nominalHour", "nominalDay", "nominalWeek", "nominalYear",
+    "nominalLeapYear", "nanogram", "microgram", "milligram", "centigram",
+    "decigram", "gram", "dekagram", "hectogram", "megagram", "tonne",
+    "pound", "ton", "celsius", "fahrenheit", "nanometer", "micrometer",
+    "micron", "millimeter", "centimeter", "decimeter", "dekameter",
+    "hectometer", "kilometer", "megameter", "angstrom", "inch",
+    "Foot_US", "foot", "Foot_Gold_Coast", "fathom", "nauticalMile",
+    "yard", "Yard_Indian", "Link_Clarke", "Yard_Sears", "mile",
+    "nanosecond", "microsecond", "millisecond", "centisecond",
+    "decisecond", "dekasecond", "hectosecond", "kilosecond",
+    "megasecond", "minute", "hour", "kiloliter", "microliter",
+    "milliliter", "liter", "gallon", "quart", "bushel", "cubicInch",
+    "pint", "radian", "degree", "grad", "megahertz", "kilohertz",
+    "hertz", "millihertz", "newton", "joule", "calorie",
+    "britishThermalUnit", "footPound", "lumen", "lux", "becquerel",
+    "gray", "sievert", "katal", "henry", "megawatt", "kilowatt", "watt",
+    "milliwatt", "megavolt", "kilovolt", "volt", "millivolt", "farad",
+    "ohm", "ohmMeter", "siemen", "weber", "tesla", "pascal",
+    "megapascal", "kilopascal", "atmosphere", "bar", "millibar",
+    "kilogramsPerSquareMeter", "gramsPerSquareMeter",
+    "milligramsPerSquareMeter", "kilogramsPerHectare", "tonnePerHectare",
+    "poundsPerSquareInch", "kilogramPerCubicMeter",
+    "milliGramsPerMilliLiter", "gramsPerLiter",
+    "milligramsPerCubicMeter", "microgramsPerLiter",
+    "milligramsPerLiter", "gramsPerCubicCentimeter",
+    "gramsPerMilliliter", "gramsPerLiterPerDay", "litersPerSecond",
+    "cubicMetersPerSecond", "cubicFeetPerSecond", "squareMeter", "are",
+    "hectare", "squareKilometers", "squareMillimeters",
+    "squareCentimeters", "acre", "squareFoot", "squareYard",
+    "squareMile", "litersPerSquareMeter", "bushelsPerAcre",
+    "litersPerHectare", "squareMeterPerKilogram", "metersPerSecond",
+    "metersPerDay", "feetPerDay", "feetPerSecond", "feetPerHour",
+    "yardsPerSecond", "milesPerHour", "milesPerSecond", "milesPerMinute",
+    "centimetersPerSecond", "millimetersPerSecond", "centimeterPerYear",
+    "knots", "kilometersPerHour", "metersPerSecondSquared", "waveNumber",
+    "cubicMeterPerKilogram", "cubicMicrometersPerGram",
+    "amperePerSquareMeter", "amperePerMeter", "molePerCubicMeter",
+    "molarity", "molality", "candelaPerSquareMeter",
+    "metersSquaredPerSecond", "metersSquaredPerDay", "feetSquaredPerDay",
+    "kilogramsPerMeterSquaredPerSecond",
+    "gramsPerCentimeterSquaredPerSecond", "gramsPerMeterSquaredPerYear",
+    "gramsPerHectarePerDay", "kilogramsPerHectarePerYear",
+    "kilogramsPerMeterSquaredPerYear", "molesPerKilogram",
+    "molesPerGram", "millimolesPerGram", "molesPerKilogramPerSecond",
+    "nanomolesPerGramPerSecond", "kilogramsPerSecond", "tonnesPerYear",
+    "gramsPerYear", "numberPerMeterSquared", "numberPerKilometerSquared",
+    "numberPerMeterCubed", "numberPerLiter", "numberPerMilliliter",
+    "metersPerGram", "numberPerGram", "gramsPerGram",
+    "microgramsPerGram", "cubicCentimetersPerCubicCentimeters"
+  )
+}
+
+#' The denominators a derived unit is composed with
+#'
+#' A derived unit is the source unit with one of these appended, as `celsius`
+#' and `PerKilometer` make `celsiusPerKilometer`. `factor` converts the
+#' denominator to its SI unit (metre or second), and is `NA` for a calendar
+#' month or year, whose length varies.
+#'
+#' @return a data frame of `suffix`, `word`, `dimension` and `factor`
+#' @keywords internal
+eml_unit_denominators <- function() {
+  data.frame(
+    suffix = c("PerKilometer", "PerMeter", "PerHour", "PerDay", "PerMonth",
+               "PerYear"),
+    word = c("kilometre", "metre", "hour", "day", "month", "year"),
+    dimension = c("length", "length", "time", "time", "time", "time"),
+    factor = c(1e-3, 1, 1 / 3600, 1 / 86400, NA, NA),
+    stringsAsFactors = FALSE
+  )
+}
+
+#' Declare a composed unit
+#'
+#' Builds the custom unit declaration for a unit that is a known unit divided
+#' by one of [eml_unit_denominators()], such as `metersPerSecondPerKilometer`
+#' for a velocity gradient or `milligramsPerCubicMeterPerYear` for a
+#' chlorophyll trend. These are not in EML's dictionary, and the combinations
+#' are too many to list in [eml_unit_registry()].
+#'
+#' The SI parent and multiplier are given only where the quotient is a unit the
+#' dictionary defines: a speed per length is a frequency, and so is a
+#' dimensionless quantity per hour or day. Otherwise the unit type, parent and
+#' multiplier are `NA`, rather than naming a parent the dictionary lacks.
+#'
+#' @param id the unit id
+#' @return a one-row data frame in the shape of [eml_unit_registry()], or
+#'   `NULL` if `id` is not a known unit with a known denominator
+#' @keywords internal
+compose_unit <- function(id) {
+  known <- c(eml_standard_units(), eml_unit_registry()$id)
+  per <- eml_unit_denominators()
+  for (i in seq_len(nrow(per))) {
+    suffix <- per$suffix[i]
+    if (!endsWith(id, suffix)) next
+    stem <- substring(id, 1, nchar(id) - nchar(suffix))
+    if (!stem %in% known) next
+
+    frequency <- !is.na(per$factor[i]) &&
+      ((stem == "metersPerSecond" && per$dimension[i] == "length") ||
+         (stem == "dimensionless" && per$dimension[i] == "time"))
+    return(data.frame(
+      id = id,
+      unitType = if (frequency) "frequency" else NA_character_,
+      parentSI = if (frequency) "hertz" else NA_character_,
+      multiplierToSI = if (frequency) per$factor[i] else NA_real_,
+      description = paste0("`", stem, "` per ", per$word[i],
+                           ", the unit of a column derived by derivoce."),
+      stringsAsFactors = FALSE
+    ))
+  }
+  NULL
 }
 
 #' EML units for the variables datamatch serves

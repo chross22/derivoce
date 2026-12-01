@@ -36,6 +36,26 @@
 #' Source columns that this package did not create are described as
 #' `"not derived by derivoce"` for the same reason. They are yours to document.
 #'
+#' A unit given in `units` under a column's own name is used for that column
+#' before anything this package would say. Some derivoce names, such as
+#' `speed`, `N`, `radius` and `density`, are common words, and a column of
+#' yours under one of them is otherwise described as derivoce's.
+#'
+#' A temporal gradient (`<var>_tgrad`) is a rate per hour, day, month or year,
+#' set by `per` in [temporal_gradient()], and the column name does not record
+#' which. Its unit is `NA` until given, for example
+#' `units = c(SST_tgrad = "celsiusPerMonth")`.
+#'
+#' @section Measurement scale:
+#' A quantity is `"ratio"` unless its zero is arbitrary, when it is
+#' `"interval"`: a temperature in Celsius or Fahrenheit, sea surface height,
+#' aspect, sigma-theta, and lags and trailing means, minima, maxima, medians
+#' and sums of these. A difference, rate or spread of any of them (an anomaly,
+#' a gradient, a standard deviation) has a true zero and is ratio. Flags and
+#' labels (`in_eddy`, `polarity`, `mhw_event`, logical columns) are
+#' `"nominal"` and `mhw_category` is `"ordinal"`; these carry a `textDomain`
+#' and no unit, since EML gives a unit only to a quantity.
+#'
 #' @section Custom units:
 #' EML validates units against a standard dictionary of 195 entries, and several
 #' of the quantities here are not in it — per second, per second squared, per
@@ -94,6 +114,14 @@ eml_attributes <- function(env_dat, vars = NULL, units = NULL) {
 #' `unit` in the attribute table, the `unitType` it belongs to, the SI unit it
 #' derives from, the multiplier to reach SI, and a description.
 #'
+#' A derived unit composed from a source unit and a denominator, such as
+#' `metersPerSecondPerKilometer` for a velocity gradient, is declared too. Its
+#' `unitType`, `parentSI` and `multiplierToSI` are given where the quotient is
+#' a unit EML defines (a velocity gradient is a frequency) and are `NA`
+#' otherwise. A unit that is neither standard nor known here, such as one
+#' passed in `units` for a column of your own, is warned about, because it
+#' must be declared by hand.
+#'
 #' @param attributes a table from [eml_attributes()], or a character vector of
 #'   unit names
 #' @return a data frame of custom unit declarations, with no rows if every unit
@@ -110,8 +138,21 @@ eml_custom_units <- function(attributes) {
   used <- unique(used[!is.na(used)])
 
   custom <- eml_unit_registry()
-  keep <- custom$id %in% used
-  out <- custom[keep, , drop = FALSE]
+  listed <- custom[custom$id %in% used, , drop = FALSE]
+
+  # A derived unit is the source unit with a denominator appended, so
+  # `UO_grad` is metersPerSecondPerKilometer: declared here rather than listed,
+  # since every source unit times every denominator is too many to list.
+  rest <- setdiff(used, c(custom$id, eml_standard_units()))
+  composed <- lapply(rest, compose_unit)
+  unknown <- rest[vapply(composed, is.null, logical(1))]
+  if (length(unknown) > 0) {
+    warning("Unit(s) neither in EML's dictionary nor known to derivoce: ",
+            paste(unknown, collapse = ", "), ". Declare them in the unitList ",
+            "yourself, or the document will not validate.", call. = FALSE)
+  }
+
+  out <- do.call(rbind, c(list(listed), composed))
   rownames(out) <- NULL
   out
 }
@@ -120,6 +161,11 @@ eml_custom_units <- function(attributes) {
 #'
 #' `EML::set_attributes()` wants a `col_classes` vector alongside the table, one
 #' entry per attribute, drawn from "numeric", "character", "factor" and "Date".
+#'
+#' A flag or category stored as a number, such as `in_eddy` or `mhw_category`,
+#' and a logical column, are labels rather than quantities, so they are
+#' "character" here to agree with their nominal or ordinal scale in
+#' [eml_attributes()].
 #'
 #' @param env_dat an `sf` POINT object
 #' @param vars columns, or `NULL` for every covariate column
@@ -134,8 +180,12 @@ eml_col_classes <- function(env_dat, vars = NULL) {
   vars <- vars %||% documented_columns(env_dat)
   vapply(vars, function(v) {
     value <- env_dat[[v]]
-    if (is.numeric(value)) "numeric"
-    else if (is.logical(value)) "numeric"
+    # The nominal and ordinal scales do not depend on units, so none are needed.
+    if (is.logical(value) ||
+        (is.numeric(value) && is_label(match_derived(v, NULL)$scale))) {
+      "character"
+    }
+    else if (is.numeric(value)) "numeric"
     else if (is.factor(value)) "factor"
     else if (inherits(value, "Date")) "Date"
     else "character"
@@ -152,16 +202,47 @@ eml_col_classes <- function(env_dat, vars = NULL) {
 describe_column <- function(name, value, units) {
   spec <- match_derived(name, units)
 
-  numeric_like <- is.numeric(value) || is.logical(value)
+  # A logical is a flag whatever its name, and text is a label. Only a ratio or
+  # interval quantity has a numeric domain, a unit and a number type.
+  scale <- if (is.logical(value) || !is.numeric(value)) "nominal" else spec$scale
+  quantity <- !is_label(scale)
   data.frame(
     attributeName = name,
     attributeDefinition = spec$definition,
-    measurementScale = if (numeric_like) "ratio" else "nominal",
-    domain = if (numeric_like) "numericDomain" else "textDomain",
-    unit = if (numeric_like) spec$unit else NA_character_,
-    numberType = if (numeric_like) spec$number else NA_character_,
+    measurementScale = scale,
+    domain = if (quantity) "numericDomain" else "textDomain",
+    unit = if (quantity) spec$unit else NA_character_,
+    numberType = if (quantity) spec$number else NA_character_,
     stringsAsFactors = FALSE
   )
+}
+
+#' Whether a measurement scale is a label rather than a quantity
+#'
+#' @param scale an EML measurement scale
+#' @return `TRUE` for `"nominal"` and `"ordinal"`
+#' @keywords internal
+is_label <- function(scale) {
+  scale %in% c("nominal", "ordinal")
+}
+
+#' The measurement scale of a quantity on its own level
+#'
+#' Interval where the zero is arbitrary: a temperature in Celsius or
+#' Fahrenheit, sea surface height above a chosen datum, and aspect, a compass
+#' bearing whose zero is north by convention. Ratio otherwise. A difference of
+#' any of these, such as an anomaly or a gradient, has a true zero and is ratio,
+#' so this applies only to the column itself and to derivations that keep its
+#' level, such as a lag.
+#'
+#' @param name the column name
+#' @param unit its EML unit, or `NA`
+#' @return `"interval"` or `"ratio"`
+#' @keywords internal
+level_scale <- function(name, unit) {
+  interval <- unit %in% c("celsius", "fahrenheit") ||
+    name %in% c("SSH", "ASPECT")
+  if (interval) "interval" else "ratio"
 }
 
 #' Match a column name against what this package produces
@@ -171,16 +252,44 @@ describe_column <- function(name, value, units) {
 #' matched against the stem, which also yields the source column whose unit the
 #' derived unit is built from.
 #'
+#' A unit given in `units` under the column's own name is used before anything
+#' the registry says. Fixed names such as `speed`, `N`, `radius` and `density`
+#' are common words, and a column of the caller's own under one of them must
+#' not take derivoce's unit over the one the caller gave.
+#'
 #' @param name the column name
 #' @param units named vector of source units
-#' @return a list with `definition`, `unit` and `number`
+#' @return a list with `definition`, `unit`, `number` and `scale`
 #' @keywords internal
 match_derived <- function(name, units) {
+  spec <- match_registry(name, units)
+  given <- source_unit(name, units)
+  if (!is.na(given)) {
+    spec$unit <- given
+    # The unit given may put a fixed-name column on another scale; a derived
+    # difference or rate keeps its ratio scale whatever its unit.
+    if (spec$fixed && !is_label(spec$scale)) {
+      spec$scale <- level_scale(name, given)
+    }
+  }
+  spec$fixed <- NULL
+  spec
+}
+
+#' Look a column name up in the registries
+#'
+#' @param name the column name
+#' @param units named vector of source units
+#' @return a list with `definition`, `unit`, `number`, `scale`, and `fixed`,
+#'   which is `TRUE` unless the column was matched by a suffix
+#' @keywords internal
+match_registry <- function(name, units) {
   fixed <- eml_fixed_registry()
   if (name %in% names(fixed)) {
     entry <- fixed[[name]]
     return(list(definition = entry$definition, unit = entry$unit,
-                number = entry$number %||% "real"))
+                number = entry$number %||% "real",
+                scale = entry$scale %||% "ratio", fixed = TRUE))
   }
 
   for (entry in eml_suffix_registry()) {
@@ -193,14 +302,20 @@ match_derived <- function(name, units) {
       definition = paste0(entry$definition, " Derived by derivoce from `",
                           source, "`."),
       unit = entry$unit(source, units),
-      number = entry$number %||% "real"
+      number = entry$number %||% "real",
+      scale = if (isTRUE(entry$keeps_level)) {
+        level_scale(source, source_unit(source, units))
+      } else entry$scale %||% "ratio",
+      fixed = FALSE
     ))
   }
 
+  unit <- source_unit(name, units)
   list(definition = paste0("`", name, "`: not derived by derivoce, so its ",
                            "meaning and units are not known here and should ",
                            "be described by the data author."),
-       unit = source_unit(name, units), number = "real")
+       unit = unit, number = "real", scale = level_scale(name, unit),
+       fixed = TRUE)
 }
 
 #' Unit of a source column, if the caller supplied one
