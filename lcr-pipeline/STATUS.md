@@ -34,21 +34,25 @@ hydrographic section**, and the section coordinates are not published.
 | File | State |
 |---|---|
 | `README.md` | Method, and where it departs from the paper |
-| `fetch.py` | Daily GLORYS, one file per year per depth, parallel across years, atomic and resumable |
+| `fetch.py` | Daily GLORYS, one file per year per request (box, depth, dataset), parallel across years, atomic and resumable |
 | `track.py` | Seeds every release into one ParticleSet and advects them in a single pass |
-| `run_record.py` | Runs the record as parallel one-year blocks and merges |
+| `run_record.py` | Runs the record as parallel one-year blocks, merges the requested years only, and writes the parameters and versions beside the output |
 | `diagnose.py` | Survival, exit boundary, occupancy, box sweeps for one configuration |
 | `compare.py` | Several configurations side by side |
 | `sweep_boxes.py` | Arrival-box placements scored against the published series |
 | `reliability.py` | Split-half reliability: signal against counting noise |
 | `validate.py` | Deseasonalized correlation, autocorrelation-adjusted significance |
-| `tests/` | 50 tests (`pytest tests/`) |
+| `tests/` | 72 tests (`pytest tests/`) |
 | `data/lcr_published.csv` | 260 months, 1993-2014, exported from datamatch |
 
 `parcels 3.1.4`, `copernicusmarine 2.2.3`, `pytest 9.1.1` in `~/miniconda3`.
 
 On disk: 1993-2014 at 47.374 m (~4 GB), plus 1995-1998 at 0.494, 55.764 and
-92.326 m under `data/small/` at the old smaller domain. All gitignored.
+92.326 m under `data/small/` at the old smaller domain. All gitignored. These
+were written under the older name `glorys_<year>_<depth>m.nc`, which did not
+record the box, and are no longer read. To reuse them, confirm each file's
+longitude and latitude extent matches `BOX` in `fetch.py`, then rename it to
+`fetch.velocity_file(year, depth).name`; otherwise refetch.
 Trajectories for 1993-1997 are in `output/`.
 
 ## Use 47.374 m

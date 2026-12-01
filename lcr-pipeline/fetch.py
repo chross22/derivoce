@@ -1,9 +1,13 @@
-"""Fetch daily GLORYS surface velocities for the LCR reproduction.
+"""Fetch daily GLORYS velocities on one level for the LCR reproduction.
 
 One file per year, because the full record is ~4 GB and a single request that
-size is fragile. Already-fetched years are skipped, so this is resumable.
+size is fragile. Already-fetched years are skipped, so this is resumable. A
+file is reused only if it was fetched with the same request: the box, level,
+dataset and variables are part of its name (see velocity_file).
 """
 import argparse
+import hashlib
+import json
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -30,15 +34,50 @@ DATA = Path(__file__).parent / "data"
 SURFACE = 0.494
 DEPTH_TOLERANCE = 0.02
 
+# The level every entry point defaults to. The surface fails silently: Ekman
+# drift carries particles offshore and about 1% reach the Scotian box, a series
+# of near-zero counts that looks like a real absence of transport. Below about
+# 65 m the shelf is masked as land. 47.374 m is the level between the two; see
+# STATUS.md, "Use 47.374 m".
+DEFAULT_DEPTH = 47.374
 
-def velocity_file(year: int, depth: float) -> Path:
-    """Depth is part of the name, so runs at different levels do not collide."""
-    return DATA / f"glorys_{year}_{depth:g}m.nc"
+VARIABLES = ("uo", "vo")
 
 
-def fetch_year(year: int, depth: float, overwrite: bool = False) -> Path:
+def request_spec(depth: float, box: dict = BOX) -> dict:
+    """Everything that determines what a fetched file contains, except the year."""
+    return dict(
+        dataset=DATASET,
+        variables=list(VARIABLES),
+        lon=[float(v) for v in box["lon"]],
+        lat=[float(v) for v in box["lat"]],
+        min_depth=round(depth * (1 - DEPTH_TOLERANCE), 6),
+        max_depth=round(depth * (1 + DEPTH_TOLERANCE), 6),
+    )
+
+
+def request_key(depth: float, box: dict = BOX) -> str:
+    """Short digest of request_spec, stable across dict key order."""
+    spec = json.dumps(request_spec(depth, box), sort_keys=True)
+    return hashlib.sha1(spec.encode()).hexdigest()[:8]
+
+
+def velocity_file(year: int, depth: float, box: dict = BOX) -> Path:
+    """The cached file for one year of one request.
+
+    The name carries the year, the level and a digest of the full request, so a
+    change to the box, dataset or variables names a different file and forces a
+    fetch. Before this, the name carried only year and depth, and a file fetched
+    for an earlier box was reused silently. Files under that older name
+    (glorys_YYYY_<depth>m.nc) are ignored, because their box is unknown.
+    """
+    return DATA / f"glorys_{year}_{depth:g}m_{request_key(depth, box)}.nc"
+
+
+def fetch_year(year: int, depth: float, overwrite: bool = False,
+               box: dict = BOX) -> Path:
     DATA.mkdir(exist_ok=True)
-    out = velocity_file(year, depth)
+    out = velocity_file(year, depth, box)
     if out.exists() and out.stat().st_size > 0 and not overwrite:
         print(f"  {year}: already have it, skipping")
         return out
@@ -53,11 +92,11 @@ def fetch_year(year: int, depth: float, overwrite: bool = False) -> Path:
     cmd = [
         "copernicusmarine", "subset",
         "--dataset-id", DATASET,
-        "--variable", "uo", "--variable", "vo",
-        "--minimum-longitude", str(BOX["lon"][0]),
-        "--maximum-longitude", str(BOX["lon"][1]),
-        "--minimum-latitude", str(BOX["lat"][0]),
-        "--maximum-latitude", str(BOX["lat"][1]),
+        *[arg for v in VARIABLES for arg in ("--variable", v)],
+        "--minimum-longitude", str(box["lon"][0]),
+        "--maximum-longitude", str(box["lon"][1]),
+        "--minimum-latitude", str(box["lat"][0]),
+        "--maximum-latitude", str(box["lat"][1]),
         "--minimum-depth", str(depth * (1 - DEPTH_TOLERANCE)),
         "--maximum-depth", str(depth * (1 + DEPTH_TOLERANCE)),
         "--start-datetime", f"{year}-01-01",
@@ -78,17 +117,21 @@ def fetch_year(year: int, depth: float, overwrite: bool = False) -> Path:
     return out
 
 
-def main() -> None:
+def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--start", required=True, help="YYYY-MM-DD")
     p.add_argument("--end", required=True, help="YYYY-MM-DD")
-    p.add_argument("--depth", type=float, default=SURFACE,
-                   help="metres; must be a GLORYS level. 0.494 is the surface, "
-                        "92.326 is the level nearest 100 m")
+    p.add_argument("--depth", type=float, default=DEFAULT_DEPTH,
+                   help="metres; must be a GLORYS level. Default 47.374; 0.494 "
+                        "is the surface, 92.326 is the level nearest 100 m")
     p.add_argument("--overwrite", action="store_true")
     p.add_argument("--jobs", type=int, default=4,
                    help="years to fetch at once; each is a separate request")
-    args = p.parse_args()
+    return p
+
+
+def main() -> None:
+    args = parser().parse_args()
 
     years = list(range(int(args.start[:4]), int(args.end[:4]) + 1))
     print(f"fetching {len(years)} year(s) at {args.depth} m, {args.jobs} at a time")

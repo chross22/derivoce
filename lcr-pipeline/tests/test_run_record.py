@@ -63,3 +63,42 @@ class TestMissingFiles:
         gaps = run_record.missing_files(range(1995, 1998), 47.374)
         assert len(gaps) == len(set(gaps))
         assert len(gaps) == 6  # 1995..2000
+
+
+class TestFinish:
+    """The merge and the run record."""
+
+    def release_csv(self, outdir, year, tag="_47.374m", particles=100):
+        import pandas as pd
+        pd.DataFrame([dict(DATE=f"{year}-01-01", YEAR=year, MONTH=1,
+                           released=particles, labrador=60, scotian=40)]
+                     ).to_csv(outdir / f"lcr_releases_{year}01_{year}12{tag}.csv",
+                              index=False)
+
+    def test_only_the_requested_years_are_merged(self, tmp_path):
+        """A block left in output/ by an earlier run must not join the record."""
+        import pandas as pd
+        for y in (1990, 1995, 1996):
+            self.release_csv(tmp_path, y)
+        csv = run_record.finish(range(1995, 1997), dict(depth=47.374), tmp_path)
+        assert pd.read_csv(csv)["YEAR"].tolist() == [1995, 1996]
+
+    def test_a_missing_block_is_an_error(self, tmp_path):
+        self.release_csv(tmp_path, 1995)
+        with pytest.raises(SystemExit, match="1996"):
+            run_record.finish(range(1995, 1997), dict(depth=47.374), tmp_path)
+
+    def test_the_record_carries_parameters_and_versions(self, tmp_path):
+        import json
+
+        import pandas as pd
+        self.release_csv(tmp_path, 1995)
+        params = dict(start=1995, end=1995, depth=47.374, particles=100,
+                      every_days=7)
+        csv = run_record.finish(range(1995, 1996), params, tmp_path)
+        meta = json.loads(csv.with_suffix(".json").read_text())
+        assert meta["status"] == "unvalidated"
+        assert meta["parameters"]["particles"] == 100
+        assert meta["parameters"]["every_days"] == 7
+        assert meta["versions"]["parcels"]
+        assert (pd.read_csv(csv)["validation"] == "unvalidated").all()

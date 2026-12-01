@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
+from fetch import DEFAULT_DEPTH
 from validate import PUBLISHED, deseasonalize
 
 HERE = Path(__file__).parent
@@ -93,10 +94,14 @@ def score(g: pd.DataFrame, pub: pd.DataFrame) -> tuple:
     return float(np.corrcoef(a, b)[0, 1]), len(m)
 
 
-def main() -> None:
+def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--depth", type=float, default=47.374)
-    args = p.parse_args()
+    p.add_argument("--depth", type=float, default=DEFAULT_DEPTH)
+    return p
+
+
+def main() -> None:
+    args = parser().parse_args()
 
     print("loading trajectories")
     lon, lat, dates = load_blocks(args.depth)

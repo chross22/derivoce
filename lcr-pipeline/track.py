@@ -14,7 +14,11 @@ them one at a time would recompile the kernel and re-walk the same velocity
 fields for each; staggering the start times inside one set does not.
 """
 import argparse
-from datetime import datetime, timedelta
+import json
+import platform
+import subprocess
+from datetime import datetime, timedelta, timezone
+from importlib import metadata
 from pathlib import Path
 
 import numpy as np
@@ -23,7 +27,8 @@ import xarray as xr
 from parcels import (AdvectionRK4, FieldSet, JITParticle, ParticleSet,
                      StatusCode, Variable)
 
-from fetch import SURFACE, velocity_file
+from fetch import (BOX, DATASET, DEFAULT_DEPTH, DEPTH_TOLERANCE, request_spec,
+                   velocity_file)
 
 DATA = Path(__file__).parent / "data"
 OUT = Path(__file__).parent / "output"
@@ -38,6 +43,22 @@ LABRADOR = dict(lon=(-56.0, -52.0), lat=(50.0, 52.0))
 SCOTIAN = dict(lon=(-66.0, -59.0), lat=(42.5, 45.5))
 
 TRACK_DAYS = 3 * 365
+
+# The column the monthly index is written under (README: YEAR,MONTH,LCR_extended).
+INDEX_COLUMN = "LCR_extended"
+
+# Written into every output row and into the metadata. Over 1993-1997 the
+# recomputed series does not track Jutras et al. (2023): deseasonalized
+# r = +0.18, 95% CI [-0.13, +0.28]. See docs/lcr-extension-experiment.md.
+STATUS = "unvalidated"
+STATUS_NOTE = (
+    "Not validated. Over 1993-1997 this series does not reproduce Jutras et al. "
+    "(2023): deseasonalized r = +0.18, 95% CI [-0.13, +0.28], 56 months. Do not "
+    "use as a covariate. See docs/lcr-extension-experiment.md and "
+    "lcr-pipeline/STATUS.md.")
+
+VERSIONED = ("parcels", "numpy", "pandas", "xarray", "scipy", "zarr",
+             "netCDF4", "copernicusmarine")
 
 
 class LCRParticle(JITParticle):
@@ -61,7 +82,7 @@ def DeleteOnError(particle, fieldset, time):  # noqa: N802 (parcels kernel namin
         particle.delete()
 
 
-def build_fieldset(years: list[int], depth: float = SURFACE) -> FieldSet:
+def build_fieldset(years: list[int], depth: float = DEFAULT_DEPTH) -> FieldSet:
     """One fieldset spanning every year needed, so trajectories cross year ends."""
     files = [velocity_file(y, depth) for y in years]
     missing = [f.name for f in files if not f.exists()]
@@ -229,21 +250,92 @@ def to_monthly(per_release: pd.DataFrame) -> pd.DataFrame:
     grouped = (per_release.groupby(["YEAR", "MONTH"], as_index=False)
                .agg(releases=("released", "size"), released=("released", "sum"),
                     labrador=("labrador", "sum"), scotian=("scotian", "sum")))
-    grouped["index"] = ((grouped["labrador"] - grouped["scotian"])
-                        / grouped["released"].where(grouped["released"] > 0))
+    grouped[INDEX_COLUMN] = ((grouped["labrador"] - grouped["scotian"])
+                             / grouped["released"].where(grouped["released"] > 0))
     return grouped.sort_values(["YEAR", "MONTH"]).reset_index(drop=True)
 
 
-def main() -> None:
+def package_versions() -> dict:
+    """Interpreter and package versions; None for a package not installed."""
+    out = {"python": platform.python_version()}
+    for name in VERSIONED:
+        try:
+            out[name] = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            out[name] = None
+    return out
+
+
+def git_state() -> dict:
+    """Commit of the code that produced the output, and whether it was edited."""
+    here = Path(__file__).parent
+    try:
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=here,
+                                capture_output=True, text=True, check=True
+                                ).stdout.strip()
+        dirty = bool(subprocess.run(["git", "status", "--porcelain", "."],
+                                    cwd=here, capture_output=True, text=True,
+                                    check=True).stdout.strip())
+        return dict(commit=commit, uncommitted_changes=dirty)
+    except (OSError, subprocess.CalledProcessError):
+        return dict(commit=None, uncommitted_changes=None)
+
+
+def run_metadata(params: dict) -> dict:
+    """What produced an output file: settings, regions, code and versions."""
+    depth = params.get("depth", DEFAULT_DEPTH)
+    return dict(
+        status=STATUS,
+        note=STATUS_NOTE,
+        created_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        parameters=dict(params),
+        dataset=DATASET,
+        velocity_request=request_spec(depth),
+        depth_tolerance=DEPTH_TOLERANCE,
+        box={k: list(v) for k, v in BOX.items()},
+        release=[list(end) for end in RELEASE],
+        labrador={k: list(v) for k, v in LABRADOR.items()},
+        scotian={k: list(v) for k, v in SCOTIAN.items()},
+        track_days=TRACK_DAYS,
+        versions=package_versions(),
+        code=git_state(),
+    )
+
+
+def write_index(monthly: pd.DataFrame, csv: Path, params: dict) -> Path:
+    """Write the monthly index, marked unvalidated, and its metadata beside it.
+
+    The mark is a column rather than a comment header so that the CSV still
+    reads with any plain CSV reader and still joins on YEAR/MONTH, and so that
+    it survives being copied away from this directory. The metadata goes to the
+    same name with a .json suffix. Returns the metadata path.
+    """
+    out = monthly.copy()
+    out["validation"] = STATUS
+    out.to_csv(csv, index=False)
+    meta = run_metadata(params)
+    meta["months"] = int(len(out))
+    meta["releases"] = int(out["releases"].sum()) if "releases" in out else None
+    path = Path(csv).with_suffix(".json")
+    path.write_text(json.dumps(meta, indent=2, default=str) + "\n")
+    return path
+
+
+def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--start", required=True, help="first release, YYYY-MM-DD")
     p.add_argument("--end", required=True, help="last release, YYYY-MM-DD")
     p.add_argument("--particles", type=int, default=200)
     p.add_argument("--every-days", type=int, default=7,
                    help="release interval in days; the paper used 7")
-    p.add_argument("--depth", type=float, default=SURFACE,
-                   help="GLORYS level to advect on; must already be fetched")
-    args = p.parse_args()
+    p.add_argument("--depth", type=float, default=DEFAULT_DEPTH,
+                   help="GLORYS level to advect on; must already be fetched. "
+                        "Default 47.374; see STATUS.md before changing it")
+    return p
+
+
+def main() -> None:
+    args = parser().parse_args()
 
     OUT.mkdir(exist_ok=True)
     start = datetime.fromisoformat(args.start)
@@ -270,12 +362,16 @@ def main() -> None:
     for row in df.itertuples():
         print(f"  {row.YEAR}-{row.MONTH:02d}  {row.releases} release(s)  "
               f"labrador {row.labrador}  scotian {row.scotian}  "
-              f"index {row.index:.3f}")
+              f"index {getattr(row, INDEX_COLUMN):.3f}")
 
     per_release.to_csv(OUT / f"lcr_releases{span}{tag}.csv", index=False)
     csv = OUT / f"lcr_extended{span}{tag}.csv"
-    df.to_csv(csv, index=False)
+    params = vars(args) | dict(
+        velocity_files=[velocity_file(y, args.depth).name for y in years])
+    meta = write_index(df, csv, params)
     print(f"\nwrote {csv}  ({len(df)} months from {len(per_release)} releases)")
+    print(f"      {meta.name}  (parameters and versions)")
+    print(f"      status: {STATUS}. {STATUS_NOTE}")
 
 
 if __name__ == "__main__":

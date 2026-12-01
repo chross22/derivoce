@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from fetch import DEFAULT_DEPTH
 from sweep_boxes import inside, load_blocks, monthly
 from track import LABRADOR, SCOTIAN
 from validate import deseasonalize
@@ -44,11 +45,15 @@ def split_half(dates, lab, sco, seed: int) -> float:
     return float(np.corrcoef(x, y)[0, 1])
 
 
-def main() -> None:
+def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--depth", type=float, default=47.374)
+    p.add_argument("--depth", type=float, default=DEFAULT_DEPTH)
     p.add_argument("--draws", type=int, default=200)
-    args = p.parse_args()
+    return p
+
+
+def main() -> None:
+    args = parser().parse_args()
 
     print("loading trajectories")
     lon, lat, dates = load_blocks(args.depth)

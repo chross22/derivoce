@@ -21,6 +21,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from fetch import DEFAULT_DEPTH
+
 HERE = Path(__file__).parent
 PUBLISHED = HERE / "data" / "lcr_published.csv"
 
@@ -46,6 +48,10 @@ def load_pair(published: Path, recomputed: Path) -> pd.DataFrame:
     new = pd.read_csv(recomputed)
     pub.columns = [c.upper() for c in pub.columns]
     new.columns = [c.upper() for c in new.columns]
+    # track.py writes the index as LCR_extended; outputs from before that
+    # change call it index. Either is compared as INDEX.
+    if "LCR_EXTENDED" in new.columns and "INDEX" not in new.columns:
+        new = new.rename(columns={"LCR_EXTENDED": "INDEX"})
 
     merged = pub.merge(new, on=["YEAR", "MONTH"], how="inner")
     if merged.empty:
@@ -166,12 +172,16 @@ def lagged(a: np.ndarray, b: np.ndarray, max_lag: int = 12) -> tuple:
     return best_lag, best_r, rows
 
 
-def main() -> None:
+def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--depth", type=float, default=0.494)
+    p.add_argument("--depth", type=float, default=DEFAULT_DEPTH)
     p.add_argument("--published", default=str(PUBLISHED))
     p.add_argument("--recomputed", default=None)
-    args = p.parse_args()
+    return p
+
+
+def main() -> None:
+    args = parser().parse_args()
 
     recomputed = (Path(args.recomputed) if args.recomputed
                   else HERE / "output" / f"lcr_extended_{args.depth:g}m.csv")

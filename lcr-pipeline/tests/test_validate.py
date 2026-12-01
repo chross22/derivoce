@@ -202,3 +202,16 @@ class TestBootstrap:
     def test_short_series_returns_nan_rather_than_a_false_interval(self):
         lo, hi = validate.block_bootstrap_ci(np.arange(10.0), np.arange(10.0))
         assert np.isnan(lo) and np.isnan(hi)
+
+
+class TestLoadPairColumns:
+    def test_reads_the_lcr_extended_column(self, tmp_path):
+        """track.py and run_record.py write LCR_extended, as the README says."""
+        pub = tmp_path / "pub.csv"
+        new = tmp_path / "new.csv"
+        frame = pd.DataFrame({"YEAR": [1995, 1995], "MONTH": [1, 2]})
+        frame.assign(LCR=[0.1, 0.2]).to_csv(pub, index=False)
+        frame.assign(LCR_extended=[0.4, 0.5],
+                     validation="unvalidated").to_csv(new, index=False)
+        out = validate.load_pair(pub, new)
+        assert out["INDEX"].tolist() == [0.4, 0.5]

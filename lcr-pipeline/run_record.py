@@ -22,8 +22,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from fetch import SURFACE, velocity_file
-from track import TRACK_DAYS, to_monthly
+from fetch import DEFAULT_DEPTH, velocity_file
+from track import STATUS, TRACK_DAYS, to_monthly, write_index
 
 HERE = Path(__file__).parent
 OUT = HERE / "output"
@@ -77,16 +77,65 @@ def run_block(year: int, depth: float, particles: int, every: int) -> tuple:
     return year, done.returncode, done.stderr[-1500:] if done.returncode else ""
 
 
-def main() -> None:
+def block_output(year: int, depth: float, outdir: Path = OUT) -> list[Path]:
+    """The per-release CSV that track.py wrote for one block of releases.
+
+    track.py names it lcr_releases_<first YYYYMM>_<last YYYYMM>_<depth>m.csv;
+    a block of year Y starts and ends in Y.
+    """
+    return sorted(outdir.glob(
+        f"lcr_releases_{year}[0-9][0-9]_{year}[0-9][0-9]_{depth:g}m.csv"))
+
+
+def finish(years: range, params: dict, outdir: Path = OUT) -> Path:
+    """Merge the blocks for `years` only, and write the record and its metadata.
+
+    Merging every lcr_releases_* file in the directory would also take in blocks
+    left by earlier runs, at other settings or outside the requested span, with
+    nothing in the output to show it.
+    """
+    depth = params.get("depth", DEFAULT_DEPTH)
+    parts, missing = [], []
+    for y in years:
+        found = block_output(y, depth, outdir)
+        if len(found) != 1:
+            missing.append(y)
+        parts.extend(found)
+    if missing:
+        raise SystemExit(
+            f"expected one per-release file per year; none or several for "
+            f"{missing} in {outdir}")
+
+    per_release = pd.concat([pd.read_csv(f) for f in parts], ignore_index=True)
+    per_release = per_release.drop_duplicates(["DATE"]).sort_values("DATE")
+    monthly = to_monthly(per_release)
+
+    needed = sorted({v for y in years for v in block_years(y)})
+    record = dict(params) | dict(
+        blocks=[f.name for f in parts],
+        velocity_files=[velocity_file(v, depth).name for v in needed])
+    csv = outdir / f"lcr_extended_{depth:g}m.csv"
+    meta = write_index(monthly, csv, record)
+    print(f"\nwrote {csv}  ({len(monthly)} months from {len(per_release)} releases)")
+    print(f"      {meta.name}  (parameters and versions); status: {STATUS}")
+    return csv
+
+
+def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--start", type=int, required=True, help="first release year")
     p.add_argument("--end", type=int, required=True, help="last release year")
-    p.add_argument("--depth", type=float, default=SURFACE)
+    p.add_argument("--depth", type=float, default=DEFAULT_DEPTH,
+                   help="GLORYS level; default 47.374, see STATUS.md")
     p.add_argument("--particles", type=int, default=100)
     p.add_argument("--every-days", type=int, default=7)
     p.add_argument("--jobs", type=int, default=4,
                    help="concurrent blocks; limited by memory, not cores")
-    args = p.parse_args()
+    return p
+
+
+def main() -> None:
+    args = parser().parse_args()
 
     years = range(args.start, args.end + 1)
     gaps = missing_files(years, args.depth)
@@ -120,18 +169,7 @@ def main() -> None:
     if failed:
         raise SystemExit(f"failed years: {sorted(failed)}. Rerun to redo them.")
 
-    tag = f"_{args.depth:g}m"
-    parts = sorted(OUT.glob(f"lcr_releases_*{tag}.csv"))
-    if not parts:
-        raise SystemExit("no per-release output to merge")
-
-    per_release = pd.concat([pd.read_csv(f) for f in parts], ignore_index=True)
-    per_release = per_release.drop_duplicates(["DATE"]).sort_values("DATE")
-    monthly = to_monthly(per_release)
-
-    csv = OUT / f"lcr_extended{tag}.csv"
-    monthly.to_csv(csv, index=False)
-    print(f"\nwrote {csv}  ({len(monthly)} months from {len(per_release)} releases)")
+    finish(years, vars(args))
     print(f"next: python validate.py --depth {args.depth:g}")
 
 

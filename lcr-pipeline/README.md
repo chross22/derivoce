@@ -7,7 +7,10 @@ it can run to the present.
 **Separate from the R package on purpose.** derivoce needs only `sf` and `terra`.
 Making it depend on a Python scientific stack would break `R CMD check` anywhere
 that stack is missing. The boundary between the two is a CSV: this writes
-`YEAR,MONTH,LCR_extended`, which joins on date like any other monthly index.
+`YEAR,MONTH,...,LCR_extended,validation`, which joins on date like any other
+monthly index. Every row carries `validation = unvalidated`, and a JSON file of
+the same name beside it records the status, every parameter, the regions, the
+git commit and the package versions that produced it.
 
 Why Python at all: an earlier attempt reused derivoce's own RK4 advection on
 monthly fields and failed, for reasons recorded in
@@ -53,7 +56,12 @@ python diagnose.py --depth 47.374
 python validate.py --depth 47.374
 ```
 
-`fetch.py` writes one NetCDF per year per depth to `data/`. Trajectories run
+`fetch.py` writes one NetCDF per year per depth to `data/`, named
+`glorys_<year>_<depth>m_<key>.nc`, where `<key>` is a digest of the box,
+dataset, variables and depth band. A file is reused only for the same request;
+a change to the box fetches again. Files under the older name
+`glorys_<year>_<depth>m.nc` are ignored, because the box they hold is unknown.
+Every script defaults to `--depth 47.374`. Trajectories run
 three years past the last release, so releases in year Y need Y through Y+3.
 
 Step 3 is not optional. A correlation says a configuration is wrong but not why;

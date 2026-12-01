@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import xarray as xr
 
-from fetch import BOX, SURFACE
+from fetch import BOX, DEFAULT_DEPTH
 from track import LABRADOR, SCOTIAN, RELEASE, TRACK_DAYS
 
 OUT = Path(__file__).parent / "output"
@@ -122,12 +122,16 @@ def sweep(lon: np.ndarray, lat: np.ndarray, n: int) -> None:
               f"{'#' * int(40 * h / n)}{flag}")
 
 
-def main() -> None:
+def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--depth", type=float, default=SURFACE)
+    p.add_argument("--depth", type=float, default=DEFAULT_DEPTH)
     p.add_argument("--start", default="199501", help="YYYYMM of first release")
     p.add_argument("--end", default="199512", help="YYYYMM of last release")
-    args = p.parse_args()
+    return p
+
+
+def main() -> None:
+    args = parser().parse_args()
 
     traj = load(args.depth, args.start, args.end)
     lon, lat = traj["lon"].values, traj["lat"].values

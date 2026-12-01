@@ -15,8 +15,12 @@ on:
     paths:
       - 'tools/**'
       - 'R/**'
+      - 'man/**'
+      - 'vignettes/**'
       - 'docs/**'
+      - 'lcr-pipeline/**'
       - 'README.md'
+      - 'NEWS.md'
       - 'DESCRIPTION'
       - 'inst/CITATION'
 
@@ -24,6 +28,13 @@ permissions:
   contents: read
   issues: write
 
+# Pinned to a commit, not @main, so a change in distsamp cannot change this
+# check without a commit here. b1d614f is distsamp main as of 2026-11-12
+# (distsamp has no tags). The engine is fetched by a second checkout inside the
+# reusable workflow, whose ref defaults to main, so it is pinned too. To update,
+# change both SHAs together.
 jobs:
   citations:
-    uses: chross22/distsamp/.github/workflows/citation-check-reusable.yaml@main
+    uses: chross22/distsamp/.github/workflows/citation-check-reusable.yaml@b1d614ff505046133e22f3f0f2e7d6bd121525ce
+    with:
+      engine-ref: b1d614ff505046133e22f3f0f2e7d6bd121525ce

@@ -188,7 +188,7 @@ class TestToMonthly:
         assert len(out) == 1
         assert out.loc[0, "releases"] == 2
         assert out.loc[0, "released"] == 200
-        assert out.loc[0, "index"] == pytest.approx((60 - 40) / 200)
+        assert out.loc[0, "LCR_extended"] == pytest.approx((60 - 40) / 200)
 
     def test_no_duplicate_year_month_keys_survive(self):
         """validate.py merges on YEAR/MONTH, so duplicates would mis-pair."""
@@ -213,7 +213,7 @@ class TestToMonthly:
                  released=90, labrador=0, scotian=0),
         ])
         out = track.to_monthly(per_release)
-        assert out.loc[0, "index"] == pytest.approx(10 / 100)
+        assert out.loc[0, "LCR_extended"] == pytest.approx(10 / 100)
 
     def test_month_with_no_releases_is_absent_not_zero(self):
         """A gap must not be reported as an index of zero, which is a real value."""
@@ -246,5 +246,52 @@ class TestToMonthly:
             dict(DATE=datetime(1995, 1, 1), YEAR=1995, MONTH=1,
                  released=100, labrador=5, scotian=80),
         ])
-        assert track.to_monthly(retroflecting).loc[0, "index"] > 0
-        assert track.to_monthly(continuing).loc[0, "index"] < 0
+        assert track.to_monthly(retroflecting).loc[0, "LCR_extended"] > 0
+        assert track.to_monthly(continuing).loc[0, "LCR_extended"] < 0
+
+
+class TestOutputColumn:
+    def test_the_index_column_is_named_as_the_readme_says(self):
+        """README: this writes YEAR,MONTH,LCR_extended."""
+        per_release = pd.DataFrame([
+            dict(DATE=datetime(1995, 1, 1), YEAR=1995, MONTH=1,
+                 released=100, labrador=60, scotian=40),
+        ])
+        out = track.to_monthly(per_release)
+        assert "LCR_extended" in out.columns
+        assert "index" not in out.columns
+
+
+class TestWriteIndex:
+    def monthly(self):
+        return track.to_monthly(pd.DataFrame([
+            dict(DATE=datetime(1995, 1, 1), YEAR=1995, MONTH=1,
+                 released=100, labrador=60, scotian=40),
+            dict(DATE=datetime(1995, 2, 1), YEAR=1995, MONTH=2,
+                 released=100, labrador=50, scotian=40),
+        ]))
+
+    def test_every_row_is_marked_unvalidated(self, tmp_path):
+        """The file travels without the docs; the mark has to be in it."""
+        csv = tmp_path / "lcr_extended_47.374m.csv"
+        track.write_index(self.monthly(), csv, dict(depth=47.374))
+        back = pd.read_csv(csv)
+        assert (back["validation"] == "unvalidated").all()
+        assert "LCR_extended" in back.columns
+
+    def test_metadata_records_status_parameters_and_versions(self, tmp_path):
+        import json
+        csv = tmp_path / "lcr_extended_47.374m.csv"
+        meta_path = track.write_index(self.monthly(), csv,
+                                      dict(depth=47.374, particles=100))
+        meta = json.loads(meta_path.read_text())
+        assert meta_path == csv.with_suffix(".json")
+        assert meta["status"] == "unvalidated"
+        assert meta["parameters"]["depth"] == 47.374
+        assert meta["parameters"]["particles"] == 100
+        assert meta["box"] == {k: list(v) for k, v in track.BOX.items()}
+        assert meta["labrador"] and meta["scotian"] and meta["release"]
+        assert meta["track_days"] == track.TRACK_DAYS
+        for pkg in ("python", "parcels", "numpy", "pandas", "xarray"):
+            assert meta["versions"][pkg], pkg
+        assert meta["months"] == 2
