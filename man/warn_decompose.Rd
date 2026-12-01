@@ -7,7 +7,7 @@
 warn_decompose(short, thin, total, degree)
 }
 \arguments{
-\item{short}{cells with fewer steps than the trend needs}
+\item{short}{cells with fewer values than the trend needs}
 
 \item{thin}{cells whose seasonal term rests on one year}
 

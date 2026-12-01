@@ -23,7 +23,10 @@ velocity columns at the shallower level, in m/s}
 
 \item{deep}{the same for the deeper level}
 
-\item{depths}{the two depths in metres, shallower first}
+\item{depths}{the depths of the two levels in metres, shallower first, each a
+number or the name of a per-row depth column, as in \code{\link[=buoyancy_frequency]{buoyancy_frequency()}}.
+Pass the same as was used for the stratification, so shear and \eqn{N^2}
+span the same layer}
 
 \item{stratification}{name of an \eqn{N^2} column, in s^-2, as produced by
 \code{\link[=buoyancy_frequency]{buoyancy_frequency()}}}
@@ -76,15 +79,21 @@ It is undefined where the column is not stably stratified, since \eqn{N} is
 then not a frequency. Those cells come back \code{NA} rather than as a very large
 rate, which is what dividing by a vanishing \eqn{N} would otherwise produce
 and which would look like intense instability exactly where the assumption
-has failed.
+has failed. A warning gives the number and share of such cells whenever there
+are any. Cells with no stratification at all (land, or missing data) are
+\code{NA} too but are not counted as unstable.
+
+The Coriolis parameter needs latitude in degrees. Points in a projected CRS
+are transformed to longitude-latitude for it, and points with no CRS are an
+error, since their second coordinate could be a northing in metres.
 }
 
 \section{Experimental}{
 
-Shear and stratification come from two fixed depths shared by every cell, so
-where the water is shallower than the deeper level, or the column is not
-close to two layers, the rate does not describe it (\code{docs/audit.md}, item
-16).
+Shear and stratification are bulk differences across one layer between two
+levels, so where the column is not close to two layers the rate does not
+describe it. The quasi-geostrophic, uniform-stratification formula has not
+been checked against a resolved instability calculation on this shelf.
 
 Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
 }

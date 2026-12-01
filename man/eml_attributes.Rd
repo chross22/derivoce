@@ -57,6 +57,28 @@ obvious hole in it.
 
 Source columns that this package did not create are described as
 \code{"not derived by derivoce"} for the same reason. They are yours to document.
+
+A unit given in \code{units} under a column's own name is used for that column
+before anything this package would say. Some derivoce names, such as
+\code{speed}, \code{N}, \code{radius} and \code{density}, are common words, and a column of
+yours under one of them is otherwise described as derivoce's.
+
+A temporal gradient (\verb{<var>_tgrad}) is a rate per hour, day, month or year,
+set by \code{per} in \code{\link[=temporal_gradient]{temporal_gradient()}}, and the column name does not record
+which. Its unit is \code{NA} until given, for example
+\code{units = c(SST_tgrad = "celsiusPerMonth")}.
+}
+
+\section{Measurement scale}{
+
+A quantity is \code{"ratio"} unless its zero is arbitrary, when it is
+\code{"interval"}: a temperature in Celsius or Fahrenheit, sea surface height,
+aspect, sigma-theta, and lags and trailing means, minima, maxima, medians
+and sums of these. A difference, rate or spread of any of them (an anomaly,
+a gradient, a standard deviation) has a true zero and is ratio. Flags and
+labels (\code{in_eddy}, \code{polarity}, \code{mhw_event}, logical columns) are
+\code{"nominal"} and \code{mhw_category} is \code{"ordinal"}; these carry a \code{textDomain}
+and no unit, since EML gives a unit only to a quantity.
 }
 
 \section{Custom units}{

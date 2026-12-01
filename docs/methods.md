@@ -209,17 +209,17 @@ list:
 
 | Function | Reason | Audit item |
 |---|---|---|
-| `ftle()` | Fixed-step trajectories through gridded velocity; checked against an analytic strain field only | 2, 34, 50 to 52 |
-| `fsle()` | Separation time quantised to the step, biasing the exponent low | 20 |
-| `residence_time()` | Censored values carry no indicator | 21 |
-| `detect_eddies()`, `distance_to_eddy()` | Patch labelling and radius are the package's own; polarity not corrected south of the equator | 23 |
-| `front_frequency()`, `distance_to_front()` | The default quantile threshold always finds fronts | 22 |
-| `marine_heatwave()` | Monthly climatology, gap bridging before the minimum duration, per-row category: departures from Hobday et al. (2016) | 10, 11 |
-| `decompose_covariate()` | Seasonal fit allowed one residual degree of freedom; no standard error on the slope; a missing calendar month stops the fit | 13, 14 |
-| `eady_growth_rate()` | Two fixed depths shared by every cell | 16 |
-| `water_mass_fraction()` | Own construction; endmember names unchecked, clamping silent, example endmembers uncited | 17 |
+| `ftle()` | Fixed-step trajectories through gridded velocity; net contraction reported as zero; checked against an analytic strain field only | 2, 34, 50 to 52 |
+| `fsle()` | Shares `ftle()`'s fixed-step trajectories; the crossing time is interpolated within a step on the assumption of exponential growth; checked against an analytic strain field only | 20 (corrected) |
+| `residence_time()` | Exit is detected once per step, so a residence time is resolved only to `step_hours`; checked against analytic crossing times in a steady current only. Censored values are flagged in `<name>_censored` | 21 (corrected) |
+| `detect_eddies()`, `distance_to_eddy()` | Patch labelling and radius are the package's own construction, checked against synthetic Gaussian vortices rather than an eddy atlas. Polarity is taken by hemisphere | 23 (corrected) |
+| `front_frequency()`, `distance_to_front()` | Plain gradient threshold without the contextual filtering of Belkin and O'Reilly (2009); the default contrast floor (`min_gradient`, 1.5 times the median gradient) is a heuristic set on synthetic fields, not calibrated against an observed front climatology | 22 (corrected) |
+| `marine_heatwave()` | Monthly step-function climatology and threshold rather than the smoothed 11-day day-of-year window; no minimum baseline length; gaps not interpolated; not checked against the reference implementation (heatwaveR) | 10 (corrected), 11 (documented) |
+| `decompose_covariate()` | Fixed monthly seasonal step function and polynomial trend; `slope_se` assumes independent residuals and so understates trend uncertainty in autocorrelated data; not validated against STL | 13, 14 (corrected) |
+| `eady_growth_rate()` | Bulk shear and stratification across one layer between two levels; the quasi-geostrophic formula is not checked against a resolved instability calculation on this shelf | 16, 35 (corrected) |
+| `water_mass_fraction()` | Two-endmember mixing line with normalised axes is the package's own construction, not checked against a published decomposition; the example endmembers are illustrative, not from a cited characterisation | 17 (names and warnings corrected) |
 | `section_transport()` | Missing points filled by scaling the observed flow | 1 |
-| `scotian_shelf_inflow()`, `northeast_channel_inflow()` and their `*_section()` | Endpoints chosen in-sample on GLORYS 2008 to 2012; no out-of-sample test | 9 |
+| `scotian_shelf_inflow()`, `northeast_channel_inflow()` and their `*_section()` | Endpoints selected in-sample: the Cape Sable line on GLORYS January to April 2010 and re-checked over 2008 to 2012, the Northeast Channel line on 2008 to 2012, with net inflow among the criteria; no out-of-sample test or endpoint-jitter sensitivity band | 9 |
 | `eastern_gom_salinity()`, `eastern_gom_box()` | Box approximates Grodsky et al. (2025); not checked against their series | Section 3 |
 
 The class is stated in three places: under "Experimental" in each help page,
@@ -261,7 +261,11 @@ accurate — the leading error term cancels — for the same computational cost.
 price is that the grid boundary has no value, since one neighbour is missing.
 Those cells come back `NA` rather than being filled by a one-sided estimate,
 because a boundary value computed by a different formula is not comparable to the
-interior ones.
+interior ones. The same holds beside land or any missing cell: a cell is `NA`
+only when one of the four neighbours its central differences use is missing, or
+its own value is. A missing diagonal neighbour, which the differences do not
+use, no longer removes a cell; it previously did, widening the `NA` band along
+coasts.
 
 ### The unit question, which is the whole design
 
@@ -298,9 +302,14 @@ roughly 30% at 45° for a wide grid.
 `cell_size()` handles projected rasters too: if the CRS is already in linear
 units, the resolution is used directly with no conversion.
 
-The 111320 m figure is the mean-Earth-radius value. The true value varies by a
-few tenths of a percent with latitude because the Earth is oblate; that is far
-below the error in the underlying model fields and is not worth correcting.
+The 111320 m figure is the length of a degree on a sphere of the WGS84
+equatorial radius, 2π × 6378137 / 360. It is 0.11% longer than on a sphere of the
+mean radius (111195 m); this document previously called it the mean-radius
+value. Against the ellipsoid it is within 0.7% of the meridional degree at any
+latitude (110574 m at the equator to 111694 m at the poles), and at 43°N about
+0.2% long north-south and 0.2% short east-west. That is far below the error in
+the underlying model fields and is not corrected. The same constant is used by
+the Lagrangian and transport code, so distances agree across the package.
 
 ### Why this is not `raster::terrain()`
 
@@ -474,8 +483,24 @@ is available.
 
 **Missing values are counted, not treated as zero.** If a location is absent from
 a contributing step, adding zero would understate the total while looking like a
-real number. Instead, each contributing step is tracked; a location with no
-contributing steps at all returns `NA`, rather than a spurious total of 0.
+real number: a cell missing January to May read 6 in June against 21 elsewhere,
+which looks like a poor year rather than a gap. Each contributing step is
+therefore counted per location, and the coverage of the window is the fraction
+of its steps with a value. `min_coverage` (default 1) sets the coverage
+required:
+
+- below `min_coverage` the result is `NA`. With the default, a location missing
+  any step of its window is `NA` until the window is complete again: for
+  `window = "year"`, until the next January.
+- at or above it, the total is the mean of the values present times the number
+  of steps in the window, so a lowered `min_coverage` fills a gap with the
+  location's own mean rather than with zero.
+- a location with no value in any contributing step is `NA` whatever
+  `min_coverage` is.
+
+The window is made of the record's own time steps. A record that starts in June
+integrates `window = "year"` from June, and a step missing from the whole record
+is in no window, so neither is reported as missing coverage.
 
 ---
 
@@ -565,6 +590,13 @@ Two values per group are also warned of. Their mean lies halfway between them,
 so each anomaly is plus or minus half their difference: a two-year record
 compares its two years with each other, not with a typical state.
 
+With `detrend = TRUE` a cell needs at least three values, so that a line leaves
+a residual. A cell with one or two values has a detrended anomaly of `NA`, where
+a line through two points used to give exactly zero, and the function warns
+with the number of such cells. The seasonal term needs about two full years of
+monthly data (see the next section); without it the anomaly is detrended but
+keeps the seasonal cycle, and the function warns.
+
 ---
 
 ## Trend, seasonal cycle, and what is left
@@ -603,13 +635,36 @@ a step that is really the trend.
 Fitting a single model with both a polynomial in time and a factor for calendar
 month estimates each conditional on the other, and neither failure occurs. The
 cost is that the seasonal term needs enough observations to afford a parameter
-per calendar month; where it cannot — an annual series, or one covering a single
-year — it is reported as zero and whatever it would have explained stays in the
-residual, with a warning saying so.
+per calendar month.
+
+**How much data each part needs.** A trend of degree `d` is fitted only to a
+cell with at least `d + 2` values, one more than the trend has parameters, so
+that a residual degree of freedom remains. A cell with fewer is `NA` throughout,
+with a warning, rather than a line through two points with a residual of exactly
+zero. The seasonal term is fitted only when, after it, at least as many residual
+degrees of freedom remain as it has parameters (one per calendar month present,
+less one). With twelve months and a straight line that is two full years. A
+seasonal term fitted on one or two residual degrees of freedom passes almost
+exactly through the data and leaves the slope to chase noise: on pure noise the
+per-cell slopes ranged from −0.14 to +0.80 °C per year. Where the term cannot be
+afforded it is reported as zero, whatever it would have explained stays in the
+residual, and the function warns.
+
+**A calendar month with no values in a cell** has no seasonal term to estimate.
+Its rows are `NA` for `seasonal` and `residual`; `trend` is still defined there,
+being a function of time alone. Such a month previously stopped the fit.
+
+**`slope_se`** is the standard error of `slope`, per year, from the same
+least-squares fit. It shows a slope from three years as less certain than one
+from thirty, which `slope` alone does not. It assumes independent residuals.
+Monthly ocean anomalies are usually autocorrelated, which makes the standard
+error too small, so it is a lower bound on the uncertainty. Like `slope`, it is
+defined only for `degree = 1`.
 
 **What it does not do.** The seasonal term repeats by construction, so it cannot
 represent a seasonal cycle that is itself changing, which is exactly what a
-warming sea may be doing. A linear trend fitted to a short record can also
+warming sea may be doing. The method has not been validated against an
+established decomposition such as STL. A linear trend fitted to a short record can also
 absorb genuine low-frequency variability: a decade of a multidecadal oscillation
 looks like a trend. The residual is a departure from a fitted line, not from a
 known baseline.
@@ -665,7 +720,21 @@ cadence.
 **Intensity is measured from the climatology, not from the threshold.** Two
 cells whose thresholds differ can then be compared: the number says how far
 conditions departed from normal, rather than how far past a cell-specific line
-they went.
+they went. `cumulative` is the sum of `intensity` over the event, so it has the
+sign of `intensity` and is negative for a cold spell.
+
+**Category is a property of the event.** Following Hobday et al. (2018), the
+event's peak is the step of largest excess over the climatology, and the
+category is that excess in multiples of the threshold's margin over the
+climatology at the same step. The category is repeated on every row of the
+event, so a step on an event's shoulder carries the category of the peak.
+
+**Minimum duration first, then joining.** As in Hobday et al. (2016), runs of
+exceeding steps shorter than `min_steps` are discarded first, and only then are
+the surviving runs joined across interruptions of up to `max_gap` steps, the
+steps between included. Two short runs never make an event together. With the
+order reversed, flags `T T F T T` and `min_steps = 5, max_gap = 2` made a
+five-step event from two runs of two.
 
 **What counts as consecutive.** Runs are counted in **calendar time**, not in
 positions in the data. The record's step is read from the time columns as the
@@ -692,12 +761,29 @@ rows, and fires on the thinnest cell-month that has any, stating how many fall
 short. A cell whose later years are all `NA` is therefore caught even when its
 neighbours are well covered.
 
-**The climatology is computed from the data given,** so a warming trend within
-the series raises the threshold and later events are measured against a warmer
-baseline. That is a choice rather than an oversight — it makes events relative
-to recent conditions, which is usually what an ecological question means — but
-it is not the fixed-baseline definition used for detecting long-term change. For
-that, compute the threshold on a subset and apply it.
+**The baseline.** By default the climatology and threshold are computed from
+the whole series, so a warming trend within it raises the threshold and later
+events are measured against a warmer baseline: events are relative to the
+period as a whole. That is not the fixed-baseline definition used for detecting
+long-term change. `baseline = c(first, last)` computes the climatology and
+threshold from those years only, inclusive, and applies them to every step, as
+Hobday et al. recommend. The thin-threshold warning then counts values in the
+baseline years only. A baseline with no values in the record is an error.
+
+**Departures from Hobday et al.** The event rule, the category at the event's
+peak and a fixed baseline follow the published definition. The following do
+not:
+
+| Element | Hobday et al. (2016) | `marine_heatwave()` |
+|---|---|---|
+| Climatology and threshold | Each day of the year pooled with 5 days either side (11-day window) across the baseline, smoothed with a 31-day moving average | One value per cell and calendar month, a step function through the year |
+| Baseline length | At least 30 years | Not enforced; a short record warns only when the percentile rests on too few values |
+| Duration unit | Days | The record's own time step |
+| Gaps in the series | Short gaps interpolated first | A missing step ends the event |
+
+On daily data the threshold therefore jumps at month boundaries, and a day near
+the end of a month is judged against the whole month's values. The function has
+not been checked against the reference implementation (heatwaveR).
 
 ---
 
@@ -769,9 +855,32 @@ answer different questions:
   means the same physical sharpness every month. A weakly stratified winter may
   then contain *no* fronts. That is a real result, and suppressing it would be
   the error.
-- **`"step"`** — a separate threshold per time step, so every month has fronts by
-  construction. Right when the question is where this month's sharpest features
-  are; wrong when the question is whether this month has sharp features at all.
+- **`"step"`** — a separate threshold per time step, so every month with any
+  gradient contrast has fronts. Right when the question is where this month's
+  sharpest features are; wrong when the question is whether this month has
+  sharp features at all.
+
+**A quantile alone always finds fronts,** even in a field that has none: on a
+field of uniform gradient it called about 9% of cells frontal. The quantile
+cutoff is therefore raised to a floor, `min_gradient`:
+
+| `min_gradient` | Floor on the cutoff |
+|---|---|
+| `NULL` (default) | 1.5 times the median gradient over the same scope (record or step), when the cutoff comes from `quantile`; no floor with a fixed `threshold` |
+| a number | that absolute gradient, in the units of `threshold` (the covariate per `per`); with `threshold`, the larger of the two applies |
+| `0` | none: the plain quantile rule |
+
+On a smooth ramp the 90th percentile of the gradient is within a few percent of
+the median, so no cell reaches the default floor. No cell is then frontal, the
+affected steps are `NA` in `distance_to_front()` and count as not frontal in
+`front_frequency()`, and the function warns, naming the number of steps. A
+smooth random field with no front has a 90th percentile about 1.8 times its
+median (a Rayleigh-distributed magnitude), and a field with real fronts a
+heavier tail still, so the default leaves their result unchanged. The factor
+1.5 was chosen on these synthetic cases and has not been calibrated against an
+observed front climatology. A gradient of exactly zero is never frontal,
+whatever the cutoff. Both functions use the same cutoffs, so a cell frontal in
+one is frontal in the other.
 
 A time step with no front gives `NA`, not `0`. Reporting zero would assert "you
 are standing on a front", the opposite of the truth.
@@ -824,8 +933,9 @@ neither can averaging distance over time, because a cell can be close to a
 `scope = "record"` a single cutoff applies throughout, so frequency reflects both
 how often a front is present and whether this part of the domain is
 gradient-rich at all. With `scope = "step"` each step is cut at its own quantile,
-so a fixed fraction of cells is frontal in every step and frequency becomes
-purely a statement about location. The second is usually what persistence is
+so about a fixed fraction of cells is frontal in every step that has gradient
+contrast (see the contrast floor above) and frequency becomes purely a
+statement about location. The second is usually what persistence is
 meant to mean.
 
 **An undefined gradient leaves the denominator.** The outermost ring of cells
@@ -885,9 +995,14 @@ centre** before differentiating, so the strain tensor is computed in one
 consistent metric rather than mixing degrees of longitude and latitude, which have
 different physical lengths.
 
-**λ < 1 is clamped to 1.** A window over which parcels net *converge* is a real
-result, but it is not an exponential separation rate, and `ln` of it would be
-negative. Clamping reports zero separation rather than a negative exponent.
+**λ < 1 is clamped to 1, so FTLE is never negative.** λ_max < 1 means a
+neighbourhood was compressed in every direction over the window, which a
+divergence-free flow cannot do but a surface flow with convergence can. It is a
+real result, but not an exponential separation rate, and `ln` of it would be
+negative. It is reported as 0. A value of zero therefore means "no net
+separation" and covers both no deformation and net contraction. Where
+convergence itself is the question, `flow_deformation()` gives the divergence
+directly. This is stated under "Values of zero" in `?ftle`.
 
 **Particles that run past the ends of the record are lost.** Time steps within
 `integration_days` of the end of the series (the start, for a backward run) return
@@ -983,6 +1098,13 @@ Each seed is advected together with two companions offset east and north by
 `δ_0`, and the separation of each pair is checked after every step; `τ` is the
 first time either reaches `δ_f`.
 
+**The crossing is placed within the step.** `δ_f` is generally crossed partway
+through a step. `τ` is placed by linear interpolation of `ln δ` between the two
+checks that bracket the crossing, which is exact for exponential growth.
+Counting the whole step instead biased `τ` high and the exponent low, by up to
+one step in `τ`: about 3% at 9 days and 25% at 1 day with the default 6-hour
+step.
+
 **`δ_0` defaults to the smaller of the two cell dimensions**, so both companions
 start within one grid cell. At 42.5°N a 0.1° grid gives 8.2 km east-west and
 11.1 km north-south, so longitude sets it.
@@ -1027,9 +1149,16 @@ the record. The second were previously counted as leaving the domain, which
 pointed at the wrong fix; when they are the majority the warning advises a
 longer series rather than a larger box. `fsle()` likewise counts pairs lost to
 the edge or to land, pairs that ran past the end of the record, and pairs that
-stayed inside but never reached `final_separation`. When almost everything is
-`NA` the warning reports those counts along with the median speed, the reach
-over the window, and the size of the box.
+stayed inside but never reached `final_separation`.
+
+**The warning is given when fewer than half the points have a value.** It
+states the usable fraction and the rule applied, then those counts along with
+the median speed, the reach over the window, and the size of the box. Losing a
+margin to the domain edge is normal; on a grid of ordinary size that margin is
+well under half. Below half, the result describes a minority of the domain. The
+threshold was previously 90% `NA`. `residence_time()` applies the same rule to
+particles still inside the box when the record ends: it warns, with their
+number and share, once they are half or more of those released.
 
 **The two FSLE causes want opposite fixes**, which is why they are not merged.
 Parcels lost to the edge need a *shorter* `max_days`, so they finish before
@@ -1037,8 +1166,9 @@ leaving. Parcels that never separated need a *longer* one, or a smaller
 `final_separation`, or a daily product with eddies still in it. A single message
 covering both would have to advise both directions at once, which is no advice.
 
-The threshold for warning is 0.9. Losing a margin is the normal condition, not an
-error, and a warning on every ordinary call is one the reader learns to skip.
+The threshold is half rather than lower because losing a margin is the normal
+condition, not an error, and a warning on every ordinary call is one the reader
+learns to skip.
 
 ---
 
@@ -1112,11 +1242,13 @@ season's currents is not necessarily the right physical section. So the
 Northeast Channel result was checked against ETOPO depth, which is what defines
 that channel in the first place.
 
-Along the chosen line at about 66.4°W, depth runs roughly **120 m → 250 m →
-80 m**: it starts on the Browns Bank side, crosses the deep channel, and ends on
-Georges Bank. That is a crossing. The original line stayed inside the deep water
-for its whole length, which is the geometric signature of running along a
-channel rather than across it.
+Along the line chosen on January–April 2010, at about 66.4°W, depth ran roughly
+**120 m → 250 m → 80 m**: it started on the Browns Bank side, crossed the deep
+channel, and ended on Georges Bank. That is a crossing. The original line stayed
+inside the deep water for its whole length, which is the geometric signature of
+running along a channel rather than across it. The 2010 line was itself replaced
+after the seasonal re-check below; the current line runs 60 m on the Browns
+Bank side, 250 m in the channel and 73 m on Georges Bank.
 
 ### After, on the window it was fitted to
 
@@ -1203,13 +1335,17 @@ curve that is still high at an endpoint, is the signature to act on.
 
 ### The sign convention, checked rather than assumed
 
-Both normals point westerly — 259° and 260° compass — which at these sections is
-into the Gulf. This was verified explicitly rather than inferred from the
+Both normals point into the Gulf: about 259° true (west-southwest) at Cape
+Sable and about 290° true (west-northwest) at the Northeast Channel. An earlier
+version of this section gave 259° and 260°, which was true of the superseded
+Channel line. This was verified explicitly rather than inferred from the
 endpoint order, because a sign error here is invisible: magnitudes stay entirely
 plausible and only the interpretation inverts.
 
-The regression test asserts the normal points west and is *mostly* west rather
-than north, so editing an endpoint pair cannot silently flip the meaning of the
+The regression tests assert that each normal points west and is *mostly* west
+rather than north, and that the bearings are those stated here
+(`test-transport.R`, "the section normals are the bearings their documentation
+states"), so editing an endpoint pair cannot silently flip the meaning of the
 index. An earlier version of that test asserted a northwest normal, which was
 true of the original sections and became wrong when they moved; a test that
 encodes accidental geometry rather than the invariant is worse than none.
@@ -1228,6 +1364,21 @@ on the period actually being modelled.
 
 **A model, not measurements.** GLORYS is a reanalysis. The sections are placed
 correctly relative to *its* circulation.
+
+**In-sample selection.** Every score in this section is in-sample. The Cape
+Sable line was selected on January–April 2010 and kept after the re-check over
+2008–2012; the Northeast Channel line was selected over 2008–2012. Net transport
+into the Gulf was among the criteria, and the choice between candidate lines
+used their winter transport over the same five years. The index is therefore,
+by construction, mostly positive in the winters of 2008–2012, and its sign there
+is not evidence of anything; the reported capture of 0.80 for the Channel is a
+fitted value, not a validation. The Cape Sable comparison shows that a modest
+change of orientation moves the winter mean about nine-fold, so the magnitude
+depends on the exact line. No out-of-sample test and no endpoint-jitter
+sensitivity band exist, since they need GLORYS extracts that were not available
+(`docs/audit.md`, item 9). Read the indices as relative variability along these
+lines, and re-run `docs/section-placement-diagnostics.R` on the period being
+modelled before relying on the magnitude.
 
 ---
 
@@ -1307,6 +1458,21 @@ Temperature and salinity are normalised by the endmember separation before
 projecting, so neither axis dominates for reasons of units rather than
 oceanography.
 
+**Endmember values are read by name where named.** Each endmember may be given
+as `c(temperature = 6, salinity = 34.4)`, or named after the columns
+(`c(SST = 6, SSS = 34.4)`), in either order. Unnamed values are read by
+position, temperature first. Names that say neither variable, or one endmember
+named and the other not, are an error. Read by position, a pair written
+salinity first gave a confident wrong fraction (1.00 against 0.53).
+
+**Clamping and poor fits are reported.** Two counts are warned of whenever
+either is non-zero, with the number and share of cells: cells whose fraction was
+clamped to 0 or 1, and cells farther from the mixing line than the endmembers
+are from each other (a normalised residual above \(\sqrt{2}\), the line's own
+length in these units). The second warning is given whether or not
+`residual = TRUE` is asked for. The example endmembers on the help page are
+illustrative values, not taken from a cited characterisation.
+
 ---
 
 ## Eddy kinetic energy
@@ -1335,6 +1501,22 @@ an argument:
   mean. A warning is given when the steps are irregularly spaced. A monthly
   record on the same day of each month counts as regular, though its months
   differ in length; a daily record missing one day does not.
+
+**A reference of one value gives EKE of exactly zero.** A mean of one value is
+that value, so the anomaly is zero however energetic the flow: a cell observed
+at one time step under `"record"`, or in one year under `"climatology"`. The
+function warns, naming how many cells (or cell-months) are affected. Groups with
+no values, such as land cells, are not counted. Two years under `"climatology"`
+give anomalies of plus or minus half the difference between the years, so EKE
+then compares two years rather than each against a typical state.
+
+**The rolling mean is biased at the ends of the record.** It is centred and
+clipped: in the first and last half-window of steps it is taken over fewer
+steps, all on one side, and the step itself carries more weight. Anomalies, and
+so EKE, are biased toward zero there; drop those steps when comparing EKE
+through time. A window holding only the step itself (the first step for
+`reference = 2`, or a location absent from the neighbouring steps) gives `NA`
+rather than an exact zero.
 
 Means are computed **per location**, so a spatially varying mean circulation is
 removed correctly rather than smeared into the anomaly. A domain-wide mean would
@@ -1382,6 +1564,17 @@ enough that geostrophic balance is breaking down. Because \(f\) vanishes at the
 equator, the band within two degrees of it is returned as `NA` rather than as a
 very large ratio that would look like a real signal.
 
+**Curvature terms are omitted.** Derivatives are taken on a local plane at each
+cell, with eastward distance scaled by the cosine of latitude. On a sphere of
+radius \(a\) at latitude \(\phi\), vorticity and shear strain each lack
+\(+u\tan\phi/a\), and divergence and normal strain each lack
+\(-v\tan\phi/a\). At 43°N a 0.5 m/s current gives about 7×10⁻⁸ s⁻¹, under 1% of
+the 10⁻⁵ s⁻¹ typical of mesoscale vorticity, and less at lower latitudes. The
+omission matters for weak, broad flows at high latitude: a uniform eastward
+current returns zero vorticity here, where on the sphere it has
+\(u\tan\phi/a\). `detect_eddies()` uses the same planar forms. This is stated
+in `?flow_deformation`.
+
 **What they cannot tell you** is persistence. A coherent eddy lasting weeks and
 a momentary filament can carry the same Okubo–Weiss value, because both are
 single-step quantities. Persistence is what the Lyapunov exponents measure, at
@@ -1414,8 +1607,14 @@ the flow is energetic in absolute terms — the absolute version is `eke()`.
 Connected regions are labelled with an eight-way rule, and patches smaller than
 `min_cells` are dropped. On a 1/12-degree product an eddy of oceanographic
 interest spans many cells, so a two-cell patch is more likely an artefact of the
-central differencing than a feature. Polarity comes from the sign of the mean
-vorticity over the patch, and size is reported as the equivalent radius
+central differencing than a feature. Polarity comes from the sign of the patch mean
+of vorticity times the sign of latitude, taken cell by cell: cyclonic is
+counter-clockwise (positive vorticity) in the northern hemisphere and clockwise
+in the southern, and in both it upwells at the core. Without the latitude factor
+every southern eddy was given the wrong polarity. A cell on the equator
+contributes nothing to the mean. On a projected grid the cell centres are
+transformed to longitude-latitude to find the hemisphere, and a grid with no CRS
+is an error. Size is reported as the equivalent radius
 \(\sqrt{A/\pi}\) — real eddies are not discs, so that is a size and not a shape.
 
 **No identity between steps, on purpose.** Detection is per time step and
@@ -1475,6 +1674,26 @@ was included, and it will then vary through the season for that reason alone
 rather than because stratification changed. Compare the levels against `MLD`
 before reading a seasonal cycle into it.
 
+**The layer thickness is per cell where the levels are.** Water depth differs
+from cell to cell, so for a bottom level `depths` takes the name of a column
+holding each row's depth in metres in place of a number:
+`depths = c(0.494, "BOTTOM_DEPTH")` or `list(0.494, "BOTTOM_DEPTH")`. Each level
+is either a number shared by every row or such a column. A single number for the
+bottom would give every cell the same thickness, and \(N^2\) would be off by
+the ratio of the true to the assumed thickness: twice its value in 50 m of water
+against an assumed 100 m. The column should come from the model's own
+bathymetry, so it matches the level the bottom values came from.
+`eady_growth_rate()` takes the same `depths`, so shear and \(N^2\) span the
+same layer.
+
+| Condition | Result |
+|---|---|
+| Two numbers, deeper first | Error |
+| A column with negative values | Error; it is likely an elevation |
+| A level that is neither a number nor a column | Error, listing the columns present |
+| Some rows with the deeper level at or above the shallower (a cell shallower than a fixed upper level) | Those rows are `NA`, with a warning giving their number |
+| Every row like that | Error: the levels are likely swapped |
+
 **Where the assumptions fail, the answer is withheld.** \(N\) is only a
 frequency in a stably stratified column, so an unstable one gets `NA` rather
 than a growth rate. Dividing by a vanishing \(N\) would otherwise produce a very
@@ -1482,6 +1701,21 @@ large number precisely where the quasi-geostrophic assumption has broken down �
 intense apparent instability as an artefact of the formula rather than a
 finding. Negative \(N^2\) is still reported by `buoyancy_frequency()` itself,
 because denser water over lighter is real in winter convection and worth seeing.
+
+**Both warnings fire at any share.** `buoyancy_frequency()` warns whenever any
+cell has negative \(N^2\), and `eady_growth_rate()` whenever any cell with a
+stratification and a shear has no growth rate (an unstable column, or a latitude
+too near the equator). Each message gives the count and share of cells, such as
+"1 of 18 cells (5.6%)". Cells with no stratification or no shear at all (land,
+missing data) are not counted, since they are missing data rather than
+instability. Both warnings previously fired only above 10% of cells, so a
+noticeable fraction of inverted cells went unremarked.
+
+**Latitude is taken in degrees whatever the CRS.** The Coriolis parameter in
+`eady_growth_rate()` needs latitude, so points in a projected CRS are
+transformed to longitude-latitude for it, and points with no CRS are an error,
+since their second coordinate could be a northing in metres. A projected CRS
+previously gave a plausible-looking rate from a northing.
 
 **Both levels must use the same density convention.** Only the difference
 enters \(N^2\), so full density (near 1025 kg/m³) and sigma-theta (near 25) give
@@ -1519,10 +1753,16 @@ second copy of the advection code that could drift away from the first.
 runs out has a residence of *at least* that, not equal to it. The column records
 `max_days` for those, which is right-censored data, and treating it as a
 measurement biases every summary downwards — most severely at the most retentive
-sites, which is usually the comparison being made. The function warns with the
-fraction censored. The honest responses are to raise `max_days`, to model the
-column as censored, or to use it as an ordering rather than a duration; what is
-not safe is to average it.
+sites, which is usually the comparison being made. A second column, named after
+the first with `_censored` appended (`forward_residence_censored` by default),
+marks them: 1 where the particle was still inside at `max_days`, 0 where it left
+and the value is a measured duration, and `NA` wherever the residence time is
+`NA`. The value alone cannot say which, since a particle that left at exactly
+`max_days` reads the same. The pair is the input a survival model expects, for
+example `survival::Surv(time, 1 - censored)`. The function warns with the
+fraction censored when it exceeds 10%. The honest responses are to raise `max_days`, to model the
+column as censored with its flag, or to use it as an ordering rather than a
+duration; what is not safe is to average it.
 
 **Resolution.** Membership is tested once per step, so an answer is the first
 check after the particle actually left: at or above the true value by less than
@@ -1623,12 +1863,16 @@ change on all but the transition days.
 
 Aggregation is the safe direction, with one interaction worth naming.
 `upscale_time()` returns `NA` for periods below `min_coverage` (0.5 by default),
-and `integrate_covariate()` treats a missing location-step as a *non-contributing
-step* rather than as a zero — so a partially-covered month drops out of the
-running total instead of dragging it down. That is the intended behaviour of both
-functions and they compose correctly, but it means an integral over a gappy
-series is a sum over fewer steps than the calendar suggests. `keep_counts = TRUE`
-on the upscale is how to see how many.
+and `integrate_covariate()` never adds a missing location-step as a zero. With
+its default `min_coverage = 1`, a location whose window lacks any step is `NA`
+until the window is complete again, so one partially covered month removes the
+rest of that year's running total for that location. With a lower
+`min_coverage`, a window holding at least that fraction of its steps returns the
+mean of the values present times the number of steps in the window, so the gap
+is filled with the location's own mean. The two functions compose correctly, but
+an integral over a gappy series is either `NA` or partly an extrapolation.
+`keep_counts = TRUE` on the upscale is how to see how many steps lie behind each
+value.
 
 ---
 
@@ -1658,12 +1902,44 @@ unit: a gradient of temperature is °C/km, a gradient of chlorophyll is
 mg/m³/km. The package knows the *structure* — "per kilometre" — but not what the
 source column holds, since that is a property of the fetch rather than of the
 derivation. The `units` argument supplies it, and anything still unresolved
-comes back `NA` with a definition naming the gap. That is the deliberate choice:
+comes back `NA` with a definition naming the gap.
+
+A temporal gradient (`<var>_tgrad`) is a rate per hour, day, month or year, set
+by `per` in `temporal_gradient()`, and the column name does not record which.
+Its unit is therefore `NA` unless given in `units` under the column's own name,
+for example `units = c(SST_tgrad = "celsiusPerMonth")`. It was previously
+archived with the source unit, which omits the time denominator.
+
+**A unit given in `units` under a column's own name is used first.** Some
+registry names are common words: `speed`, `N`, `radius`, `density`. A column of
+the caller's own under one of those names is otherwise described with
+derivoce's definition and unit, as though derivoce had made it. Giving its unit
+in `units` overrides the registry unit; the definition is still derivoce's,
+which now names the function that writes the column (for example "as
+`current_speed()` names it") so that a reader can see the assumption. Without a
+`units` entry such a column receives derivoce's description and unit, so the
+`NA` rule above does not reach it. That is the deliberate choice:
 a dataset archived with confidently wrong units is worse than one with a visible
 hole, because the hole gets filled and the wrong number gets believed.
 
 Columns the package did not create are described as such rather than guessed at
 for the same reason.
+
+**Measurement scale follows the quantity, not the storage type.** Every numeric
+column was previously archived as `ratio`. The scale is now:
+
+| Scale | Columns |
+|---|---|
+| `ratio` | Quantities with a true zero: rates, gradients, distances, fractions, and any difference or spread (an anomaly, a standard deviation, a range), whatever its source |
+| `interval` | Quantities with an arbitrary zero: temperature in Celsius or Fahrenheit, `SSH`, `ASPECT`, sigma-theta `density`, and lags and trailing means, minima, maxima, medians and sums of these |
+| `nominal` | Flags and labels: `in_eddy`, `polarity`, `mhw_event`, `<name>_censored`, and any logical column |
+| `ordinal` | `mhw_category` |
+
+Nominal and ordinal columns carry a `textDomain` and no unit, since EML gives a
+unit only to a quantity, and `eml_col_classes()` reports them as
+`"character"` to agree. A unit given in `units` for a fixed-name column also
+sets its scale, so a user's `density` in full density, not sigma-theta, is
+ratio.
 
 **Custom units, which are easy to get silently wrong.** EML validates against a
 fixed dictionary of 195 unit ids, and several quantities here are outside it —
@@ -1672,16 +1948,36 @@ for Okubo-Weiss and \(N^2\), `perDay` for the Lyapunov exponents and
 `eady_growth`, `metersSquaredPerSecondSquared` for eddy kinetic energy. A document using an
 undeclared unit does not validate, and the failure surfaces at submission rather
 than at authoring. `eml_custom_units()` returns the declarations for whichever
-non-standard units an attribute table actually used, and a test asserts the
-invariant directly: every unit the registry can emit is either in the dictionary
-or in the custom list. That test reads the dictionary from `emld` rather than
-from a copied-out list, so it cannot drift from the standard.
+non-standard units an attribute table actually used.
+
+**Composed units are declared too.** A derived unit is the source unit with a
+denominator appended: `UO_grad` is `metersPerSecondPerKilometer`, a chlorophyll
+gradient `milligramsPerCubicMeterPerKilometer`, a chlorophyll trend
+`milligramsPerCubicMeterPerYear`. These are not in the dictionary, and every
+source unit times every denominator is too many to list, so they were
+previously not declared and the document failed validation; the README's own
+chlorophyll example was affected. `eml_custom_units()` now builds a declaration
+for any unit that is a known unit (standard or in the registry) followed by
+`PerKilometer`, `PerMeter`, `PerHour`, `PerDay`, `PerMonth` or `PerYear`. The
+unit type, SI parent and multiplier are given where the quotient is a unit the
+dictionary defines (a speed per length, or a dimensionless quantity per hour or
+day, is a frequency in `hertz`) and are `NA` otherwise. A unit that is neither
+standard, registered nor composable, such as one passed in `units` for a
+column of the caller's own, is warned about, since it must be declared by hand.
+
+The dictionary's 195 ids are held in the package (`eml_standard_units()`) so
+that no suggested package is needed at run time. Tests assert that this list is
+the dictionary shipped with `emld`, and that every unit a suffixed column can
+take is either standard or declared.
 
 **Units that changed.** These registry entries were corrected or added:
 
 | Column | Unit | Note |
 |---|---|---|
 | `transport`, `scotian_inflow`, `channel_inflow` | `metersSquaredPerSecond` | Transport per unit depth: the normal velocity integrated along the section. Multiply by a layer thickness for a volume flux. Previously archived as `cubicMetersPerSecond`. `metersSquaredPerSecond` is in the EML dictionary and needs no declaration. |
+| `<var>_tgrad` | `NA` unless given in `units` | The time unit is set by `per` and not recorded in the name. Previously archived in the source unit. |
+| `<var>_slope_se` | source unit `PerYear` | Standard error of `slope` from `decompose_covariate()`, assuming independent residuals. |
+| `<name>_censored` | none (nominal) | The censoring flag of `residence_time()`: 1 where the particle was still inside at `max_days`. |
 | `eady_growth_per_s` | `perSecond` | The name `eady_growth_rate(per = "second")` now writes. Previously both units were written to `eady_growth` and archived as `perDay`. |
 | `<name>_frac_residual` | `dimensionless` | The residual of `water_mass_fraction()`: the normalised T-S distance from the mixing line. Matched before the general `_residual` suffix, which describes the remainder of `decompose_covariate()` and would have given it the source unit. |
 | `<var>_grad_per_m` (and `_x`, `_y`), `radius_m`, `eddy_dist_m` (and the cyclonic and anticyclonic forms), `<var>_front_dist_m` | source unit `PerMeter`, `meter` | The names `horizontal_gradient()`, `detect_eddies()`, `distance_to_eddy()` and `distance_to_front()` write with `per = "m"`. Previously the per-kilometre names were written in either unit and archived as per kilometre or kilometres, wrong by a factor of 1000 for metres. A per-kilometre name is refused with `per = "m"`, and the reverse. `celsiusPerMeter` is declared as a custom unit. Contour distances (`<var>_dist_<level>`) are not in the registry and are archived with no unit. |

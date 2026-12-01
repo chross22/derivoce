@@ -59,6 +59,25 @@ Means are computed per location, so a spatially varying mean circulation is
 removed correctly rather than being smeared into the anomaly.
 }
 
+\section{When the reference is degenerate}{
+
+A mean of one value is that value, so the anomaly is zero and EKE is
+exactly zero however energetic the flow: a cell observed at one time step
+under \code{"record"}, or in one year under \code{"climatology"}. A column of zeros
+looks like a calm ocean, so the function warns, naming how many groups are
+affected. Two years under \code{"climatology"} gives anomalies of plus or minus
+half the difference between the years; EKE is then a comparison of two
+years rather than of each against a typical state.
+
+The rolling mean is centred and is clipped at the ends of the record: at
+the first and last \code{window \%/\% 2} or so steps it is taken over fewer steps,
+all on one side, and the step itself carries more weight in it. Anomalies,
+and so EKE, are biased toward zero there. A window that holds only the step
+itself (the first step, for \code{reference = 2}, or a location absent from the
+neighbouring steps) gives \code{NA} rather than that exact zero. Drop the first
+and last half-window of steps when comparing EKE through time.
+}
+
 \examples{
 \dontrun{
 env <- eke(env)                             # against the record mean

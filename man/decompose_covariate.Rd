@@ -8,7 +8,7 @@ decompose_covariate(
   env_dat,
   vars = NULL,
   degree = 1,
-  components = c("trend", "seasonal", "residual", "slope"),
+  components = c("trend", "seasonal", "residual", "slope", "slope_se"),
   suffix = "_"
 )
 }
@@ -20,8 +20,8 @@ as datamatch's access functions return}
 
 \item{degree}{polynomial degree of the trend. 1 is a straight line}
 
-\item{components}{which of \code{"trend"}, \code{"seasonal"}, \code{"residual"} and
-\code{"slope"} to add}
+\item{components}{which of \code{"trend"}, \code{"seasonal"}, \code{"residual"},
+\code{"slope"} and \code{"slope_se"} to add}
 
 \item{suffix}{appended to each covariate name, before the component name}
 }
@@ -59,16 +59,21 @@ changing.
 \item \strong{slope} is the rate of change per year, one number per cell, repeated on
 its rows. Only defined for \code{degree = 1}, where the trend is a line and a
 single rate describes it.
+\item \strong{slope_se} is the standard error of \code{slope}, per year, from the same
+least-squares fit. It assumes independent residuals; monthly ocean
+anomalies are usually autocorrelated, which makes it too small, so read it
+as a lower bound. It does show a slope from three years as less certain
+than one from thirty, which \code{slope} alone does not.
 }
 }
 
 \section{What it needs, and what it does when it does not have it}{
 
-Fitting a trend of \code{degree} needs at least \code{degree + 1} time steps for that
-cell, and a monthly climatology needs several years before a month's mean is
-anything but that month's one value. A cell with too little history gets \code{NA}
-for the parts that cannot be estimated rather than a fit through two points,
-and the function warns.
+Fitting a trend of \code{degree} needs at least \code{degree + 2} values for that
+cell: one more than the trend has parameters, so that something is left to
+judge the fit by. A cell with too little history gets \code{NA} throughout rather
+than a line through two points with a residual of exactly zero, and the
+function warns.
 
 The trend and the seasonal cycle are estimated \strong{together}, in one fit,
 rather than one being removed before the other is measured. Doing it in sequence
@@ -86,16 +91,24 @@ the "cycle" acquires a step that is really the trend.
 
 Fitting both at once removes each conditional on the other, so neither
 failure occurs. The cost is that the seasonal term needs enough observations
-to afford a parameter per calendar month; where it cannot, it is reported as
-zero rather than estimated badly, and the function warns.
+to afford a parameter per calendar month. It is fitted only when, after it,
+at least as many residual degrees of freedom remain as it has parameters:
+with twelve months and a straight line, two full years. A seasonal term on
+one or two residual degrees of freedom passes almost exactly through the data
+and leaves the slope to chase noise. Where it cannot be afforded, it is
+reported as zero rather than estimated badly, and the function warns.
+
+A calendar month with no values in a cell has no seasonal term to estimate,
+so \code{seasonal} and \code{residual} are \code{NA} on its rows; \code{trend} is still defined
+there, being a function of time alone.
 }
 
 \section{Experimental}{
 
-A seasonal term can be fitted with a single residual degree of freedom, and
-the slope is returned without a standard error, so a trend from a short
-record looks as certain as one from a long one (\code{docs/audit.md}, item 13). A
-calendar month missing entirely for a cell stops the fit (item 14).
+The seasonal cycle is a fixed monthly step function, the trend a polynomial
+in elapsed days, and \code{slope_se} assumes independent residuals, so it
+understates the uncertainty of a trend in autocorrelated data. The method
+has not been validated against an established decomposition such as STL.
 
 Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
 }
@@ -105,8 +118,8 @@ Improvements are welcome: see \code{\link[=experimental_functions]{experimental_
 env <- decompose_covariate(env, "SST")
 # adds SST_trend, SST_seasonal, SST_residual
 
-# How fast is each cell warming, in degrees per year?
-env <- decompose_covariate(env, "SST", components = "slope")
+# How fast is each cell warming, in degrees per year, and how sure is that?
+env <- decompose_covariate(env, "SST", components = c("slope", "slope_se"))
 }
 }
 \seealso{

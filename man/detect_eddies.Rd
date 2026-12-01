@@ -74,8 +74,11 @@ artefact of the differencing than a feature.
 \itemize{
 \item \strong{in_eddy} is 1 inside an identified eddy and 0 outside.
 \item \strong{polarity} is +1 for cyclonic rotation and -1 for anticyclonic, from the
-sign of the eddy's mean vorticity. In the northern hemisphere cyclonic is
-counter-clockwise and upwelling at the core.
+sign of the eddy's mean of vorticity times the sign of latitude. Cyclonic
+is counter-clockwise in the northern hemisphere and clockwise in the
+southern, and in both it upwells at the core. A cell on the equator
+contributes nothing to the mean, since rotation there has no cyclonic
+sense.
 \item \strong{radius} is the equivalent radius of the eddy, \eqn{\sqrt{A/\pi}} for its
 area \eqn{A}, in \code{per} units. Real eddies are not discs, so this is a size,
 not a shape. See below for what it does and does not measure.
@@ -126,9 +129,9 @@ not the same thing as a closed-contour eddy from altimetry.
 \section{Experimental}{
 
 The Okubo-Weiss threshold follows Isern-Fontanet et al. (2003), but the
-patch labelling and the radius are this package's own construction, and
-polarity is not corrected for the Southern Hemisphere (\code{docs/audit.md}, item
-23).
+patch labelling and the radius are this package's own construction, and are
+checked against synthetic Gaussian vortices rather than against a reference
+eddy atlas.
 
 Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
 }

@@ -60,8 +60,8 @@ nearest eddy of any sort does not.
 \section{Experimental}{
 
 Eddies are found by \code{\link[=detect_eddies]{detect_eddies()}}, whose patch labelling is this
-package's own construction and whose polarity is not corrected for the
-Southern Hemisphere (\code{docs/audit.md}, item 23).
+package's own construction and is checked against synthetic Gaussian
+vortices rather than against a reference eddy atlas.
 
 Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
 }

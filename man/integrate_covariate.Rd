@@ -4,7 +4,13 @@
 \alias{integrate_covariate}
 \title{Time-integrated covariate}
 \usage{
-integrate_covariate(env_dat, vars = NULL, window = "year", suffix = "_int")
+integrate_covariate(
+  env_dat,
+  vars = NULL,
+  window = "year",
+  suffix = "_int",
+  min_coverage = 1
+)
 }
 \arguments{
 \item{env_dat}{an \code{sf} POINT object with one row per location and time step,
@@ -18,6 +24,11 @@ at least 1 for a rolling window of that many time steps. A fractional
 window is an error.}
 
 \item{suffix}{suffix for the new columns}
+
+\item{min_coverage}{the fraction of a window's time steps a location must
+have a value for, greater than 0 and at most 1. Below it the result is
+\code{NA}; at or above it, the values present are scaled up to the whole
+window. The default, 1, requires every step}
 }
 \value{
 \code{env_dat} with an integrated column per covariate
@@ -34,6 +45,21 @@ which integrated chlorophyll from January: a running sum from January
 of each year, reset at the year boundary. A numeric window instead sums over
 that many trailing time steps, giving a rolling total that does not reset.
 }
+\section{Missing values}{
+
+A location with no value at some step of its window has not been
+integrated over that window, and a sum of what is left reads as a low total
+rather than a gap. By default (\code{min_coverage = 1}) such a location is \code{NA}
+until the window holds a value for every step: for \code{window = "year"}, until
+the next January. With a lower \code{min_coverage}, a window holding at least
+that fraction of its steps is filled in as the mean of the values present
+times the number of steps in the window; below it, the result is \code{NA}.
+
+The window is made of the record's own time steps. A record that starts in
+June integrates \code{window = "year"} from June, and a step missing from the
+whole record is not in any window, so neither is reported as missing.
+}
+
 \examples{
 \dontrun{
 env <- integrate_covariate(env, "CHL")               # int_chl, Ross et al. 2023

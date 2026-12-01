@@ -18,7 +18,11 @@ water_mass_fraction(
 as datamatch's access functions return}
 
 \item{endmembers}{a list of exactly two named \code{c(temperature, salinity)}
-vectors. The fraction returned is of the \strong{first}.}
+vectors. The fraction returned is of the \strong{first}. The values may be
+named, \code{c(temperature = 6, salinity = 34.4)} or after the columns,
+\code{c(SST = 6, SSS = 34.4)}, and are then read by name in either order.
+Unnamed values are read by position, temperature first. Names that are
+neither, or one endmember named and the other not, are an error.}
 
 \item{temperature}{name of the temperature column, in degrees C}
 
@@ -60,7 +64,8 @@ reasons of units rather than of oceanography.
 
 Values are clamped to \verb{[0, 1]}. A cell beyond an endmember is either a third
 water mass or an endmember choice that does not bracket the data, and reporting
-a fraction of 1.4 would dress up that problem as a measurement.
+a fraction of 1.4 would dress up that problem as a measurement. Clamping is
+not silent: a warning gives the number and share of cells it changed.
 }
 
 \section{Check the residual}{
@@ -71,16 +76,21 @@ line in the same normalised units, which is the number that says whether the
 fraction means anything: near zero, the cell sits on the line and the mixture
 is a good description; large, and it does not.
 
+Whether or not the column is asked for, a warning gives the number and share
+of cells farther from the mixing line than the two endmembers are from each
+other (a residual above \eqn{\sqrt{2}}, the line's own length in these
+units). Those cells are not a mixture of the two masses in any useful sense.
+
 This is why the endmembers are an argument with no default. They vary by
 region, season, and year, and a wrong pair produces confident nonsense.
 }
 
 \section{Experimental}{
 
-The two-endmember mixing line is this package's own construction. Endmember
-names are not checked against their order, fractions are clamped to 0 to 1
-without a message, and the example endmembers are not from a cited
-characterisation (\code{docs/audit.md}, item 17).
+The two-endmember mixing line, with each axis normalised by the endmember
+separation, is this package's own construction and has not been checked
+against a published decomposition. The example endmembers are illustrative
+values, not taken from a cited characterisation (\code{docs/audit.md}, item 17).
 
 Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
 }

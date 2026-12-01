@@ -24,6 +24,14 @@ for whichever ones an attribute table actually used.
 Each row carries what EML requires of a custom unit: an \code{id} matching the
 \code{unit} in the attribute table, the \code{unitType} it belongs to, the SI unit it
 derives from, the multiplier to reach SI, and a description.
+
+A derived unit composed from a source unit and a denominator, such as
+\code{metersPerSecondPerKilometer} for a velocity gradient, is declared too. Its
+\code{unitType}, \code{parentSI} and \code{multiplierToSI} are given where the quotient is
+a unit EML defines (a velocity gradient is a frequency) and are \code{NA}
+otherwise. A unit that is neither standard nor known here, such as one
+passed in \code{units} for a column of your own, is warned about, because it
+must be declared by hand.
 }
 \examples{
 \dontrun{

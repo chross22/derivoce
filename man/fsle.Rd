@@ -83,7 +83,13 @@ accumulation window — \code{\link[=ftle]{ftle()}} with that integration time i
 Each grid point is seeded with two companion particles, offset east and north
 by \code{initial_separation}. All three are advected together, and the separation of
 each pair is checked after every step. \eqn{\tau} is the first time either pair
-reaches \code{final_separation}.
+reaches \code{final_separation}. The target is generally crossed partway through a
+step, so \eqn{\tau} is placed within the step by linear interpolation of the
+log of the separation between the two checks that bracket the crossing,
+which is exact for exponential growth. Counting the whole step instead would
+bias \eqn{\tau} high and the exponent low, by as much as one step in
+\eqn{\tau}: about 3 percent at 9 days and 25 percent at 1 day with the
+default 6-hour step.
 
 Parcels that never separate that far within \code{max_days} return \code{NA}: the
 question "how long to reach this separation" simply has no answer for them, and
@@ -93,10 +99,11 @@ none at all.
 
 \section{Experimental}{
 
-The separation time is quantised to the integration step, which biases the
-exponent low: about 3\% at 9 days and 25\% at 1 day for a 6-hour step
-(\code{docs/audit.md}, item 20). Trajectories share \code{\link[=ftle]{ftle()}}'s scheme: a fixed
-\code{step_hours}, bilinear interpolation, and land as a barrier.
+Trajectories share \code{\link[=ftle]{ftle()}}'s scheme: a fixed \code{step_hours}, bilinear
+interpolation, and land as a barrier. The crossing time is interpolated
+within a step on the assumption of exponential growth between checks. It is
+checked against an analytic strain field, not against a reference
+implementation on real data.
 
 Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
 }

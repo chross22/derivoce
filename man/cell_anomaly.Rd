@@ -84,6 +84,12 @@ Detrending is not free of assumptions. A linear trend fitted to a short
 record can absorb genuine low-frequency variability — a decade of a
 multidecadal oscillation looks like a trend — so the residual is a departure
 from a fitted line, not from a known baseline.
+
+A cell needs at least three values for a line with a residual left over;
+with fewer its detrended anomaly is \code{NA}, and the function warns. The
+seasonal term additionally needs about two full years of monthly data (see
+\code{\link[=decompose_covariate]{decompose_covariate()}}); without it the anomaly is detrended but keeps
+the seasonal cycle, and the function warns.
 }
 
 \section{Why this needs several years}{

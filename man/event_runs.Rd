@@ -24,4 +24,9 @@ split wherever two of a cell's steps are not one record step apart, whether
 the missing step is absent from that cell or from the whole record, and
 \code{min_steps} applies to each piece.
 }
+\details{
+The order is that of Hobday et al. (2016): runs shorter than \code{min_steps}
+are discarded first, and only then are the surviving runs joined across
+gaps of up to \code{max_gap} steps. Two short runs never make an event together.
+}
 \keyword{internal}

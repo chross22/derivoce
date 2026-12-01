@@ -35,10 +35,13 @@ point are censored here}
 \item{direction}{\code{"forward"} for how long water will stay, \code{"backward"} for
 how long it has already been there}
 
-\item{name}{name for the new column}
+\item{name}{name for the new column; the censoring flag is named after it
+with \verb{_censored} appended}
 }
 \value{
-\code{env_dat} with a residence time column, in days. \code{NA} outside the box
+\code{env_dat} with two columns added: the residence time, in days, and
+its censoring flag (\verb{<name>_censored}, 1 if the particle was still inside
+at \code{max_days}, 0 if it left). Both are \code{NA} outside the box
 and for particles that left the velocity field or ran aground without
 leaving the box. A particle runs aground when any cell its velocity is
 interpolated from is land (\code{NA} velocity). A record of a single time step
@@ -64,6 +67,14 @@ A particle still inside the box when \code{max_days} runs out has a residence ti
 of \emph{at least} that, not equal to it. The column records \code{max_days} for those,
 which is right-censored data, and treating it as a measurement will bias
 every summary of it downwards — the more retentive the site, the worse.
+
+A second column, named after the first with \verb{_censored} appended, marks
+them: 1 where the particle was still inside at \code{max_days}, 0 where it left
+and the residence time is a measured duration, and \code{NA} wherever the
+residence time is \code{NA}. A value of \code{max_days} alone cannot say which, since a
+particle that left at exactly \code{max_days} reads the same. The pair is the
+input a survival model (for example \code{survival::Surv(time, 1 - censored)})
+expects.
 
 The function warns with the fraction censored. If that fraction is large the
 honest options are to raise \code{max_days}, or to treat the column as censored
@@ -91,10 +102,11 @@ small domain.
 
 \section{Experimental}{
 
-A particle still inside at \code{max_days} is recorded as \code{max_days}, with no
-column marking it as censored (\code{docs/audit.md}, item 21). Trajectories share
-\code{\link[=ftle]{ftle()}}'s scheme: a fixed \code{step_hours}, bilinear interpolation, and land as
-a barrier.
+Trajectories share \code{\link[=ftle]{ftle()}}'s scheme: a fixed \code{step_hours}, bilinear
+interpolation, and land as a barrier. Exit is detected once per step, so a
+residence time is resolved only to \code{step_hours} (see "Resolution"). It is
+checked against analytic crossing times in a steady current, not against a
+reference implementation on real data.
 
 Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
 }

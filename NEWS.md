@@ -18,6 +18,93 @@
 * The README, the vignettes and `docs/methods.md` invite contributions,
   especially validations and fixes for the experimental functions.
 
+## The rest of the audit
+
+Every remaining item of `docs/audit.md` sections 4 and 5 is now corrected,
+documented, or (items 6 and 8) partly corrected with the remainder stated.
+Each correction has a test that fails on the previous code.
+
+### Changed results
+
+* `marine_heatwave()` applies `min_steps` before `max_gap` joins runs, as
+  Hobday et al. (2016) do, so short runs no longer combine into an event.
+  `category` is the event's, from its peak, on every row of it, and a cold
+  spell's `cumulative` intensity is negative like its `intensity`. New
+  `baseline = c(first, last)` sets the climatology from those years only.
+* `integrate_covariate()` returns `NA` where a location is missing part of
+  its window, rather than adding the gap as zero. New `min_coverage`
+  (default 1) admits partly covered windows, scaled up to the whole window.
+* `decompose_covariate()` fits the seasonal term only where the residual
+  degrees of freedom at least match it, needs `degree + 2` values for a
+  trend, returns a new `slope_se`, and no longer stops when a calendar month
+  is missing for a cell: that month's seasonal term and residual are `NA`.
+* `horizontal_gradient()` no longer loses a cell whose diagonal neighbour is
+  `NA`; the central differences never used it.
+* `fsle()` places the crossing time within the step by interpolation, which
+  removes a bias toward low exponents that was largest for short crossings.
+* `detect_eddies()` and `distance_to_eddy(polarity = )` take polarity from
+  vorticity times the sign of latitude, so cyclonic is correct in the
+  Southern Hemisphere.
+* `distance_to_front()` and `front_frequency()` gain `min_gradient`. By
+  default the quantile cutoff is raised to 1.5 times the median gradient, so
+  a field with no frontal contrast has no fronts and says so, instead of
+  scoring about 9% of its cells as frontal. `min_gradient = 0` restores the
+  previous rule.
+* `eke()` returns `NA` where a rolling window holds only the current step,
+  and warns when a reference is built from a single value.
+* `water_mass_fraction()` reads named endmember values by name, so their
+  order no longer matters, and warns with a count when cells are clamped or
+  lie off the mixing line.
+* `buoyancy_frequency()` and `eady_growth_rate()` accept a depth column in
+  `depths`, as in `depths = c(0, "BOTTOM_DEPTH")`, so each cell has its own
+  layer; a cell shallower than the upper level is `NA`. `eady_growth_rate()`
+  takes latitude in degrees whatever the CRS, and refuses points with none.
+
+### New output
+
+* `residence_time()` adds `<name>_censored`: 1 where the particle was still
+  inside at `max_days`, so the residence time is a lower bound.
+* `decompose_covariate()` adds `<var>_slope_se` by default.
+
+### Warnings
+
+* `ftle()`, `fsle()` and `residence_time()` warn once fewer than half their
+  points have a value, and give the usable share. They waited for 90% `NA`.
+* Every function that takes velocity warns when speeds look like cm/s rather
+  than m/s: a 99th percentile above 5 m/s, which no ocean current reaches.
+* The instability and Eady warnings fire on any affected cell and give the
+  count and share, rather than waiting for 10% of cells.
+
+### Metadata
+
+* `eml_attributes()` gives each column a measurement scale by what it holds:
+  interval for Celsius, sea surface height and sigma-theta and their lags
+  and trailing summaries; nominal for flags such as `in_eddy`, `polarity`,
+  `mhw_event` and `_censored`, which also lose their unit and become
+  `"character"` in `eml_col_classes()`; ordinal for `mhw_category`; ratio
+  otherwise. Every column used to be ratio.
+* `eml_custom_units()` declares composed units outside EML's dictionary,
+  such as `metersPerSecondPerKilometer`, so the document validates, and
+  warns about any unit it cannot declare.
+* A unit given in `units` under a column's own name overrides the registry.
+* `<var>_tgrad` is archived with no unit unless one is given in `units`. Its
+  name carries no time unit, and the source unit it was given was wrong.
+* New registry entries for `_slope_se` and `_censored`.
+
+### Documentation and housekeeping
+
+* Help pages state how the named sections were chosen and what that means,
+  the deformation curvature terms that are omitted, why some FTLE values
+  are zero, and that shore distance is great-circle on a sphere and
+  unsigned.
+* `citation("derivoce")` takes its year from the package, not the clock.
+* The LCR pipeline defaults to the 47 m level, keys cached velocity files by
+  box and depth, writes `LCR_extended` marked as unvalidated with a JSON
+  record of parameters and versions, and merges only the requested years.
+* The citation check runs on changes to `man/`, `vignettes/`, `NEWS.md` and
+  `lcr-pipeline/`, is pinned to a commit, and its registry lists Ramp et al.
+  (1985) and Townsend et al. (2015).
+
 ## Calendar time only
 
 Every function that looks back in time now counts in calendar units, and none

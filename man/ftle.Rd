@@ -71,6 +71,18 @@ The FTLE is then
 where \eqn{\lambda_{max}(C)} is the largest eigenvalue of the strain tensor and
 \eqn{T} the integration time. Units are inverse days.
 }
+\section{Values of zero}{
+
+\eqn{\lambda_{max}} is clamped to at least 1 before the logarithm, so the
+FTLE is never negative. \eqn{\lambda_{max} < 1} means a neighbourhood was
+compressed in every direction over the window, which a divergence-free flow
+cannot do but a surface flow with convergence can. That is a real result,
+but it is not an exponential separation rate, and it is reported as 0. A
+zero therefore means "no net separation", and covers both no deformation
+and net contraction. Where convergence itself is the question,
+\code{\link[=flow_deformation]{flow_deformation()}} gives the divergence directly.
+}
+
 \section{Choosing an integration time}{
 
 \code{integration_days} sets the scale of structure resolved: too short and no
@@ -91,9 +103,9 @@ exists.
 
 Trajectories are integrated through the gridded velocity with a fixed
 \code{step_hours}, bilinear interpolation, and land and the record ends as
-barriers, and stretching below 1 is clamped to zero (\code{docs/audit.md}, items
-2, 34 and 50 to 52). It is checked against an analytic strain field, not
-against a reference implementation on real data.
+barriers (\code{docs/audit.md}, items 2 and 50 to 52), and net contraction is
+reported as zero (see "Values of zero"). It is checked against an analytic
+strain field, not against a reference implementation on real data.
 
 Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
 }

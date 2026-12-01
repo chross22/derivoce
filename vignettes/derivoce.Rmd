@@ -122,6 +122,9 @@ data.frame(
 ```
 
 `CHL_int` is the running sum from January, which is what a copepod integrates.
+A cell missing a month is `NA` from that month until the next January rather
+than a partial sum that would read as a poor year; `min_coverage` below 1 lets a
+partly covered window through, scaled up to its full length.
 
 `by` is required and counts calendar time. In a monthly record missing April,
 counting positions would make March the predecessor of May and say nothing about
@@ -180,6 +183,13 @@ whole record, so a front means the same physical sharpness every month and a
 quiet month may contain none. That is a real result rather than something to
 suppress: a step with no front returns `NA`, not `0`, because reporting zero
 would assert "you are standing on a front".
+
+A quantile alone always selects some cells, so the cutoff is also held to a
+floor, `min_gradient`: by default 1.5 times the median gradient. A field with no
+gradient standing out, such as a smooth ramp, then has no front, and the
+function warns rather than returning the steepest tenth of the ramp as frontal.
+A number sets the floor as an absolute gradient, and `min_gradient = 0` gives
+the plain quantile rule.
 
 Fronts also move, and a distance measured at one moment cannot tell a permanent
 feature from a passing one. `front_frequency()` asks how *often* a place is
@@ -258,7 +268,10 @@ sf::st_drop_geometry(hw)[hw$mhw_event,
 One event, in the year it was built into. Intensity is measured from the
 climatology rather than from the threshold, so it is comparable between cells
 whose thresholds differ, and the category counts how many multiples of the
-threshold's own excess the value reached.
+threshold's own excess over the climatology the event reached at its peak, as
+in Hobday et al. (2018). It is repeated on every row of the event. Runs shorter
+than `min_steps` are dropped before `max_gap` joins what is left, and
+`baseline = c(first, last)` fixes the climatology to those years.
 
 ## Density
 
@@ -434,7 +447,9 @@ Points outside the box are `NA`. Anything still inside after `max_days` is
 recorded as `max_days`, which is **right-censored**: its real residence is at
 least that, and averaging the column biases the answer downwards, most severely
 at the most retentive sites. The function warns with the censored fraction for
-exactly that reason.
+exactly that reason, and a second column, `forward_residence_censored`, is 1
+for those particles and 0 for those that left, so the pair can go to a
+survival model.
 
 **FTLE is often mostly `NA`, and that is expected.** Parcels are followed through
 the velocity field, and one that reaches the edge of the data has nothing left to
@@ -443,8 +458,11 @@ cost is a margin of roughly
 speed × integration time around the domain. At a shelf speed of 0.15 m/s the
 default 14 days is about 180 km, which removes a third of a 500 km box and all of
 a small one. Fetch a bounding box larger than your study area by about that
-margin. If almost everything comes back `NA`, the function says so and shows the
-arithmetic.
+margin. If fewer than half the points have a value, the function says so,
+gives the usable fraction and shows the arithmetic. The small examples above
+trip that warning: two time steps leave no flow behind the first for a backward
+run, and `residence_time()` warns in the same way when half its particles are
+still inside the box at the end of the record.
 
 ## Regional indices
 
@@ -503,6 +521,8 @@ attributes[, c("attributeName", "unit", "measurementScale")]
 The gradient's unit was built from the one given for `SST`. Had `units` not said
 what `SST` holds, it would have come back `NA` rather than guessed — a dataset
 archived with confidently wrong units is worse than one with a visible hole.
+`SST` in Celsius is on an `interval` scale, since its zero is arbitrary; its
+gradient, a difference, is `ratio`.
 
 EML validates units against a fixed dictionary, and several quantities here are
 not in it, so they have to be declared:
@@ -686,10 +706,11 @@ below, and that nothing in the list is cited nowhere. It opens an issue when
 something needs a look, and does not try to fix anything itself, since choosing
 the right replacement reference is a judgement rather than a lookup.
 
-Run it yourself with:
+The check runs in GitHub Actions, from `.github/workflows/check-citations.yaml`,
+against the registry in `tools/citations.csv`. To run it outside the schedule:
 
 ```bash
-Rscript inst/scripts/check_citations.R
+gh workflow run check-citations
 ```
 
 It checks whether doi.org has the DOI registered, and deliberately stops there

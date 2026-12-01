@@ -4,7 +4,15 @@
 \alias{frontal_indicator}
 \title{Whether each row's own cell is frontal}
 \usage{
-frontal_indicator(env_dat, var, threshold, quantile, scope, per)
+frontal_indicator(
+  env_dat,
+  var,
+  threshold,
+  quantile,
+  scope,
+  per,
+  min_gradient = NULL
+)
 }
 \arguments{
 \item{env_dat}{an \code{sf} POINT object}
@@ -18,6 +26,9 @@ frontal_indicator(env_dat, var, threshold, quantile, scope, per)
 \item{scope}{\code{"record"} or \code{"step"}}
 
 \item{per}{\code{"km"} or \code{"m"}}
+
+\item{min_gradient}{absolute floor on the cutoff, or \code{NULL} for the
+relative default; see \code{\link[=front_cutoffs]{front_cutoffs()}}}
 }
 \value{
 numeric vector of 1, 0 and \code{NA}

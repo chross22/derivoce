@@ -61,9 +61,23 @@ indented, but is slower and needs \code{rnaturalearthhires}.
 \item \code{"small"} (1:110m) is too coarse for coastal work; it smooths bays
 away entirely.
 }
+}
 
-Distances are computed against true geodesic distance on the ellipsoid rather
-than a projected approximation, so they stay correct across a wide domain.
+\section{How distance is measured}{
+
+Distances are great-circle distances on a sphere of radius 6371 km, which is
+what \code{sf} computes for longitude-latitude data through \code{s2}, its default.
+They are not ellipsoidal geodesics: on the WGS84 ellipsoid a distance differs
+from the spherical one by up to about 0.5\%, depending on latitude and
+direction (about 0.1\% for a north-south distance at 43 N). That is well below
+what the choice of coastline resolution changes. Run with
+\code{sf::sf_use_s2(FALSE)} and \code{sf} measures on the ellipsoid instead, through
+\code{lwgeom}.
+
+The distance is \strong{unsigned}: it is to the coastline, not to the sea. A point
+on land gets a positive distance to the coast like a point at sea, and
+nothing marks which side it is on. Mask land points first (a missing ocean
+value usually does) if they should not carry a distance.
 
 Data in a projected CRS are transformed to longitude-latitude for the
 calculation, so \code{margin} stays in degrees and the distances are the same as

@@ -11,7 +11,8 @@ distance_to_front(
   quantile = 0.9,
   scope = c("record", "step"),
   per = c("km", "m"),
-  name = NULL
+  name = NULL,
+  min_gradient = NULL
 )
 }
 \arguments{
@@ -34,6 +35,11 @@ distance unit of the gradient that \code{threshold} is compared against}
 
 \item{name}{name for the new column. \code{NULL} gives \verb{<var>_front_dist} per km
 and \verb{<var>_front_dist_m} per metre; either is refused for the other unit}
+
+\item{min_gradient}{floor on the frontal cutoff, in the units of
+\code{threshold}. \code{NULL} (the default) uses 1.5 times the median gradient when
+the cutoff comes from \code{quantile}, and no floor with \code{threshold}; \code{0} gives
+the plain quantile rule. See "Choosing the threshold"}
 }
 \value{
 \code{env_dat} with a distance-to-front column. Cells on a front are \code{0}. A
@@ -68,20 +74,36 @@ different things:
 series, so "front" means the same physical sharpness in every month. Winter
 months with weak stratification may then contain no fronts at all — which is
 a real result, not a failure.
-\item \code{"step"} takes a separate threshold per time step, so every month has
-fronts by construction. Use this when the question is where the sharpest
-features are \emph{this month}, and not whether this month has sharp features.
+\item \code{"step"} takes a separate threshold per time step, so every month
+with any gradient contrast has fronts. Use this when the question is
+where the sharpest features are \emph{this month}, and not whether this month
+has sharp features.
 }
 
+A quantile alone always selects some cells, so it finds fronts in a field
+that has none: on a smooth ramp it called the steepest tenth of the field
+frontal. The quantile cutoff is therefore raised to a floor. By default
+(\code{min_gradient = NULL}) the floor is 1.5 times the median gradient over the
+same scope. On a smooth ramp, whose steepest cells are within a few percent
+of its median, nothing reaches it, so no cell is frontal and the function
+warns. A field with real fronts, or even a smooth random field without
+them, has a 90th percentile well above 1.5 times its median, and its result
+is unchanged. A number for \code{min_gradient} sets the floor as an absolute
+gradient instead; \code{min_gradient = 0} gives the plain quantile rule. No
+absolute default is set, because the meaningful value depends on the
+variable and its units.
+
 Pass \code{threshold} instead to set an absolute gradient value, which is the right
-choice when a physically meaningful cutoff is known.
+choice when a physically meaningful cutoff is known. A gradient of exactly
+zero is never frontal, whatever the cutoff.
 }
 
 \section{Experimental}{
 
-With the default quantile threshold every field has fronts: a field of
-uniform gradient scores about 9\% of cells as frontal (\code{docs/audit.md}, item
-22). A physical \code{threshold} avoids this.
+Fronts are a plain gradient threshold, without the contextual filtering of
+Belkin and O'Reilly (2009). The default contrast floor of 1.5 times the
+median gradient is a heuristic chosen on synthetic fields, not calibrated
+against an observed front climatology.
 
 Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
 }

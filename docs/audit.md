@@ -89,7 +89,7 @@ output.
 6. **The LCR pipeline reports its failure well.** The README, `STATUS.md` and
    `lcr-extension-experiment.md` state that the recomputed series does not
    reproduce the published one, and `validate.py` withholds a verdict on short
-   records. Exceptions are listed in section 5.5.
+   records. Exceptions are items 25 to 27 in section 5.2.
 
 ## 5. Defects
 
@@ -188,9 +188,11 @@ lines, since the lines moved.
   characterisation and the Grodsky et al. (2025) box are unverified.
 - Section transports were not evaluated on real GLORYS data; the extracts that
   `docs/section-*.R` require were not present.
-- The Python pipeline was not executed; its quoted statistics were not
-  re-derived.
-- The existing test suite was not run.
+- The Python pipeline was not executed end to end; its quoted statistics were
+  not re-derived. Its unit tests (`lcr-pipeline/tests/`, 72 tests) pass.
+- The R test suite (`devtools::test()`) passes with no failures. One test is
+  skipped by design: it checks a guard that fires only when
+  `rnaturalearthhires` is not installed.
 - Findings marked "reproduced" rest on one reviewer's snippet unless also
   marked "confirmed".
 
@@ -203,6 +205,7 @@ lines, since the lines moved.
 | 3 | Code read; run on a 60-day daily series, value 31 on days 1 and 10 |
 | 4 | Code read at `region.R:65-71` |
 | 5, 6, 8 | Code read in `eml-registry.R` and `eml.R` |
+| 6 to 37, section 4 | Corrections in section 8 each carry the regression test named there; the full R suite and the pipeline unit tests were run on 2026-12-01 and pass |
 
 ## 8. Planned work
 
@@ -217,9 +220,66 @@ earlier items:
 | 5 | Corrected. Transport, Scotian inflow and channel inflow are archived as `metersSquaredPerSecond`, transport per unit depth. That id is in the standard EML unit dictionary, so no custom declaration is needed. Test: `test-eml.R`, "section transports are archived per unit depth". |
 | 12 | Corrected. The thin-climatology warning tests the smallest group, counts values rather than rows, and applies with `detrend = TRUE` (item 48). |
 
-Remaining order: items 6 to 8 (archival metadata), then the warning-threshold
-changes in section 4. Each fix should add a test that reproduces the defect
-first.
+The remaining items of section 5 and the points of section 4 were closed in a
+later change. Status is Corrected (the code no longer has the defect),
+Documented (the behaviour is unchanged and is stated in the help page and
+`docs/methods.md`), or Partial (part corrected, part open). Tests are in
+`tests/testthat/` unless a path is given.
+
+| # | Status | Change | Test |
+|---|---|---|---|
+| 6 | Corrected | The unit of `<var>_tgrad` is `NA` unless given in `units` under the column's own name. The time unit is set by `per` in `temporal_gradient()` and is not recorded in the name, so no unit can be built from it; the source unit omitted the time denominator. | `test-eml.R`, "a temporal gradient is not archived in the unit of its source" |
+| 7 | Corrected | `eml_custom_units()` declares any unit composed of a standard or registered unit and a denominator (`PerKilometer`, `PerMeter`, `PerHour`, `PerDay`, `PerMonth`, `PerYear`), with SI parent and multiplier where the quotient is a dictionary unit, and warns about any unit it cannot declare. The dictionary's 195 ids are held in `eml_standard_units()`. | `test-eml.R`, "composed units outside the dictionary are declared", "every unit a suffixed column can take is standard or declared", "a unit nobody can declare is warned about", "the built-in standard unit list is EML's own" |
+| 8 | Partial | A unit given in `units` under a column's name now overrides the registry unit for fixed-name columns, and the registry definitions name the function that writes each column. A user's own column named `speed`, `N`, `radius` or `density` with no `units` entry still receives derivoce's description and unit. The README states the exception. | `test-eml.R`, "a unit given for a fixed-name column is used" |
+| 9 | Documented | The in-sample selection (Cape Sable on GLORYS January to April 2010, re-checked over 2008 to 2012; Northeast Channel over 2008 to 2012; net inflow among the criteria) is stated in `?scotian_shelf_inflow_section`, `?northeast_channel_section`, the inflow help pages and `docs/methods.md`. No endpoint-jitter sensitivity result exists; it needs GLORYS extracts that were not available. | none |
+| 10 | Corrected | Runs shorter than `min_steps` are discarded before `max_gap` joins the survivors, as in Hobday et al. (2016). | `test-heatwave.R`, "min_steps applies before max_gap joins runs, as in Hobday et al." |
+| 11 | Partial | Category is assigned from the event's peak and repeated on every row of the event; a `baseline` argument fixes the climatology and threshold to a span of years. The monthly step-function climatology, the absence of a minimum baseline length and the lack of gap interpolation are documented under "Departures from Hobday et al." in `?marine_heatwave`. Not checked against heatwaveR. | `test-heatwave.R`, "category is the event's, from its peak, on every row", "a fixed baseline sets the climatology from those years only", "an unusable baseline is rejected" |
+| 13 | Corrected | The seasonal term is fitted only when at least as many residual degrees of freedom remain as it has parameters; a trend of degree `d` needs `d + 2` values. `slope_se` returns the slope's standard error per year, assuming independent residuals. `cell_anomaly(detrend = TRUE)` gives `NA` for a cell with fewer than three values. | `test-decompose.R`, "a seasonal term is not fitted on a residual degree of freedom or two", "the slope comes with its standard error, per year", "a slope standard error is refused for a curved trend", "a trend through as many points as it has parameters is NA"; `test-anomaly.R`, "detrending a cell with too few values for a trend is NA, and says so" |
+| 14 | Corrected | A calendar month with no values in a cell no longer stops the fit; its `seasonal` and `residual` are `NA` and its `trend` is defined. | `test-decompose.R`, "a calendar month with no values in a cell does not stop the fit" |
+| 15 | Corrected | `integrate_covariate()` gains `min_coverage` (default 1). Below it the total is `NA`; at or above it the mean of the values present is scaled to the whole window. | `test-temporal.R`, "a location missing part of its window is NA, not a partial sum", "min_coverage lets a partly covered window through, scaled up" |
+| 16 | Corrected | Each level of `depths` in `buoyancy_frequency()` and `eady_growth_rate()` is a number or the name of a per-row depth column. Rows with no layer are `NA` with a warning; negative depth columns and swapped levels are errors. | `test-stratification.R`, "a depth column gives each cell its own layer thickness", "the Eady shear uses each cell's own layer thickness", "a cell shallower than the upper level is NA and counted", "a depth column that is not a depth is refused" |
+| 17 | Corrected | Named endmember values are read by name (`temperature`/`salinity` or the column names); mixed or unrecognised names are errors. Warnings give the number and share of clamped cells and of cells off the mixing line by more than the endmember separation. The example endmembers remain illustrative and uncited; the help page says so. | `test-watermass.R`, "named endmember values are read by name, not by position", "endmember values may be named after the columns", "endmember names that say neither variable are refused", "clamping is reported with the share of cells it changed", "water far off the mixing line is reported even without residual", "water on the line between the endmembers raises no warning" |
+| 18 | Corrected | `ftle()` and `fsle()` warn when fewer than half the points have a value, stating the usable fraction and the rule. `residence_time()` warns when half or more of its particles reach the record end. | `test-lagrangian-domain.R`, "a field with most points answered is not warned about", "a field with fewer than half its points answered is warned about", "the warning reports the usable fraction and the rule it applied" |
+| 19 | Corrected | `eke()` warns when a `"record"` or `"climatology"` reference rests on one value. A rolling window holding only the current step gives `NA`. The bias toward zero at the record ends is documented in `?eke`. | `test-eke.R`, "a reference built from one value warns that EKE is exactly zero", "a rolling window holding only the current step is NA, not zero" |
+| 20 | Corrected | The FSLE crossing time is interpolated within the step, linearly in the log of separation. | `test-fsle.R`, "the crossing time is interpolated between steps, not rounded up to one" |
+| 21 | Corrected | `residence_time()` adds `<name>_censored` (1 still inside at `max_days`, 0 left, `NA` where the value is `NA`), archived as a nominal flag. The censoring warning still fires above 10%. Exit is still detected once per step. | `test-residence.R`, "censored values are marked in their own column"; `test-eml.R`, "the residence censoring flag is described as a flag" |
+| 22 | Corrected | `distance_to_front()` and `front_frequency()` gain `min_gradient`. By default the quantile cutoff is raised to 1.5 times the median gradient, and the functions warn when that leaves a step with no front. The factor is not calibrated against observed fronts. | `test-fronts.R`, "a field without gradient contrast has no fronts by default", "min_gradient = 0 restores the plain quantile rule", "an absolute min_gradient removes fronts weaker than it", "a real front is unaffected by the default contrast floor", "min_gradient is validated"; `test-persistence.R`, "a field without gradient contrast is never frontal by default" |
+| 23 | Corrected | Polarity is the sign of the patch mean of vorticity times the sign of latitude. A projected grid is transformed to find latitude; a grid with no CRS is an error. | `test-eddies.R`, "polarity is cyclonic by hemisphere, not by direction of turning" |
+| 24 | Corrected | The transport help pages and `docs/methods.md` give the current score pair, normals of about 259 degrees (Cape Sable) and 290 degrees (Northeast Channel), and the current Channel depth profile (60 to 253 to 73 m). | `test-transport.R`, "the section normals are the bearings their documentation states" |
+| 25 | Corrected | Every pipeline script defaults to `--depth 47.374`. Cache files are named with a digest of box, dataset, variables and depth band, and files under the old unkeyed name are ignored. The output column is `LCR_extended`, every row carries `validation = unvalidated`, and a JSON file beside it records status, parameters, regions, git commit and package versions; `run_record.py` records parameters and versions. | In `lcr-pipeline/tests/`: `test_fetch.py` (`test_a_box_change_changes_the_name`, `test_a_file_fetched_for_another_box_is_not_reused`, `test_a_file_under_the_old_unkeyed_name_is_not_reused`, `test_default_is_the_working_level`, `test_no_entry_point_defaults_to_the_surface`); `test_track.py` (`test_the_index_column_is_named_as_the_readme_says`, `test_every_row_is_marked_unvalidated`, `test_metadata_records_status_parameters_and_versions`); `test_run_record.py` (`test_the_record_carries_parameters_and_versions`); `test_validate.py` (`test_reads_the_lcr_extended_column`) |
+| 26 | Corrected | `docs/lcr-extension-experiment.md` discusses the detrended correlation (r = -0.334) beside the headline: it is negative, keeps the annual cycle, falls to r = -0.051 when the cycle is also removed, and does not change the verdict. | none (documentation) |
+| 27 | Corrected | The workflow triggers include `vignettes/**`, `man/**`, `NEWS.md` and `lcr-pipeline/**`; the reusable workflow and its engine are pinned to commit `b1d614f`; registry rows for Ramp et al. (1985) and Townsend et al. (2015) are added to `tools/citations.csv`; the vignette says to run `gh workflow run check-citations` in place of the missing script. | none (configuration) |
+| 28 | Documented | The omitted curvature terms and their magnitude (about 7e-8 per second at 43 N for 0.5 m/s) are stated in `?flow_deformation` and `docs/methods.md`. | none |
+| 29 | Corrected | Cells outside the central-difference stencil are `NA` weights, so a missing diagonal neighbour no longer removes a cell. | `test-gradient.R`, "a missing diagonal neighbour does not remove a cell" |
+| 30 | Documented | The comment and `docs/methods.md` now call 111320 m per degree the WGS84 equatorial-radius value (0.11% above the mean-radius 111195 m). The constant is unchanged; it is used in `gradient.R`, `checks.R` and the Lagrangian and transport code, so distances agree across the package. | none |
+| 31 | Corrected | `cumulative` is summed on `intensity`, so it is negative for a cold spell. | `test-heatwave.R`, "a cold spell's cumulative intensity has the sign of its intensity" |
+| 32 | Corrected | Month and year pairs are scaled by whole months (item 43). Other pairs divide elapsed days by a mean unit length, which is documented. | `test-gradient.R`, "a monthly change is scaled to a year by whole months, not days" |
+| 33 | Documented | `?distance_to_shore` states great-circle distance on a sphere of radius 6371 km (within about 0.5% of the ellipsoid), and that the distance is unsigned. | `test-shore.R`, "distance is great-circle on a sphere, as documented", "distance is unsigned: a point on land is not negative" |
+| 34 | Documented | The clamp of eigenvalues below 1, and that a zero FTLE covers both no deformation and net contraction, are stated under "Values of zero" in `?ftle`. | none |
+| 35 | Corrected | `eady_growth_rate()` takes latitude in degrees whatever the CRS and refuses points with no CRS. | `test-stratification.R`, "the Eady rate uses latitude in degrees whatever the CRS", "the Eady rate refuses points with no CRS" |
+| 36 | Corrected | `inst/CITATION` takes the year from the installed version's `Date`, `Date/Publication` or `Packaged` field, not from the clock. | `test-citation.R`, "the citation year comes from the package, not the clock" |
+| 37 | Corrected | The measurement scale follows the quantity: interval for Celsius, `SSH`, `ASPECT`, sigma-theta and level-keeping derivations of these; nominal for flags and logical columns; ordinal for `mhw_category`; ratio otherwise. Labels carry a `textDomain` and no unit. | `test-eml.R`, "the measurement scale follows the quantity, not the storage type", "a logical column is a nominal flag, and its class agrees" |
+
+Section 4:
+
+| Point | Status | Change |
+|---|---|---|
+| 1. No product returns a spread | Partial | `decompose_covariate()` returns `slope_se`; `residence_time()` returns a censoring flag; `water_mass_fraction()` reports clamped and off-line cells; `box_anomaly()` and `integrate_covariate()` return `NA` below `min_coverage`. Transport, front frequency, water-mass fraction and the climatology baselines remain point estimates with no spread. |
+| 2. Warnings depend on `NA` | Corrected | Frozen-flow advection returns `NA` (items 2 and 50); one-year and two-year climatologies warn (items 4, 12, 48, 63); look-ahead windows are removed (item 3); a degenerate EKE reference warns (item 19); a detrended anomaly from too few values is `NA` (item 13). |
+| 3. Warning thresholds are coarse | Corrected | Lagrangian warnings fire below half usable and state the fraction (item 18); the instability and Eady warnings fire at any affected cell with its count and share (`test-stratification.R`, "a few unstable cells are reported, with their count and share", "a few cells with no growth rate are reported, with their share", "missing stratification is not reported as instability"); the climatology warning tests the smallest group (item 48). |
+| 4. Input provenance is not detected | Open | Unchanged. Resampled, gap-filled and monthly-mean inputs are still accepted; irregular spacing is warned of only by `eke()` with a rolling reference (item 57). |
+| 5. Units are assumed | Partial | Every function that takes velocity warns when the 99th percentile speed exceeds 5 m/s, the signature of cm/s (`warn_velocity_units()`; `test-input-checks.R`, "velocity in cm/s is caught, and m/s passes"). Temperature and salinity outside sea water were already warned of by `potential_density()`, and `water_mass_fraction()` reports such values as clamped. A depth column with negative values is refused by `buoyancy_frequency()` and `eady_growth_rate()` (item 16). Covariates passed to the generic functions (gradients, lags, anomalies, heatwaves) carry whatever unit they arrive in, and none is checked. |
+| 6. The LCR pipeline reports its failure well | Corrected | The exceptions, items 25 to 27, are corrected. |
+
+Remaining: nothing from sections 4 and 5 except the partial and open entries
+above. These are item 8 (a user column under a registry name with no `units`
+entry still takes derivoce's description), item 11 (monthly climatology, no
+minimum baseline length, no gap interpolation, no comparison with heatwaveR),
+section 4 point 1 (most products still return no spread), and section 4 points
+4 and 5 (input provenance and units are not checked). The documented items 9,
+28, 30, 33 and 34 are unchanged in behaviour; item 9 needs an endpoint-jitter
+sensitivity result on GLORYS extracts. Each fix should add a test that
+reproduces the defect first.
 
 The item 2 correction has one consequence for users: the last steps of a
 record, within `integration_days` of its end, now return `NA` for `ftle()`.

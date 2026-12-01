@@ -4,15 +4,25 @@
 \alias{check_endmembers}
 \title{Validate a pair of T-S endmembers}
 \usage{
-check_endmembers(endmembers)
+check_endmembers(
+  endmembers,
+  temperature = "temperature",
+  salinity = "salinity"
+)
 }
 \arguments{
 \item{endmembers}{a candidate list of two named numeric pairs}
+
+\item{temperature, salinity}{the column names, which the values may also be
+named after}
 }
 \value{
-the endmembers, with names filled in if absent
+the endmembers, each \code{c(temperature, salinity)}, with list names
+filled in if absent
 }
 \description{
-Validate a pair of T-S endmembers
+Values named \code{temperature}/\code{salinity}, or after the two columns, are put in
+\code{c(temperature, salinity)} order by name; read by position, a pair written
+salinity first gave a confident wrong fraction (\code{docs/audit.md}, item 17).
 }
 \keyword{internal}

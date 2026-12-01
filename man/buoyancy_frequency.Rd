@@ -25,7 +25,16 @@ mixed pair would put about 1000 kg/m^3 into the difference}
 
 \item{deep}{name of the density column for the deeper level}
 
-\item{depths}{the two depths in metres, shallower first, positive downwards}
+\item{depths}{the depths of the two levels in metres, shallower first,
+positive downwards. Each is either a number shared by every row or the name
+of a numeric column giving that level's depth per row, such as the water
+depth for a bottom level: \code{c(0, 100)}, \code{c(0, "BOTTOM_DEPTH")} or
+\code{list(0, "BOTTOM_DEPTH")}. Two numbers in the wrong order are an error.
+With a column, rows where the deeper level is not below the shallower one
+(a cell shallower than a fixed upper level) are \code{NA}, with a warning giving
+their number; if every row is like that, the levels are swapped and it is
+an error. A depth column with negative values is an error, since it is
+likely an elevation}
 
 \item{frequency}{return \eqn{N} in s^-1 instead of \eqn{N^2} in s^-2. \code{N} is
 \code{NA} wherever the column is unstable, since the root of a negative number
@@ -68,6 +77,15 @@ both levels and the second depth is the water depth rather than a chosen
 one. That makes a surface-to-bottom \strong{density} difference available, where a
 surface-and-bottom fetch from Copernicus gives a temperature difference only:
 Copernicus serves \code{bottomT} but no bottom salinity.
+
+The water depth differs from cell to cell, so for a bottom level \code{depths}
+takes the name of a column holding each row's depth in metres in place of a
+number: \code{depths = c(0.494, "BOTTOM_DEPTH")}, or \code{list(0.494, "BOTTOM_DEPTH")}.
+The column is whatever water depth was joined to the points (from the model's
+own bathymetry, ideally, so it matches the level the bottom values came
+from). A single number would give every cell the same layer thickness, and
+\eqn{N^2} would be off by the ratio of the true to the assumed thickness:
+twice its value in 50 m of water against an assumed 100 m.
 
 Either way, compute a density for each level with \code{\link[=potential_density]{potential_density()}} and
 pass both here.

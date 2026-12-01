@@ -13,7 +13,8 @@ front_frequency(
   per = c("km", "m"),
   n = NULL,
   by = NULL,
-  name = NULL
+  name = NULL,
+  min_gradient = NULL
 )
 }
 \arguments{
@@ -38,6 +39,10 @@ cutoff per time step}
 \code{\link[=rolling_covariate]{rolling_covariate()}}. Required when \code{n} is given, and unused otherwise.}
 
 \item{name}{name for the new column}
+
+\item{min_gradient}{floor on the frontal cutoff, in units of \code{var} per
+\code{per}. \code{NULL} (the default) uses 1.5 times the median gradient when the
+cutoff comes from \code{quantile}; \code{0} gives the plain quantile rule}
 }
 \value{
 \code{env_dat} with a frequency column between 0 and 1
@@ -64,6 +69,12 @@ how often a front is present and whether this part of the domain is gradient-
 rich at all. With \code{scope = "step"} each step is cut at its own quantile, so a
 fixed fraction of cells is frontal in every step and frequency becomes purely
 about location. The second is usually what "persistence" is meant to mean.
+
+The quantile cutoff is raised to the same floor as in \code{\link[=distance_to_front]{distance_to_front()}}:
+by default 1.5 times the median gradient over the scope, so a step whose
+field is a smooth ramp, with no gradient standing out, has no frontal cell
+rather than a fixed fraction of them. \code{min_gradient} sets an absolute floor
+instead, and \code{min_gradient = 0} gives the plain quantile rule.
 }
 
 \section{The window}{
@@ -81,9 +92,10 @@ not frontal.
 
 \section{Experimental}{
 
-With the default quantile threshold every field has fronts: a field of
-uniform gradient scores about 9\% of cells as frontal (\code{docs/audit.md}, item
-22). A physical \code{threshold} avoids this.
+Shares \code{\link[=distance_to_front]{distance_to_front()}}'s plain gradient threshold, and its default
+contrast floor of 1.5 times the median gradient, a heuristic chosen on
+synthetic fields rather than calibrated against an observed front
+climatology.
 
 Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
 }

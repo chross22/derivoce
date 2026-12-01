@@ -57,6 +57,26 @@ velocities are available, fetch them at channel depth and pass them here
 instead.
 }
 
+\section{How the section was chosen, and what that means}{
+
+The endpoints were selected \strong{in-sample}, on the same model output their
+performance is reported on. A first line was fitted to GLORYS monthly surface
+velocities for January to April 2010, keeping only lines with net transport
+into the Gulf. It held up poorly in other winters, so the search was re-run
+over all 60 months of 2008 to 2012, scored on how squarely the flow crosses
+the line, how steadily it does so month to month, and how far the flow has
+died away at the ends. The replacement was preferred also for its larger and
+more often positive winter transport (+1,688 against +456 m^2/s; 80\% of
+winters positive against 70\%), judged over the same five years.
+
+The reported capture of 0.80 over 2008 to 2012 is therefore a fitted value,
+not a validation, and the sign of the index in those winters is partly a
+consequence of the selection. No out-of-sample test and no endpoint-jitter
+sensitivity band exist: they need GLORYS extracts that were not available
+(\code{docs/audit.md}, item 9). Re-run \code{docs/section-placement-diagnostics.R} on
+the period being modelled before relying on the magnitude.
+}
+
 \section{The inflow regime is not stationary}{
 
 Slope water entering here is modulated by Gulf Stream warm-core rings. Du et
@@ -81,9 +101,11 @@ than the circulation itself having strengthened.
 
 \section{Experimental}{
 
-The section endpoints were chosen on GLORYS 2008 to 2012, in the same period
-the index is judged on, with no out-of-sample test (\code{docs/audit.md}, item
-9).
+The section endpoints were selected on GLORYS 2008 to 2012, in the same
+period the index is judged on, with no out-of-sample test or endpoint
+sensitivity band (\code{docs/audit.md}, item 9). The result is surface transport
+per unit depth, which in this baroclinic channel can run opposite to the
+deep inflow.
 
 Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
 }

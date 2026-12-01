@@ -225,10 +225,16 @@ biogeochemistry variables, the seafloor terrain from `attach_bathymetry()`, and
 the climate indices from `attach_climate_index()`. A workflow built on those
 needs no `units` argument. Pass one for anything else, or to override a default.
 
-Anything still unresolved comes back as `NA` rather than a guess: an archived
-dataset with confidently wrong units is worse than one with an obvious hole.
-`eml_custom_units()` then returns the declarations EML's fixed 195-entry
-dictionary lacks, so the document validates.
+A derived unit whose source unit is unknown comes back as `NA` rather than a
+guess: an archived dataset with confidently wrong units is worse than one with
+an obvious hole. A temporal gradient (`<var>_tgrad`) is `NA` until its unit is
+given, since the column name does not record the time unit. One exception
+remains: a column of your own under a name derivoce also writes (`speed`, `N`,
+`radius`, `density`) receives derivoce's description and unit unless `units`
+names it, so give those in `units` too. `eml_custom_units()` then returns the
+declarations EML's fixed 195-entry dictionary lacks, including composed units
+such as `milligramsPerCubicMeterPerKilometer`, so the document validates, and
+warns about any unit it cannot declare.
 
 ## Still to come
 
@@ -247,7 +253,10 @@ dictionary lacks, so the document validates.
   counts particles entering a region while the paper counts them crossing a
   hydrographic section, and those coordinates are not published.
   [`docs/lcr-extension-experiment.md`](docs/lcr-extension-experiment.md) records
-  both attempts.
+  both attempts. The pipeline in [`lcr-pipeline/`](lcr-pipeline/) still runs; it
+  defaults to the 47.374 m level, keys its cached fetches by box, and writes
+  `LCR_extended` with every row marked `unvalidated` and a JSON record of the
+  parameters and versions beside it.
 - **Gulf Stream Index.** NAO, AO, AMO, PDO, LCR, and AMOC are all in
   [datamatch](https://github.com/chross22/datamatch) via
   `attach_climate_index()`. The Gulf Stream Index is harder: it has several
