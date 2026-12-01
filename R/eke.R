@@ -36,6 +36,7 @@
 #' @export
 current_speed <- function(env_dat, u = "UO", v = "VO", name = "speed") {
   resolve_vars(env_dat, c(u, v))
+  warn_velocity_units(env_dat, u, v)
   env_dat[[name]] <- sqrt(env_dat[[u]]^2 + env_dat[[v]]^2)
   env_dat
 }
@@ -72,6 +73,23 @@ current_speed <- function(env_dat, u = "UO", v = "VO", name = "speed") {
 #' Means are computed per location, so a spatially varying mean circulation is
 #' removed correctly rather than being smeared into the anomaly.
 #'
+#' @section When the reference is degenerate:
+#' A mean of one value is that value, so the anomaly is zero and EKE is
+#' exactly zero however energetic the flow: a cell observed at one time step
+#' under `"record"`, or in one year under `"climatology"`. A column of zeros
+#' looks like a calm ocean, so the function warns, naming how many groups are
+#' affected. Two years under `"climatology"` gives anomalies of plus or minus
+#' half the difference between the years; EKE is then a comparison of two
+#' years rather than of each against a typical state.
+#'
+#' The rolling mean is centred and is clipped at the ends of the record: at
+#' the first and last `window %/% 2` or so steps it is taken over fewer steps,
+#' all on one side, and the step itself carries more weight in it. Anomalies,
+#' and so EKE, are biased toward zero there. A window that holds only the step
+#' itself (the first step, for `reference = 2`, or a location absent from the
+#' neighbouring steps) gives `NA` rather than that exact zero. Drop the first
+#' and last half-window of steps when comparing EKE through time.
+#'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
 #' @param u name of the eastward velocity column, in m/s
@@ -95,6 +113,7 @@ current_speed <- function(env_dat, u = "UO", v = "VO", name = "speed") {
 #' @export
 eke <- function(env_dat, u = "UO", v = "VO", reference = "record", name = "EKE") {
   resolve_vars(env_dat, c(u, v))
+  warn_velocity_units(env_dat, u, v)
   warn_undated(env_dat)
   check_unique_locations(env_dat, match_step_index(env_dat, time_steps(env_dat)))
 
@@ -116,6 +135,8 @@ eke <- function(env_dat, u = "UO", v = "VO", reference = "record", name = "EKE")
       "record at its gaps, or use reference = \"record\" or \"climatology\".",
       call. = FALSE)
   }
+
+  if (is.character(reference)) warn_degenerate_reference(env_dat, u, v, reference)
 
   u_anomaly <- anomaly(env_dat, u, reference)
   v_anomaly <- anomaly(env_dat, v, reference)
@@ -149,6 +170,43 @@ anomaly <- function(env_dat, var, reference) {
   }
 
   rolling_anomaly(env_dat, values, location, window = reference)
+}
+
+#' Warn when the mean an EKE anomaly is taken from rests on one value
+#'
+#' @param env_dat an `sf` POINT object
+#' @param u,v velocity column names
+#' @param reference `"record"` or `"climatology"`
+#' @return invisible `NULL`, called for the warning
+#' @keywords internal
+warn_degenerate_reference <- function(env_dat, u, v, reference) {
+  location <- location_key(env_dat)
+  group <- if (reference == "record") location else
+    paste(location, env_dat$MONTH, sep = "|")
+  present <- !is.na(env_dat[[u]]) & !is.na(env_dat[[v]])
+  per_group <- tapply(present, group, sum)
+  # A group with no values at all, such as a land cell, is NA, not zero.
+  per_group <- per_group[per_group > 0]
+  if (length(per_group) == 0 || min(per_group) > 1) return(invisible(NULL))
+
+  lone <- sum(per_group == 1)
+  unit <- if (reference == "record") "cell" else "cell-month"
+  warning(
+    lone, " of ", length(per_group), " ", unit, "s ",
+    if (lone == 1) "has" else "have", " a single value, so the ",
+    if (reference == "record") "record mean" else "climatology",
+    " is that value and EKE is
+  exactly zero there, however energetic the ",
+    "flow. ",
+    if (reference == "record") {
+      "Fetch more than one time step."
+    } else {
+      "A monthly climatology needs several years;
+  fetch a longer series, or use reference = \"record\"."
+    },
+    call. = FALSE
+  )
+  invisible(NULL)
 }
 
 #' Whether a record's time steps are evenly spaced
@@ -192,7 +250,8 @@ rolling_anomaly <- function(env_dat, values, location, window) {
   for (i in seq_len(nrow(steps))) {
     current <- which(step_index == i)
     # Centred, and clipped at the ends of the record rather than returning NA
-    # there - a shorter window at the edges is more useful than no value.
+    # there - a shorter window at the edges is more useful than no value,
+    # though it is biased toward the step's own value (see ?eke).
     contributing <- seq(max(1, i - ceiling(half)),
                         min(nrow(steps), i + floor(half)))
 
@@ -204,7 +263,9 @@ rolling_anomaly <- function(env_dat, values, location, window) {
       total <- total + ifelse(is.na(matched), 0, matched)
       counted <- counted + !is.na(matched)
     }
-    means <- ifelse(counted > 0, total / counted, NA_real_)
+    # A mean of the step alone is the step, and its anomaly an exact zero that
+    # measures nothing.
+    means <- ifelse(counted > 1, total / counted, NA_real_)
     result[current] <- values[current] - means
   }
   result

@@ -42,6 +42,12 @@
 #' multidecadal oscillation looks like a trend — so the residual is a departure
 #' from a fitted line, not from a known baseline.
 #'
+#' A cell needs at least three values for a line with a residual left over;
+#' with fewer its detrended anomaly is `NA`, and the function warns. The
+#' seasonal term additionally needs about two full years of monthly data (see
+#' [decompose_covariate()]); without it the anomaly is detrended but keeps
+#' the seasonal cycle, and the function warns.
+#'
 #' @section Why this needs several years:
 #' With `reference = "climatology"` the mean is taken over the values sharing a
 #' calendar month, so a cell's January is compared with its other Januaries.
@@ -132,12 +138,16 @@ detrended_anomaly <- function(env_dat, values, reference) {
   months <- env_dat$MONTH
 
   out <- rep(NA_real_, length(values))
+  short <- 0L
   thin <- 0L
   lone <- 0L
   cell_rows <- split(seq_along(values), cells)
 
   for (rows in cell_rows) {
     piece <- decompose_one(values[rows], elapsed[rows], months[rows], degree = 1)
+    # A cell with any values but too few for a line and a residual: NA, where
+    # a line through two points used to give an anomaly of exactly zero.
+    if (piece$too_short && any(!is.na(values[rows]))) short <- short + 1L
     thin <- thin + piece$too_thin
     # Where the seasonal term is fitted, a calendar month seen once has a term
     # of its own that absorbs it, and its anomaly is exactly zero.
@@ -154,12 +164,21 @@ detrended_anomaly <- function(env_dat, values, reference) {
     }
   }
 
+  if (short > 0) {
+    warning(
+      short, " of ", length(cell_rows), " cell(s) have too few values to fit ",
+      "a trend with anything left over\n  (three are needed), so their ",
+      "detrended anomaly is NA rather than exactly zero.",
+      call. = FALSE
+    )
+  }
   if (reference == "climatology" && thin > 0) {
     warning(
       thin, " of ", length(cell_rows), " cell(s) cannot support a seasonal ",
-      "term, which needs at least two\n  calendar months present and one of ",
-      "them seen in more than one year. For those the\n  anomaly is detrended ",
-      "but not deseasonalised, so the seasonal cycle is still in it.",
+      "term, which needs at least two\n  calendar months present, one of ",
+      "them seen in more than one year, and two full years of\n  monthly ",
+      "data. For those the anomaly is detrended but not deseasonalised, so ",
+      "the\n  seasonal cycle is still in it.",
       call. = FALSE
     )
   }

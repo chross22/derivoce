@@ -103,3 +103,42 @@ test_that("a location absent from every contributing step is NA, not zero", {
   # Summing nothing must not look like a genuine total of zero.
   expect_true(all(is.na(result$SST_int)))
 })
+
+test_that("a location missing part of its window is NA, not a partial sum", {
+  # One cell has no value January to May. Adding what is left gave 6 in June
+  # against 21 elsewhere, a total that looks like a poor year rather than a
+  # gap (docs/audit.md, item 15).
+  env <- make_env(function(lon, lat, year, month) rep(month, length(lon)),
+                  months = 1:6)
+  xy <- sf::st_coordinates(env)
+  gapped <- xy[, 1] == -70 & xy[, 2] == 41
+  env$SST[gapped & env$MONTH <= 5] <- NA
+
+  result <- integrate_covariate(env, "SST")
+
+  expect_true(all(is.na(result$SST_int[gapped])))
+  expect_equal(unique(result$SST_int[!gapped & env$MONTH == 6]), 21)
+})
+
+test_that("min_coverage lets a partly covered window through, scaled up", {
+  # With half the window allowed missing, the total is the mean of what is
+  # there times the length of the window, so it is not biased low by the gap.
+  env <- make_env(function(lon, lat, year, month) rep(month, length(lon)),
+                  months = 1:4)
+  xy <- sf::st_coordinates(env)
+  gapped <- xy[, 1] == -70 & xy[, 2] == 41
+  env$SST[gapped & env$MONTH == 2] <- NA
+
+  result <- integrate_covariate(env, "SST", min_coverage = 0.5)
+
+  at <- function(m) result$SST_int[gapped & env$MONTH == m]
+  # March: Jan and Mar present (1 + 3), two of three steps, scaled to three.
+  expect_equal(at(3), (1 + 3) / 2 * 3)
+  expect_equal(at(4), (1 + 3 + 4) / 3 * 4)
+  # Complete windows are unchanged.
+  expect_equal(unique(result$SST_int[!gapped & env$MONTH == 4]), 1 + 2 + 3 + 4)
+
+  expect_error(integrate_covariate(env, "SST", min_coverage = 0), "min_coverage")
+  expect_error(integrate_covariate(env, "SST", min_coverage = 1.5),
+               "min_coverage")
+})

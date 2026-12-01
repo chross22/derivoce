@@ -295,3 +295,15 @@ test_that("a two-year climatology warns that it only compares the two years", {
   # The reason for the warning: each anomaly is half the year-to-year change.
   expect_equal(sort(unique(round(out$SST_anom, 10))), c(-0.5, 0.5))
 })
+
+test_that("detrending a cell with too few values for a trend is NA, and says so", {
+  # Two years of one month: a line through two points fits them exactly, so
+  # the detrended anomaly was a silent column of zeros.
+  env <- anomaly_field(function(lon, lat, y, m) lon + 0.5 * (y - 2000),
+                       years = 2000:2001, months = 1L)
+
+  expect_warning(out <- cell_anomaly(env, "SST", reference = "record",
+                                     detrend = TRUE),
+                 "too few values")
+  expect_true(all(is.na(out$SST_anom)))
+})

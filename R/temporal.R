@@ -212,6 +212,19 @@ lag_source_step <- function(steps, n, by) {
 #' of each year, reset at the year boundary. A numeric window instead sums over
 #' that many trailing time steps, giving a rolling total that does not reset.
 #'
+#' @section Missing values:
+#' A location with no value at some step of its window has not been
+#' integrated over that window, and a sum of what is left reads as a low total
+#' rather than a gap. By default (`min_coverage = 1`) such a location is `NA`
+#' until the window holds a value for every step: for `window = "year"`, until
+#' the next January. With a lower `min_coverage`, a window holding at least
+#' that fraction of its steps is filled in as the mean of the values present
+#' times the number of steps in the window; below it, the result is `NA`.
+#'
+#' The window is made of the record's own time steps. A record that starts in
+#' June integrates `window = "year"` from June, and a step missing from the
+#' whole record is not in any window, so neither is reported as missing.
+#'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
 #' @param vars covariate columns to integrate; `NULL` does all of them
@@ -220,6 +233,10 @@ lag_source_step <- function(steps, n, by) {
 #'   at least 1 for a rolling window of that many time steps. A fractional
 #'   window is an error.
 #' @param suffix suffix for the new columns
+#' @param min_coverage the fraction of a window's time steps a location must
+#'   have a value for, greater than 0 and at most 1. Below it the result is
+#'   `NA`; at or above it, the values present are scaled up to the whole
+#'   window. The default, 1, requires every step
 #' @return `env_dat` with an integrated column per covariate
 #' @references
 #' Ross C, Runge J, Roberts J, Brady D, Tupper B, Record N (2023). Estimating
@@ -232,7 +249,7 @@ lag_source_step <- function(steps, n, by) {
 #' }
 #' @export
 integrate_covariate <- function(env_dat, vars = NULL, window = "year",
-                                suffix = "_int") {
+                                suffix = "_int", min_coverage = 1) {
   vars <- resolve_vars(env_dat, vars, kind = "temporal")
   if (is.numeric(window) &&
       (length(window) != 1 || is.na(window) || window != round(window))) {
@@ -246,6 +263,11 @@ integrate_covariate <- function(env_dat, vars = NULL, window = "year",
       !(is.character(window) && length(window) == 1 &&
         window %in% c("year", "all"))) {
     stop("window must be \"year\", \"all\", or a positive integer.", call. = FALSE)
+  }
+  if (!is.numeric(min_coverage) || length(min_coverage) != 1 ||
+      is.na(min_coverage) || min_coverage <= 0 || min_coverage > 1) {
+    stop("`min_coverage` must be a single number greater than 0 and at most 1.",
+         call. = FALSE)
   }
 
   steps <- time_steps(env_dat)
@@ -269,7 +291,12 @@ integrate_covariate <- function(env_dat, vars = NULL, window = "year",
         total <- total + ifelse(is.na(values), 0, values)
         counted <- counted + !is.na(values)
       }
-      total[counted == 0] <- NA_real_
+      # A sum over part of the window reads as a low total, not a gap, so a
+      # location short of `min_coverage` is NA. Above it, the mean of what is
+      # there is scaled to the whole window rather than counting gaps as zero.
+      coverage <- counted / length(contributing)
+      total <- total / counted * length(contributing)
+      total[counted == 0 | coverage < min_coverage - 1e-9] <- NA_real_
       integrated[current] <- total
     }
     env_dat[[paste0(v, suffix)]] <- integrated

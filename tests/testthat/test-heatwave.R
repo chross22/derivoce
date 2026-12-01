@@ -127,18 +127,40 @@ test_that("min_steps discards events that are too short", {
 })
 
 test_that("max_gap joins events across a short interruption", {
-  # Warm, warm, ordinary, warm, warm.
-  env <- wave_field(spike(2011, c(3, 4, 6, 7), 30))
+  # Five warm months, one ordinary, five warm. Each run meets a five-step
+  # minimum on its own, so bridging the one-month gap makes one event. The
+  # Decembers either side are held cold, so no ordinary exceedance in the
+  # baseline extends either run.
+  env <- wave_field(function(y, m) {
+    if (y == 2011 && m %in% c(1:5, 7:11)) return(30)
+    if (y %in% 2010:2011 && m == 12) return(5)
+    baseline(y, m)
+  })
 
   split <- marine_heatwave(env, "SST", min_steps = 5, max_gap = 0)
   joined <- marine_heatwave(env, "SST", min_steps = 5, max_gap = 1)
 
-  warm <- env$YEAR == 2011 & env$MONTH %in% c(3, 4, 6, 7)
-  # Two runs of two cannot meet a five-step minimum separately.
-  expect_false(any(split$mhw_event[warm]))
-  # Bridged, they are one event of five including the ordinary month between.
-  expect_true(all(joined$mhw_event[warm]))
-  expect_gte(min(joined$mhw_duration[warm]), 5L)
+  warm <- env$YEAR == 2011 & env$MONTH %in% c(1:5, 7:11)
+  june <- env$YEAR == 2011 & env$MONTH == 6
+  expect_true(all(split$mhw_event[warm]))
+  expect_false(any(split$mhw_event[june]))
+  expect_equal(unique(split$mhw_duration[warm]), 5L)
+  # Bridged, they are one event of eleven including the ordinary month between.
+  expect_true(all(joined$mhw_event[warm | june]))
+  expect_equal(unique(joined$mhw_duration[warm | june]), 11L)
+})
+
+test_that("min_steps applies before max_gap joins runs, as in Hobday et al.", {
+  # Warm, warm, ordinary, warm, warm (docs/audit.md, item 10). Hobday et al.
+  # (2016) keep runs of at least the minimum duration and only then join those
+  # separated by a short gap, so two runs of two never make a five-step event.
+  # Bridging first used to turn them into one.
+  env <- wave_field(spike(2011, c(3, 4, 6, 7), 30))
+
+  result <- marine_heatwave(env, "SST", min_steps = 5, max_gap = 2)
+
+  warm <- env$YEAR == 2011 & env$MONTH %in% 3:7
+  expect_false(any(result$mhw_event[warm]))
 })
 
 test_that("a cell missing from a step breaks that cell's event", {
@@ -333,4 +355,78 @@ test_that("an impossible percentile is rejected", {
 test_that("a missing covariate is an error", {
   env <- wave_field()
   expect_error(marine_heatwave(env, "NOPE"), "NOPE")
+})
+
+test_that("a cold spell's cumulative intensity has the sign of its intensity", {
+  # Intensity is a departure below the climatology, so negative; the total of
+  # negative departures is negative too (docs/audit.md, item 31).
+  env <- wave_field(spike(2011, 3:5, -5))
+
+  result <- marine_heatwave(env, "SST", direction = "cold", min_steps = 3)
+
+  xy <- sf::st_coordinates(env)
+  cold <- env$YEAR == 2011 & env$MONTH %in% 3:5 & xy[, 1] == -70 & xy[, 2] == 43
+  expect_lt(unique(result$mcs_cumulative[cold]), 0)
+  expect_equal(unique(result$mcs_cumulative[cold]),
+               sum(result$mcs_intensity[cold]))
+})
+
+test_that("category is the event's, from its peak, on every row", {
+  # Hobday et al. (2018) categorise an event by its peak intensity. A per-row
+  # category gave this event three categories (1, 4, 1), and a bridged ordinary
+  # step inside an event a category of its own.
+  env <- wave_field(function(y, m) {
+    if (y == 2011 && m %in% 3:5) c(13, 14, 12.1)[m - 2] else baseline(y, m)
+  })
+
+  result <- marine_heatwave(env, "SST", min_steps = 3)
+
+  xy <- sf::st_coordinates(env)
+  cell <- xy[, 1] == -70 & xy[, 2] == 43
+  warm <- env$YEAR == 2011 & env$MONTH %in% 3:5 & cell
+  expect_true(all(result$mhw_event[warm]))
+  expect_length(unique(result$mhw_category[warm]), 1L)
+
+  # The peak, April, decides it, by its own excess over its own margin.
+  april <- env$MONTH == 4 & cell
+  climatology <- mean(env$SST[april])
+  threshold <- stats::quantile(env$SST[april], 0.9, names = FALSE)
+  expected <- min(4L, as.integer(floor((14 - climatology) /
+                                         (threshold - climatology))))
+  expect_equal(unique(result$mhw_category[warm]), expected)
+  expect_equal(expected, 4L)
+})
+
+test_that("a fixed baseline sets the climatology from those years only", {
+  # A warming series: against the whole record the late years are ordinary,
+  # against the early years they are warm.
+  env <- wave_field(function(y, m) baseline(y, m) + 0.5 * (y - 2000))
+
+  whole <- marine_heatwave(env, "SST", min_steps = 1)
+  # Six baseline years per cell-month is thin for a 90th percentile, and the
+  # warning counts the baseline, not the record.
+  expect_warning(
+    fixed <- marine_heatwave(env, "SST", min_steps = 1,
+                             baseline = c(2000, 2005)),
+    "as few as 6"
+  )
+
+  late <- env$YEAR >= 2009
+  expect_gt(mean(fixed$mhw_event[late]), mean(whole$mhw_event[late]))
+  expect_true(all(fixed$mhw_event[late]))
+
+  # Intensity is measured from the baseline years' mean for that cell-month.
+  xy <- sf::st_coordinates(env)
+  cell <- xy[, 1] == -70 & xy[, 2] == 43
+  row <- which(cell & env$YEAR == 2011 & env$MONTH == 7)
+  base <- cell & env$MONTH == 7 & env$YEAR <= 2005
+  expect_equal(fixed$mhw_intensity[row], env$SST[row] - mean(env$SST[base]))
+})
+
+test_that("an unusable baseline is rejected", {
+  env <- wave_field()
+  expect_error(marine_heatwave(env, "SST", baseline = 2000), "two years")
+  expect_error(marine_heatwave(env, "SST", baseline = c(2005, 2000)), "two years")
+  expect_error(marine_heatwave(env, "SST", baseline = c(1950, 1960)),
+               "no values")
 })

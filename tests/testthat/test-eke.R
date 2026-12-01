@@ -112,8 +112,43 @@ test_that("a rolling reference warns when the record has gaps", {
   expect_no_warning(eke(monthly, reference = 3))
 
   # The record and climatology means do not count positions, so do not care.
+  # (Two years for the climatology: one would warn for a different reason, a
+  # single value per cell-month.)
   expect_no_warning(eke(gappy))
-  expect_no_warning(eke(gappy, reference = "climatology"))
+  two_years <- rbind(gappy, transform(gappy, YEAR = 2021))
+  expect_no_warning(eke(two_years, reference = "climatology"))
+})
+
+test_that("a reference built from one value warns that EKE is exactly zero", {
+  # One value per cell-month: the climatology is that value, the anomaly zero,
+  # and EKE zero however energetic the flow was (docs/audit.md, item 19).
+  one_year <- make_velocity(function(lon, lat, month) {
+    rep(ifelse(month %% 2 == 0, 0.5, -0.5), length(lon))
+  })
+  expect_warning(out <- eke(one_year, reference = "climatology"),
+                 "single value")
+  expect_true(all(out$EKE == 0))
+
+  # One time step per cell under the record mean.
+  one_step <- make_velocity(function(lon, lat, month) rep(0.5, length(lon)),
+                            months = 1)
+  expect_warning(eke(one_step), "single value")
+
+  # Enough history is quiet.
+  expect_no_warning(eke(one_year))
+})
+
+test_that("a rolling window holding only the current step is NA, not zero", {
+  # A two-step window at the first step has nothing before it, so the mean is
+  # the value itself. That zero is not a measurement.
+  env <- make_velocity(function(lon, lat, month) {
+    rep(ifelse(month %% 2 == 0, 0.5, -0.5), length(lon))
+  })
+
+  out <- eke(env, reference = 2)
+
+  expect_true(all(is.na(out$EKE[out$MONTH == 1])))
+  expect_true(all(out$EKE[out$MONTH > 1] > 0))
 })
 
 test_that("a daily record missing a day is irregular", {

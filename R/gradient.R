@@ -73,8 +73,13 @@ gradient_layers <- function(layer, per = "km") {
   # Central differences: (right - left) / 2dx and (up - down) / 2dy. The kernels
   # are written east-positive and north-positive, and terra's focal() runs rows
   # top-to-bottom (north first), so the y kernel is flipped relative to the x one.
-  kernel_x <- matrix(c(0, 0, 0, -1, 0, 1, 0, 0, 0), nrow = 3, byrow = TRUE)
-  kernel_y <- matrix(c(0, 1, 0, 0, 0, 0, 0, -1, 0), nrow = 3, byrow = TRUE)
+  # Cells outside the stencil are NA weights, not zeros: terra ignores an NA
+  # weight, but multiplies a zero weight by the cell, so an NA there (land on a
+  # diagonal) would make the sum NA and remove a cell that has both
+  # neighbours. The centre stays a zero weight, so a cell with no value of its
+  # own still gets no gradient.
+  kernel_x <- matrix(c(NA, NA, NA, -1, 0, 1, NA, NA, NA), nrow = 3, byrow = TRUE)
+  kernel_y <- matrix(c(NA, 1, NA, NA, 0, NA, NA, -1, NA), nrow = 3, byrow = TRUE)
 
   dz_dx <- terra::focal(layer, w = kernel_x, fun = sum, na.rm = FALSE) / (2 * spacing$x)
   dz_dy <- terra::focal(layer, w = kernel_y, fun = sum, na.rm = FALSE) / (2 * spacing$y)
@@ -106,7 +111,13 @@ cell_size <- function(layer, per = "km") {
     return(list(x = resolution[1] / scale, y = resolution[2] / scale))
   }
 
-  # Mean Earth radius; good to a few tenths of a percent at any latitude.
+  # The length of a degree on a sphere of the WGS84 equatorial radius,
+  # 2 * pi * 6378137 / 360. It is 0.11% longer than on a sphere of the mean
+  # radius (111195 m). Against the ellipsoid it is within 0.7% of the
+  # meridional degree at any latitude (110574 m at the equator to 111694 m at
+  # the poles), and at 43 N about 0.2% long north-south and 0.2% short
+  # east-west. The same constant is used by the Lagrangian and transport code,
+  # so distances agree across the package.
   metres_per_degree <- 111320
   latitude <- terra::init(layer, "y")
 

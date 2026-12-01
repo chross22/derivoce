@@ -220,3 +220,88 @@ test_that("bad arguments are rejected", {
   expect_error(decompose_covariate(env, "SST", degree = 1.5), "whole number")
   expect_error(decompose_covariate(env, "NOPE"), "NOPE")
 })
+
+test_that("a seasonal term is not fitted on a residual degree of freedom or two", {
+  # Fourteen months: twelve month parameters and a line leave one residual
+  # degree of freedom, so the fit passes almost exactly through every value
+  # (docs/audit.md, item 13). The seasonal term needs as many residual degrees
+  # of freedom as it has parameters, which is two full years for twelve months.
+  wobble <- function(d, m, lon) 10 + 0.4 * ((d * 7 + m * 13) %% 5)
+  env <- decompose_field(wobble, years = 2000:2001)
+  short <- env[env$YEAR == 2000 | env$MONTH <= 2, ]
+
+  expect_warning(out <- decompose_covariate(short, "SST"), "seasonal")
+  expect_true(all(out$SST_seasonal == 0))
+
+  # Two full years are enough.
+  expect_no_warning(two <- decompose_covariate(env, "SST"))
+  expect_gt(stats::sd(two$SST_seasonal), 0)
+})
+
+test_that("the slope comes with its standard error, per year", {
+  # The same fit lm() makes, so the same standard error, scaled to a year.
+  noisy <- function(d, m, lon) {
+    10 + (0.5 / 365.25) * d + 2 * sin(2 * pi * m / 12) +
+      0.4 * ((d * 7 + m * 13) %% 5)
+  }
+  env <- decompose_field(noisy)
+
+  out <- decompose_covariate(env, "SST", components = c("slope", "slope_se"))
+
+  cell <- sf::st_coordinates(env)[, 1] == -70
+  t <- as.numeric(as.Date(paste(env$YEAR, env$MONTH, env$DAY, sep = "-")) -
+                    as.Date("2000-01-01"))[cell]
+  fit <- stats::lm(env$SST[cell] ~ t + factor(env$MONTH[cell]))
+  se <- summary(fit)$coefficients["t", "Std. Error"] * 365.25
+
+  expect_equal(unique(out$SST_slope_se[cell]), se, tolerance = 1e-8)
+  expect_gt(se, 0)
+
+  # A shorter record of the same process is less certain.
+  early <- env[env$YEAR <= 2002, ]
+  short <- decompose_covariate(early, "SST", components = "slope_se")
+  expect_gt(unique(short$SST_slope_se[sf::st_coordinates(early)[, 1] == -70]),
+            se)
+})
+
+test_that("a slope standard error is refused for a curved trend", {
+  env <- decompose_field(function(d, m, lon) 10 + 1e-6 * d^2)
+  expect_error(
+    decompose_covariate(env, "SST", degree = 2, components = "slope_se"),
+    "degree = 1"
+  )
+})
+
+test_that("a trend through as many points as it has parameters is NA", {
+  # Two points fix a line exactly, leaving a residual of zero and nothing to
+  # judge the slope by.
+  env <- decompose_field(function(d, m, lon) 10 + 0.002 * d,
+                         years = 2000L, months = 1:2)
+
+  expect_warning(out <- decompose_covariate(env, "SST",
+                                            components = c("trend", "residual")),
+                 "fewest")
+  expect_true(all(is.na(out$SST_residual)))
+})
+
+test_that("a calendar month with no values in a cell does not stop the fit", {
+  # Every June missing for one cell: the fit has no June level, and predicting
+  # on the June rows used to fail with "new levels" (docs/audit.md, item 14).
+  env <- decompose_field(function(d, m, lon) {
+    10 + 0.002 * d + 2 * sin(2 * pi * m / 12)
+  })
+  west <- sf::st_coordinates(env)[, 1] < -69.7
+  env$SST[west & env$MONTH == 6] <- NA
+
+  out <- decompose_covariate(env, "SST")
+
+  june <- west & env$MONTH == 6
+  # No June value, so no June seasonal term and no residual. The trend is a
+  # function of time alone and is still defined there.
+  expect_true(all(is.na(out$SST_seasonal[june])))
+  expect_true(all(is.na(out$SST_residual[june])))
+  expect_false(any(is.na(out$SST_trend)))
+  expect_false(any(is.na(out$SST_seasonal[!june])))
+  # The other cell is unaffected.
+  expect_false(any(is.na(out$SST_residual[!west])))
+})

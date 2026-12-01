@@ -53,6 +53,25 @@ test_that("the distance unit changes the magnitude by a factor of 1000", {
   expect_equal(per_km[rows], per_m[rows] * 1000, tolerance = 1e-9)
 })
 
+test_that("a missing diagonal neighbour does not remove a cell", {
+  # Central differences use the four direct neighbours only. A zero weight on
+  # the diagonals still let a diagonal NA through the focal sum, which widened
+  # the coastal NA band beyond the outer ring (docs/audit.md, item 29).
+  env <- make_env(function(lon, lat, year, month) lat)
+  xy <- sf::st_coordinates(env)
+  land <- xy[, 1] == -69 & xy[, 2] == 42
+  env$SST[land] <- NA
+
+  result <- horizontal_gradient(env, "SST")
+
+  diagonal <- abs(xy[, 1] - (-68.5)) < 1e-9 & abs(xy[, 2] - 42.5) < 1e-9
+  direct <- abs(xy[, 1] - (-69)) < 1e-9 & abs(xy[, 2] - 42.5) < 1e-9
+  expect_equal(result$SST_grad[diagonal], 1 / 111.32, tolerance = 1e-4)
+  # A direct neighbour of the gap, and the gap itself, are still NA.
+  expect_true(is.na(result$SST_grad[direct]))
+  expect_true(is.na(result$SST_grad[land]))
+})
+
 test_that("gradients are computed per time step, not across the whole record", {
   # The field is flat within each month but jumps between months. A gradient
   # that pooled time steps would see that jump as spatial structure.

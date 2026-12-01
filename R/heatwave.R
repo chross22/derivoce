@@ -18,20 +18,29 @@
 #'   from the threshold, so it is comparable between cells whose thresholds
 #'   differ.
 #' * **category** is 1 to 4 — moderate, strong, severe, extreme — from how many
-#'   multiples of the threshold's excess over the climatology the value reaches.
+#'   multiples of the threshold's excess over the climatology the event reaches
+#'   at its peak, as in Hobday et al. (2018). It is a property of the event,
+#'   repeated on every row belonging to it, so a step on an event's shoulder
+#'   carries the category of the peak.
 #' * **duration** is the length of the event in time steps, repeated on every
 #'   row belonging to it.
 #' * **cumulative** is the summed intensity over the whole event, which
-#'   distinguishes a long mild event from a short violent one.
+#'   distinguishes a long mild event from a short violent one. It has the sign
+#'   of `intensity`, so it is negative for a cold spell.
 #'
 #' @section Time steps, not days:
 #' Hobday et al. define an event as five or more consecutive **days**. This
 #' works in whatever step the data is in, because datamatch's access functions
 #' serve monthly, daily and sub-daily archives alike. On daily data
-#' `min_steps = 5` and `max_gap = 2` reproduce the published definition. On
-#' monthly data they do not — five consecutive months is a far rarer and larger
-#' thing — so the defaults here are deliberately permissive and the choice is
-#' left to you.
+#' `min_steps = 5` and `max_gap = 2` give the published event rule: runs of at
+#' least five exceeding days are found first, and two such runs separated by
+#' two days or fewer are then joined into one event, the days between included.
+#' Two short runs never add up to an event, however close together. The
+#' threshold they are applied to still differs from the published one (see
+#' "Departures from Hobday et al."). On monthly data these settings mean
+#' something else — five consecutive months is a far rarer and larger thing —
+#' so the defaults here are deliberately permissive and the choice is left to
+#' you.
 #'
 #' Runs are counted in **calendar time**, not in positions in the data. The
 #' record's step is read from the time columns -- the smallest spacing between
@@ -53,11 +62,31 @@
 #' thin for the percentile to mean anything, but it cannot tell you that a
 #' 10-year baseline is short for your purpose.
 #'
-#' Because the climatology is computed from the data given, a warming trend
-#' within the series raises the threshold and later heatwaves are measured
-#' against a warmer baseline. That is a choice, not an oversight: it makes
-#' events relative to recent conditions. If you want a fixed baseline, compute
-#' the threshold on a subset and apply it.
+#' By default the climatology is computed from the whole series, so a warming
+#' trend within it raises the threshold and later heatwaves are measured
+#' against a warmer baseline: events are relative to the period as a whole.
+#' `baseline` fixes the climatology and threshold to a span of years instead,
+#' as Hobday et al. recommend, and applies them to every step. The warning
+#' then counts the values in the baseline years only.
+#'
+#' @section Departures from Hobday et al.:
+#' * **Monthly climatology.** The climatology and threshold are one value per
+#'   cell and calendar month, a step function through the year. Hobday et al.
+#'   pool each day of the year with the days within 5 either side (an 11-day
+#'   window) across the baseline years, and smooth the result with a 31-day
+#'   moving average. On daily data the threshold here therefore jumps at month
+#'   boundaries, and a step near the end of a month is judged against the
+#'   whole month's values.
+#' * **Baseline length.** The published definition asks for at least 30 years.
+#'   Nothing here requires it: a short record only warns when the percentile
+#'   rests on too few values.
+#' * **Steps, not days.** `min_steps` and `max_gap` count the record's own
+#'   step. See "Time steps, not days".
+#' * **Gaps.** A step missing from a cell ends its event. The reference
+#'   implementation interpolates short gaps in the temperature series first.
+#'
+#' The event rule (minimum duration, then joining), the category at the
+#' event's peak, and a fixed baseline follow the published definition.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
@@ -74,6 +103,10 @@
 #'   `"duration"` and `"cumulative"` to add
 #' @param prefix stem for the new column names. Defaults to `"mhw"`, or `"mcs"`
 #'   when `direction = "cold"`
+#' @param baseline `NULL` to compute the climatology and threshold from the
+#'   whole record, or two years, first and last, to compute them from those
+#'   years only (inclusive) and apply them to every step, e.g.
+#'   `c(1991, 2020)`
 #' @return `env_dat` with one column per requested measure
 #' @references
 #' Hobday AJ, Alexander LV, Perkins SE, Smale DA, Straub SC, Oliver ECJ,
@@ -90,8 +123,9 @@
 #' \dontrun{
 #' env <- marine_heatwave(env, "SST")
 #'
-#' # The published definition, on daily data.
-#' env <- marine_heatwave(env, "SST", min_steps = 5, max_gap = 2)
+#' # The published event rule, on daily data, against a fixed baseline.
+#' env <- marine_heatwave(env, "SST", min_steps = 5, max_gap = 2,
+#'                        baseline = c(1991, 2020))
 #'
 #' # Cold spells instead.
 #' env <- marine_heatwave(env, "SST", direction = "cold")
@@ -99,9 +133,10 @@
 #' @seealso [cell_anomaly()], [box_anomaly()]
 #' @section Experimental:
 #' It departs from Hobday et al. (2016): the climatology and threshold are
-#' monthly rather than an 11-day day-of-year window over a fixed 30-year
-#' baseline, `max_gap` is applied before `min_steps`, and category is assigned
-#' per row rather than at the event's peak (`docs/audit.md`, items 10 and 11).
+#' monthly step functions rather than a smoothed 11-day day-of-year window, no
+#' minimum baseline length is enforced, and gaps are not interpolated (see
+#' "Departures from Hobday et al." and `docs/audit.md`, item 11). It has not
+#' been checked against the reference implementation.
 #'
 #' Improvements are welcome: see [experimental_functions()].
 #' @export
@@ -110,7 +145,7 @@ marine_heatwave <- function(env_dat, var = "SST", percentile = 0.9,
                             direction = c("warm", "cold"),
                             measures = c("event", "intensity", "category",
                                          "duration", "cumulative"),
-                            prefix = NULL) {
+                            prefix = NULL, baseline = NULL) {
   experimental("marine_heatwave")
   direction <- match.arg(direction)
   measures <- match.arg(measures, several.ok = TRUE)
@@ -127,10 +162,14 @@ marine_heatwave <- function(env_dat, var = "SST", percentile = 0.9,
 
   values <- env_dat[[var]]
   groups <- anomaly_groups(env_dat, "climatology")
-  warn_thin_threshold(values, groups, percentile)
+  # The climatology and threshold come from the baseline years, and are then
+  # applied to every step.
+  reference <- values
+  reference[!in_baseline(env_dat, baseline)] <- NA
+  warn_thin_threshold(reference, groups, percentile)
 
-  climatology <- group_stat(values, groups, mean)
-  threshold <- group_stat(values, groups,
+  climatology <- group_stat(reference, groups, mean)
+  threshold <- group_stat(reference, groups,
                           function(z) stats::quantile(z, percentile, names = FALSE))
 
   # Everything below is written warm-side-up; a cold spell is the mirror image,
@@ -149,9 +188,11 @@ marine_heatwave <- function(env_dat, var = "SST", percentile = 0.9,
   out <- list(
     event = in_event,
     intensity = intensity,
-    category = ifelse(in_event, mhw_category(excess, margin), NA_integer_),
+    category = event_category(events$id, excess, margin),
     duration = ifelse(in_event, events$duration, NA_integer_),
-    cumulative = ifelse(in_event, event_sum(events$id, excess), NA_real_)
+    # Summed on the intensity, so a cold spell's total is negative like its
+    # intensity rather than positive like the sign-corrected excess.
+    cumulative = ifelse(in_event, event_sum(events$id, intensity), NA_real_)
   )[measures]
 
   for (m in names(out)) env_dat[[paste0(prefix, "_", m)]] <- out[[m]]
@@ -176,12 +217,58 @@ mhw_category <- function(excess, margin) {
   pmin(4L, pmax(1L, as.integer(floor(ratio))))
 }
 
+#' Category of each event, from its peak
+#'
+#' Hobday et al. (2018) categorise an event by its peak: the step of largest
+#' excess over the climatology, divided by that step's threshold margin.
+#'
+#' @param id event labels, 0 outside an event
+#' @param excess departure from the climatology, sign-corrected
+#' @param margin the threshold's departure from the climatology, sign-corrected
+#' @return an integer vector, 1 to 4 within an event and `NA` outside one
+#' @keywords internal
+event_category <- function(id, excess, margin) {
+  out <- rep(NA_integer_, length(id))
+  for (rows in split(which(id > 0), id[id > 0])) {
+    peak <- rows[which.max(excess[rows])]
+    out[rows] <- mhw_category(excess[peak], margin[peak])
+  }
+  out
+}
+
+#' Which rows fall in the baseline years
+#'
+#' @param env_dat an `sf` POINT object
+#' @param baseline `NULL`, or the first and last year of the baseline
+#' @return logical, one per row
+#' @keywords internal
+in_baseline <- function(env_dat, baseline) {
+  if (is.null(baseline)) return(rep(TRUE, nrow(env_dat)))
+  if (!is.numeric(baseline) || length(baseline) != 2 || anyNA(baseline) ||
+      any(baseline != round(baseline)) || baseline[1] > baseline[2]) {
+    stop("`baseline` must be two years, first and last, e.g. c(1991, 2020).",
+         call. = FALSE)
+  }
+  inside <- !is.na(env_dat$YEAR) & env_dat$YEAR >= baseline[1] &
+    env_dat$YEAR <= baseline[2]
+  if (!any(inside)) {
+    stop("The baseline ", baseline[1], "-", baseline[2], " has no values in ",
+         "the record, which runs ", min(env_dat$YEAR, na.rm = TRUE), "-",
+         max(env_dat$YEAR, na.rm = TRUE), ".", call. = FALSE)
+  }
+  inside
+}
+
 #' Label runs of consecutive exceeding time steps, per cell
 #'
 #' Works in calendar time rather than row order or step position: a run is
 #' split wherever two of a cell's steps are not one record step apart, whether
 #' the missing step is absent from that cell or from the whole record, and
 #' `min_steps` applies to each piece.
+#'
+#' The order is that of Hobday et al. (2016): runs shorter than `min_steps`
+#' are discarded first, and only then are the surviving runs joined across
+#' gaps of up to `max_gap` steps. Two short runs never make an event together.
 #'
 #' @param env_dat an `sf` POINT object
 #' @param exceeds logical, one per row
@@ -209,20 +296,24 @@ event_runs <- function(env_dat, exceeds, min_steps = 1L, max_gap = 0L) {
     adjacent[is.na(adjacent)] <- FALSE
 
     flag <- exceeds[order_in_cell]
+    # A new piece starts wherever time is broken, so a run that crosses a
+    # missing step is split there rather than discarded.
+    piece <- cumsum(c(TRUE, !adjacent))
+
+    # Minimum duration first, then joining, as Hobday et al. do: bridging
+    # first would let two runs of two and a gap of one make a five-step event.
+    flag <- drop_short_runs(flag, piece, min_steps)
     # Bridge short interruptions, but only where the steps either side really
     # are adjacent in time.
     if (max_gap > 0) flag <- bridge_gaps(flag, adjacent, max_gap)
 
-    # A new piece starts wherever time is broken, so a run that crosses a
-    # missing step is split there rather than discarded.
-    piece <- cumsum(c(TRUE, !adjacent))
     runs <- rle(paste(flag, piece))
     ends <- cumsum(runs$lengths)
     starts <- ends - runs$lengths + 1L
 
     for (k in seq_along(runs$values)) {
       span <- starts[k]:ends[k]
-      if (!isTRUE(flag[span[1]]) || length(span) < min_steps) next
+      if (!isTRUE(flag[span[1]])) next
       next_id <- next_id + 1L
       id[order_in_cell[span]] <- next_id
       duration[order_in_cell[span]] <- length(span)
@@ -254,6 +345,24 @@ previous_step <- function(steps) {
   if ("HOUR" %in% names(monthly)) monthly$HOUR <- 0L
   counter <- steps$YEAR * 12 + steps$MONTH
   lag_source_step(monthly, min(diff(counter)), "month")
+}
+
+#' Clear runs of exceeding steps shorter than the minimum duration
+#'
+#' @param flag logical vector in time order
+#' @param piece integer label of each element's unbroken stretch of time
+#' @param min_steps shortest run kept
+#' @return the flag vector with short runs set `FALSE`
+#' @keywords internal
+drop_short_runs <- function(flag, piece, min_steps) {
+  runs <- rle(paste(flag, piece))
+  ends <- cumsum(runs$lengths)
+  starts <- ends - runs$lengths + 1L
+  for (k in seq_along(runs$values)) {
+    span <- starts[k]:ends[k]
+    if (isTRUE(flag[span[1]]) && length(span) < min_steps) flag[span] <- FALSE
+  }
+  flag
 }
 
 #' Join event runs separated by a short interruption

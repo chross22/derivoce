@@ -147,3 +147,17 @@ test_that("flow and regional functions also refuse a repeated location", {
   expect_error(ftle(env, integration_days = 1), "more than once")
   expect_error(residence_time(env, box = box, max_days = 1), "more than once")
 })
+
+# ---- units that are assumed --------------------------------------------------
+
+test_that("velocity in cm/s is caught, and m/s passes", {
+  env <- make_env(function(lon, lat, year, month) lon + lat)
+  env$UO <- 50
+  env$VO <- 20
+
+  expect_warning(current_speed(env), "cm/s")
+  env$UO <- 0.5
+  env$VO <- 0.2
+  expect_no_warning(current_speed(env))
+})
+
