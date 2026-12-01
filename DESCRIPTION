@@ -1,6 +1,7 @@
 Package: derivoce
 Title: Derived Oceanographic Covariates from Gridded Ocean Data
-Version: 0.2.0
+Version: 0.3.0
+Date: 2026-12-01
 Authors@R:
     person("Camille", "Ross", email = "camille.ross@maine.edu", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-1428-2294"))

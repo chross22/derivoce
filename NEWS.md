@@ -1,4 +1,4 @@
-# derivoce (development version)
+# derivoce 0.3.0
 
 ## Stable and experimental functions
 
