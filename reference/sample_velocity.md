@@ -1,8 +1,6 @@
 # Sample the velocity field at positions and a time
 
-Times outside the record return `NA` rather than the nearest field held
-steady, so a particle that runs past either end is lost. A record of one
-time step has no extent at all, so only its own instant can be sampled.
+Sample the velocity field at positions and a time
 
 ## Usage
 

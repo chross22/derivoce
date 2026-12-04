@@ -12,7 +12,7 @@ horizontal_gradient(
   vars = NULL,
   per = c("km", "m"),
   components = FALSE,
-  suffix = NULL
+  suffix = "_grad"
 )
 ```
 
@@ -38,16 +38,12 @@ horizontal_gradient(
 
 - suffix:
 
-  suffix for the magnitude column. `NULL` gives `_grad` per km and
-  `_grad_per_m` per metre, so the name says which unit it holds and
-  [`eml_attributes()`](https://camilleross.org/derivoce/reference/eml_attributes.md)
-  archives each under its own. Either default is refused for the other
-  unit.
+  suffix for the magnitude column
 
 ## Value
 
-`env_dat` with a `<var>_grad` (or `<var>_grad_per_m`) column per
-covariate, in covariate units per `per`
+`env_dat` with a `<var>_grad` column per covariate, in covariate units
+per `per`
 
 ## Details
 

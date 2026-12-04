@@ -25,7 +25,7 @@ lag_source_step(steps, n, by)
 
 - by:
 
-  `"hour"`, `"day"`, `"month"`, or `"year"`
+  `"step"`, `"day"`, `"month"`, or `"year"`
 
 ## Value
 

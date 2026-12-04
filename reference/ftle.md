@@ -57,11 +57,7 @@ ftle(
 ## Value
 
 `env_dat` with an FTLE column added, in units of 1/day. Grid-boundary
-cells and particles that leave the domain or run aground are `NA`. A
-particle runs aground when any of the four cells its velocity is
-interpolated from is land (`NA` velocity), so a single land cell is a
-barrier. Steps whose window runs past either end of the record are `NA`
-too, which on a record of a single time step is every step.
+cells and particles that leave the domain or run aground are `NA`.
 
 ## Details
 
@@ -88,19 +84,6 @@ Cauchy-Green strain tensor. The FTLE is then
 where \\\lambda\_{max}(C)\\ is the largest eigenvalue of the strain
 tensor and \\T\\ the integration time. Units are inverse days.
 
-## Values of zero
-
-\\\lambda\_{max}\\ is clamped to at least 1 before the logarithm, so the
-FTLE is never negative. \\\lambda\_{max} \< 1\\ means a neighbourhood
-was compressed in every direction over the window, which a
-divergence-free flow cannot do but a surface flow with convergence can.
-That is a real result, but it is not an exponential separation rate, and
-it is reported as 0. A zero therefore means "no net separation", and
-covers both no deformation and net contraction. Where convergence itself
-is the question,
-[`flow_deformation()`](https://camilleross.org/derivoce/reference/flow_deformation.md)
-gives the divergence directly.
-
 ## Choosing an integration time
 
 `integration_days` sets the scale of structure resolved: too short and
@@ -115,18 +98,6 @@ FTLE computed from monthly means is a real diagnostic of the mean
 circulation, but it is not the same quantity as FTLE from daily or
 hourly fields, and its ridges are correspondingly smoother. Prefer a
 daily (`P1D`) product where the choice exists.
-
-## Experimental
-
-Trajectories are integrated through the gridded velocity with a fixed
-`step_hours`, bilinear interpolation, and land and the record ends as
-barriers (`docs/audit.md`, items 2 and 50 to 52), and net contraction is
-reported as zero (see "Values of zero"). It is checked against an
-analytic strain field, not against a reference implementation on real
-data.
-
-Improvements are welcome: see
-[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## References
 

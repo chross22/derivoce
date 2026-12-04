@@ -5,7 +5,7 @@ Join event runs separated by a short interruption
 ## Usage
 
 ``` r
-bridge_gaps(flag, adjacent, max_gap)
+bridge_gaps(flag, present, max_gap)
 ```
 
 ## Arguments
@@ -14,10 +14,9 @@ bridge_gaps(flag, adjacent, max_gap)
 
   logical vector in time order
 
-- adjacent:
+- present:
 
-  logical, one shorter than `flag`: whether each element follows the one
-  before it without a gap in calendar time
+  the step index of each element
 
 - max_gap:
 

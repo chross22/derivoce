@@ -28,9 +28,7 @@ buoyancy_frequency(
 
   name of the density column for the shallower level, in kg/m^3 or as
   sigma-theta; both give the same answer since only the difference
-  enters, but both levels must use the same one. Levels that differ by
-  more than 100 kg/m^3 anywhere are an error, since no ocean column does
-  and a mixed pair would put about 1000 kg/m^3 into the difference
+  enters
 
 - deep:
 
@@ -38,16 +36,7 @@ buoyancy_frequency(
 
 - depths:
 
-  the depths of the two levels in metres, shallower first, positive
-  downwards. Each is either a number shared by every row or the name of
-  a numeric column giving that level's depth per row, such as the water
-  depth for a bottom level: `c(0, 100)`, `c(0, "BOTTOM_DEPTH")` or
-  `list(0, "BOTTOM_DEPTH")`. Two numbers in the wrong order are an
-  error. With a column, rows where the deeper level is not below the
-  shallower one (a cell shallower than a fixed upper level) are `NA`,
-  with a warning giving their number; if every row is like that, the
-  levels are swapped and it is an error. A depth column with negative
-  values is an error, since it is likely an elevation
+  the two depths in metres, shallower first, positive downwards
 
 - frequency:
 
@@ -93,16 +82,6 @@ a chosen one. That makes a surface-to-bottom **density** difference
 available, where a surface-and-bottom fetch from Copernicus gives a
 temperature difference only: Copernicus serves `bottomT` but no bottom
 salinity.
-
-The water depth differs from cell to cell, so for a bottom level
-`depths` takes the name of a column holding each row's depth in metres
-in place of a number: `depths = c(0.494, "BOTTOM_DEPTH")`, or
-`list(0.494, "BOTTOM_DEPTH")`. The column is whatever water depth was
-joined to the points (from the model's own bathymetry, ideally, so it
-matches the level the bottom values came from). A single number would
-give every cell the same layer thickness, and \\N^2\\ would be off by
-the ratio of the true to the assumed thickness: twice its value in 50 m
-of water against an assumed 100 m.
 
 Either way, compute a density for each level with
 [`potential_density()`](https://camilleross.org/derivoce/reference/potential_density.md)

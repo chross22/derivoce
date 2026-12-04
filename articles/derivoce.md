@@ -10,31 +10,6 @@ Everything here is real output. The vignette builds a small synthetic
 field so the examples run without a Copernicus account, and every number
 and figure below was produced by the code shown.
 
-Some functions are marked **experimental**: their methods involve
-choices or tuning not yet validated against a reference, and their
-results may change. They are
-[`decompose_covariate()`](https://camilleross.org/derivoce/reference/decompose_covariate.md),
-[`detect_eddies()`](https://camilleross.org/derivoce/reference/detect_eddies.md),
-[`distance_to_eddy()`](https://camilleross.org/derivoce/reference/distance_to_eddy.md),
-[`distance_to_front()`](https://camilleross.org/derivoce/reference/distance_to_front.md),
-[`eady_growth_rate()`](https://camilleross.org/derivoce/reference/eady_growth_rate.md),
-[`eastern_gom_box()`](https://camilleross.org/derivoce/reference/eastern_gom_box.md),
-[`eastern_gom_salinity()`](https://camilleross.org/derivoce/reference/eastern_gom_salinity.md),
-[`front_frequency()`](https://camilleross.org/derivoce/reference/front_frequency.md),
-[`fsle()`](https://camilleross.org/derivoce/reference/fsle.md),
-[`ftle()`](https://camilleross.org/derivoce/reference/ftle.md),
-[`marine_heatwave()`](https://camilleross.org/derivoce/reference/marine_heatwave.md),
-[`northeast_channel_inflow()`](https://camilleross.org/derivoce/reference/northeast_channel_inflow.md),
-[`northeast_channel_section()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow_section.md),
-[`residence_time()`](https://camilleross.org/derivoce/reference/residence_time.md),
-[`scotian_shelf_inflow()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow.md),
-[`scotian_shelf_inflow_section()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow_section.md),
-[`section_transport()`](https://camilleross.org/derivoce/reference/section_transport.md),
-[`water_mass_fraction()`](https://camilleross.org/derivoce/reference/water_mass_fraction.md).
-Each help page says why, and the first call of each in a session prints
-a short note. Improvements to them are welcome, at
-<https://github.com/chross22/derivoce/issues>.
-
 ## The shape
 
 Every function takes and returns the same thing: an `sf` POINT object
@@ -131,28 +106,28 @@ data.frame(
 ```
 
 `CHL_int` is the running sum from January, which is what a copepod
-integrates. A cell missing a month is `NA` from that month until the
-next January rather than a partial sum that would read as a poor year;
-`min_coverage` below 1 lets a partly covered window through, scaled up
-to its full length.
+integrates.
 
-`by` is required and counts calendar time. In a monthly record missing
-April, counting positions would make March the predecessor of May and
-say nothing about it, so that option does not exist: a calendar month
-with no April to look back to returns `NA`.
+Note `by = "month"`. Counting *steps* is only unambiguous when the
+series is complete: in a monthly record missing April, a one-step lag
+makes March the predecessor of May and says nothing about it. Counting
+calendar months returns `NA` there instead.
 
 ``` r
 
 gappy <- env[env$MONTH != 4, ]
 
+by_step <- lag_covariate(gappy, "SST", n = 1, by = "step")
 by_month <- lag_covariate(gappy, "SST", n = 1, by = "month")
 
-mean(is.na(by_month$SST_lag1month))
-#> [1] 0.4
+c(step = mean(is.na(by_step$SST_lag1)),
+  month = mean(is.na(by_month$SST_lag1month)))
+#>  step month 
+#>   0.2   0.4
 ```
 
-The proportion of `NA` is higher than for a complete record because May
-genuinely has no April to look back to. That is the honest answer.
+The calendar version has more `NA` because May genuinely has no April to
+look back to. That is the honest answer.
 
 A vector of lags builds an autoregressive set in one call:
 
@@ -181,10 +156,10 @@ The window is trailing and inclusive, so March covers January to March.
 Early steps have less history than the window asks for; `min_obs`
 decides whether they get a summary of what is there or an `NA`.
 
-`by` counts calendar time, as in
-[`lag_covariate()`](https://camilleross.org/derivoce/reference/lag_covariate.md).
-A gap in the record shortens the window rather than reaching back to an
-earlier month.
+`by = "month"` counts calendar time and `by = "step"` counts positions
+in the record. They agree exactly until the series has a gap, and then
+diverge silently — which is why the distinction is an argument rather
+than an assumption.
 
 ## Distance to a front
 
@@ -196,8 +171,8 @@ away or 200 km away, and those are very different places to be.
 
 env <- distance_to_front(env, "SST", quantile = 0.9)
 round(summary(env$SST_front_dist), 1)
-#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.     NAs 
-#>     0.0    16.6    48.2    54.5    81.9   184.3     420
+#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+#>     0.0    27.4    49.3    62.2    96.7   202.5
 ```
 
 `scope` decides what “a front” means. The default takes one threshold
@@ -206,13 +181,6 @@ every month and a quiet month may contain none. That is a real result
 rather than something to suppress: a step with no front returns `NA`,
 not `0`, because reporting zero would assert “you are standing on a
 front”.
-
-A quantile alone always selects some cells, so the cutoff is also held
-to a floor, `min_gradient`: by default 1.5 times the median gradient. A
-field with no gradient standing out, such as a smooth ramp, then has no
-front, and the function warns rather than returning the steepest tenth
-of the ramp as frontal. A number sets the floor as an absolute gradient,
-and `min_gradient = 0` gives the plain quantile rule.
 
 Fronts also move, and a distance measured at one moment cannot tell a
 permanent feature from a passing one.
@@ -307,11 +275,7 @@ sf::st_drop_geometry(hw)[hw$mhw_event,
 One event, in the year it was built into. Intensity is measured from the
 climatology rather than from the threshold, so it is comparable between
 cells whose thresholds differ, and the category counts how many
-multiples of the threshold’s own excess over the climatology the event
-reached at its peak, as in Hobday et al. (2018). It is repeated on every
-row of the event. Runs shorter than `min_steps` are dropped before
-`max_gap` joins what is left, and `baseline = c(first, last)` fixes the
-climatology to those years.
+multiples of the threshold’s own excess the value reached.
 
 ## Density
 
@@ -411,9 +375,6 @@ flow <- sf::st_as_sf(do.call(rbind, flow), coords = c("x", "y"), crs = 4326)
 
 flow <- current_speed(flow)
 flow <- ftle(flow, integration_days = 5, step_hours = 12)
-#> Warning: ftle() returned values for only 23.8% of points; the rest are NA. This warning is given whenever fewer than half the points have a value.
-#>   A 5-day integration at this field's median speed (0.061 m/s) carries a parcel about 26 km, and the domain is 82 by 110 km. 169 of 882 particles left the velocity field or ran aground before the window was up, and 441 ran past the start of the record.
-#>   Most ran out of record: a step within integration_days of the start of the series has no flow to follow, and fields are never held steady past it. Fetch a longer series, or shorten integration_days.
 
 round(c(speed = median(flow$speed),
         ftle = median(flow$backward_ftle, na.rm = TRUE)), 4)
@@ -499,8 +460,8 @@ covariate that says only “eddy” averages two opposite things together.
 
 swirl <- distance_to_eddy(swirl, polarity = "cyclonic")
 round(summary(swirl$cyclonic_eddy_dist), 1)
-#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.     NAs 
-#>     0.0    46.9   105.3   104.8   155.4   261.7     128
+#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+#>     0.0    52.7   111.3   110.4   162.9   274.6
 ```
 
 Distance completes it. Being just outside a rotating core is a different
@@ -520,36 +481,26 @@ how long water stays in a place.
 
 box <- list(xmin = -68.8, xmax = -68.2, ymin = 42.2, ymax = 42.8)
 flow <- residence_time(flow, box, max_days = 20, step_hours = 12)
-#> Warning: 169 of 338 particles (50%) were still inside the box when the record ended, and are NA.
-#>   Fields are never held steady past the first or last time step, so a particle with no flow
-#>   left to follow has no residence time. Fetch a longer series, or lower max_days.
 round(summary(flow$forward_residence), 1)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.     NAs 
-#>     0.5     2.5     4.5     4.8     7.0    10.0     713
+#>     0.5     2.5     4.5     4.8     7.0    10.0     544
 ```
 
 Points outside the box are `NA`. Anything still inside after `max_days`
 is recorded as `max_days`, which is **right-censored**: its real
 residence is at least that, and averaging the column biases the answer
 downwards, most severely at the most retentive sites. The function warns
-with the censored fraction for exactly that reason, and a second column,
-`forward_residence_censored`, is 1 for those particles and 0 for those
-that left, so the pair can go to a survival model.
+with the censored fraction for exactly that reason.
 
 **FTLE is often mostly `NA`, and that is expected.** Parcels are
 followed through the velocity field, and one that reaches the edge of
-the data has nothing left to follow, so its cell returns `NA`; one that
-reaches land stops the same way. The cost is a margin of roughly speed ×
-integration time around the domain. At a shelf speed of 0.15 m/s the
-default 14 days is about 180 km, which removes a third of a 500 km box
-and all of a small one. Fetch a bounding box larger than your study area
-by about that margin. If fewer than half the points have a value, the
-function says so, gives the usable fraction and shows the arithmetic.
-The small examples above trip that warning: two time steps leave no flow
-behind the first for a backward run, and
-[`residence_time()`](https://camilleross.org/derivoce/reference/residence_time.md)
-warns in the same way when half its particles are still inside the box
-at the end of the record.
+the data has nothing left to follow, so its cell returns `NA`. The cost
+is a margin of roughly speed × integration time around the domain. At a
+shelf speed of 0.15 m/s the default 14 days is about 180 km, which
+removes a third of a 500 km box and all of a small one. Fetch a bounding
+box larger than your study area by about that margin. If almost
+everything comes back `NA`, the function says so and shows the
+arithmetic.
 
 ## Regional indices
 
@@ -628,16 +579,15 @@ attributes <- eml_attributes(env, vars = c("SST", "SST_grad", "sigma_theta"),
                              units = c(SST = "celsius"))
 attributes[, c("attributeName", "unit", "measurementScale")]
 #>   attributeName                  unit measurementScale
-#> 1           SST               celsius         interval
+#> 1           SST               celsius            ratio
 #> 2      SST_grad   celsiusPerKilometer            ratio
-#> 3   sigma_theta kilogramPerCubicMeter         interval
+#> 3   sigma_theta kilogramPerCubicMeter            ratio
 ```
 
 The gradient’s unit was built from the one given for `SST`. Had `units`
 not said what `SST` holds, it would have come back `NA` rather than
 guessed — a dataset archived with confidently wrong units is worse than
-one with a visible hole. `SST` in Celsius is on an `interval` scale,
-since its zero is arbitrary; its gradient, a difference, is `ratio`.
+one with a visible hole.
 
 EML validates units against a fixed dictionary, and several quantities
 here are not in it, so they have to be declared:
@@ -664,7 +614,7 @@ not change between months, so lagging it returns the column unchanged:
 ``` r
 
 env$DEPTH <- 100 + 20 * (sf::st_coordinates(env)[, 1] + 70)
-result <- tryCatch(lag_covariate(env, "DEPTH", by = "month"),
+result <- tryCatch(lag_covariate(env, "DEPTH"),
                    warning = function(w) conditionMessage(w))
 cat(substr(result, 1, 180))
 #> Static covariate(s) in a temporal operation: DEPTH.
@@ -699,14 +649,6 @@ horizontal_gradient(scattered, "SST")
 
 Gridding scattered points first would produce a gradient field that
 looks completely plausible and mostly measures the interpolation.
-
-A grid missing whole rows or columns, as a land mask leaves it, is still
-a grid and is accepted, with the missing cells `NA`. Points with no
-coordinate reference system, and a location appearing twice in one time
-step, are errors: the first leaves degrees and metres indistinguishable,
-and the second would make the answer depend on which duplicate came
-first. Rows with a missing `YEAR`, `MONTH` or `DAY` belong to no time
-step, so they get `NA` in every derived column, with one warning.
 
 ## Where to go next
 
@@ -850,12 +792,10 @@ nowhere. It opens an issue when something needs a look, and does not try
 to fix anything itself, since choosing the right replacement reference
 is a judgement rather than a lookup.
 
-The check runs in GitHub Actions, from
-`.github/workflows/check-citations.yaml`, against the registry in
-`tools/citations.csv`. To run it outside the schedule:
+Run it yourself with:
 
 ``` bash
-gh workflow run check-citations
+Rscript inst/scripts/check_citations.R
 ```
 
 It checks whether doi.org has the DOI registered, and deliberately stops

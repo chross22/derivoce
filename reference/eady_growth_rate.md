@@ -38,11 +38,7 @@ eady_growth_rate(
 
 - depths:
 
-  the depths of the two levels in metres, shallower first, each a number
-  or the name of a per-row depth column, as in
-  [`buoyancy_frequency()`](https://camilleross.org/derivoce/reference/buoyancy_frequency.md).
-  Pass the same as was used for the stratification, so shear and \\N^2\\
-  span the same layer
+  the two depths in metres, shallower first
 
 - stratification:
 
@@ -55,12 +51,7 @@ eady_growth_rate(
 
 - name:
 
-  name for the new column. `NULL` gives `eady_growth` per day and
-  `eady_growth_per_s` per second, so the name says which unit it holds
-  and
-  [`eml_attributes()`](https://camilleross.org/derivoce/reference/eml_attributes.md)
-  archives each under its own. Either name is refused for the other
-  unit.
+  name for the new column
 
 ## Value
 
@@ -98,25 +89,7 @@ It is undefined where the column is not stably stratified, since \\N\\
 is then not a frequency. Those cells come back `NA` rather than as a
 very large rate, which is what dividing by a vanishing \\N\\ would
 otherwise produce and which would look like intense instability exactly
-where the assumption has failed. A warning gives the number and share of
-such cells whenever there are any. Cells with no stratification at all
-(land, or missing data) are `NA` too but are not counted as unstable.
-
-The Coriolis parameter needs latitude in degrees. Points in a projected
-CRS are transformed to longitude-latitude for it, and points with no CRS
-are an error, since their second coordinate could be a northing in
-metres.
-
-## Experimental
-
-Shear and stratification are bulk differences across one layer between
-two levels, so where the column is not close to two layers the rate does
-not describe it. The quasi-geostrophic, uniform-stratification formula
-has not been checked against a resolved instability calculation on this
-shelf.
-
-Improvements are welcome: see
-[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
+where the assumption has failed.
 
 ## References
 

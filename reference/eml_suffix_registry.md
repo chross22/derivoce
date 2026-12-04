@@ -14,11 +14,3 @@ eml_suffix_registry()
 ## Value
 
 a list of pattern entries
-
-## Details
-
-An entry with `keeps_level = TRUE` holds values on the source's own
-scale (a lag, a trailing mean), so it takes the source's measurement
-scale: a lag of a Celsius temperature is interval, like the temperature.
-Every other entry is a difference, rate, distance or fraction, which has
-a true zero and is ratio.

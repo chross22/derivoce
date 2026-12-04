@@ -74,46 +74,11 @@ for any other line, and
 [`scotian_shelf_inflow_section()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow_section.md)
 to see or plot the geometry used here.
 
-The line runs nearly north to south at about 66 W, from the Nova Scotia
-shore off Cape Sable across the passage between the cape and Browns
-Bank. It was chosen to cut the current where it rounds the cape rather
-than to reproduce a particular published section, and no published index
-is being replicated here.
-
-## How the section was chosen, and what that means
-
-The endpoints were selected **in-sample**, on the same model output
-their performance is reported on. They were searched for on GLORYS
-monthly surface velocities for January to April 2010, scored on how
-squarely the mean flow crosses the line and how far the flow has died
-away at its ends, and the search kept only lines with net transport into
-the Gulf. On a re-check over 2008 to 2012 a line scoring higher on
-capture was found and rejected because its mean winter transport fell
-from about +1,400 to +160 m^2/s, with 45% of winters positive against
-75%. That choice was made on the index's own values over the same five
-years.
-
-Two things follow. The index is, by construction, mostly positive in the
-winters of 2008 to 2012, so its sign there is not evidence of anything.
-And the comparison above, also in-sample, shows that a modest change of
-orientation moves the winter mean about nine-fold, so the magnitude
-depends on the exact line. No out-of-sample test and no endpoint-jitter
-sensitivity band exist: they need GLORYS extracts that were not
-available (`docs/audit.md`, item 9). Read the index as relative
-variability along this one line, and re-run
-`docs/section-placement-diagnostics.R` on the period being modelled.
-
-## Experimental
-
-The section endpoints were selected on GLORYS 2010 and 2008 to 2012 with
-positive net inflow as a criterion, in the same period the index is
-judged on. There is no out-of-sample test or endpoint sensitivity band,
-and a modest rotation of the line changes the winter mean about
-nine-fold (`docs/audit.md`, item 9). The result is surface transport per
-unit depth, not a volume flux.
-
-Improvements are welcome: see
-[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
+The endpoints run from Cape Sable southwest across the shelf toward the
+head of the Northeast Channel. They are **approximate**, chosen to cut
+the current where it rounds the cape rather than to reproduce a
+particular published section, and no published index is being replicated
+here.
 
 ## References
 

@@ -1,9 +1,6 @@
 # Warn when the column is reported as unstable
 
-Fires whenever any cell is unstable and gives their number and share.
-Below a fixed share of 10%, which was the threshold before, a noticeable
-fraction of inverted cells went unremarked (`docs/audit.md`, section 4,
-point 3).
+Warn when the column is reported as unstable
 
 ## Usage
 

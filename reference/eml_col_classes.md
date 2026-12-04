@@ -24,14 +24,6 @@ eml_col_classes(env_dat, vars = NULL)
 
 a character vector
 
-## Details
-
-A flag or category stored as a number, such as `in_eddy` or
-`mhw_category`, and a logical column, are labels rather than quantities,
-so they are "character" here to agree with their nominal or ordinal
-scale in
-[`eml_attributes()`](https://camilleross.org/derivoce/reference/eml_attributes.md).
-
 ## See also
 
 [`eml_attributes()`](https://camilleross.org/derivoce/reference/eml_attributes.md)

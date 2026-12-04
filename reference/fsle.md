@@ -60,8 +60,7 @@ fsle(
 
 - step_hours:
 
-  Runge-Kutta step size, in hours. Positive and no longer than
-  `max_days`
+  Runge-Kutta step size, in hours
 
 - name:
 
@@ -107,30 +106,12 @@ integration time is the better tool.
 Each grid point is seeded with two companion particles, offset east and
 north by `initial_separation`. All three are advected together, and the
 separation of each pair is checked after every step. \\\tau\\ is the
-first time either pair reaches `final_separation`. The target is
-generally crossed partway through a step, so \\\tau\\ is placed within
-the step by linear interpolation of the log of the separation between
-the two checks that bracket the crossing, which is exact for exponential
-growth. Counting the whole step instead would bias \\\tau\\ high and the
-exponent low, by as much as one step in \\\tau\\: about 3 percent at 9
-days and 25 percent at 1 day with the default 6-hour step.
+first time either pair reaches `final_separation`.
 
 Parcels that never separate that far within `max_days` return `NA`: the
 question "how long to reach this separation" simply has no answer for
 them, and substituting `max_days` would report a slow separation rate
 where there was none at all.
-
-## Experimental
-
-Trajectories share
-[`ftle()`](https://camilleross.org/derivoce/reference/ftle.md)'s scheme:
-a fixed `step_hours`, bilinear interpolation, and land as a barrier. The
-crossing time is interpolated within a step on the assumption of
-exponential growth between checks. It is checked against an analytic
-strain field, not against a reference implementation on real data.
-
-Improvements are welcome: see
-[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## References
 

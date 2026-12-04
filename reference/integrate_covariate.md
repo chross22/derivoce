@@ -8,13 +8,7 @@ original pipeline's `int_chl` captured for chlorophyll.
 ## Usage
 
 ``` r
-integrate_covariate(
-  env_dat,
-  vars = NULL,
-  window = "year",
-  suffix = "_int",
-  min_coverage = 1
-)
+integrate_covariate(env_dat, vars = NULL, window = "year", suffix = "_int")
 ```
 
 ## Arguments
@@ -31,20 +25,12 @@ integrate_covariate(
 - window:
 
   `"year"` to accumulate from the start of each calendar year, `"all"`
-  to accumulate over the whole record, or a single whole number of at
-  least 1 for a rolling window of that many time steps. A fractional
-  window is an error.
+  to accumulate over the whole record, or a positive integer for a
+  rolling window of that many time steps
 
 - suffix:
 
   suffix for the new columns
-
-- min_coverage:
-
-  the fraction of a window's time steps a location must have a value
-  for, greater than 0 and at most 1. Below it the result is `NA`; at or
-  above it, the values present are scaled up to the whole window. The
-  default, 1, requires every step
 
 ## Value
 
@@ -57,22 +43,6 @@ The default `window = "year"` reproduces `int_chl` of Ross et al.
 January of each year, reset at the year boundary. A numeric window
 instead sums over that many trailing time steps, giving a rolling total
 that does not reset.
-
-## Missing values
-
-A location with no value at some step of its window has not been
-integrated over that window, and a sum of what is left reads as a low
-total rather than a gap. By default (`min_coverage = 1`) such a location
-is `NA` until the window holds a value for every step: for
-`window = "year"`, until the next January. With a lower `min_coverage`,
-a window holding at least that fraction of its steps is filled in as the
-mean of the values present times the number of steps in the window;
-below it, the result is `NA`.
-
-The window is made of the record's own time steps. A record that starts
-in June integrates `window = "year"` from June, and a step missing from
-the whole record is not in any window, so neither is reported as
-missing.
 
 ## References
 

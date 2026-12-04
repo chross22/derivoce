@@ -100,14 +100,6 @@ record can absorb genuine low-frequency variability — a decade of a
 multidecadal oscillation looks like a trend — so the residual is a
 departure from a fitted line, not from a known baseline.
 
-A cell needs at least three values for a line with a residual left over;
-with fewer its detrended anomaly is `NA`, and the function warns. The
-seasonal term additionally needs about two full years of monthly data
-(see
-[`decompose_covariate()`](https://camilleross.org/derivoce/reference/decompose_covariate.md));
-without it the anomaly is detrended but keeps the seasonal cycle, and
-the function warns.
-
 ## Why this needs several years
 
 With `reference = "climatology"` the mean is taken over the values
@@ -116,13 +108,6 @@ Januaries. Given a single year of data there is exactly one January per
 cell, the mean is that value, and **every anomaly is identically zero**.
 That is a silent failure — a column of zeroes is a perfectly
 plausible-looking covariate — so it warns.
-
-The check counts values, not rows, and is made per covariate: it warns
-if **any** cell-month has a single value, even when every other is well
-covered. A cell whose second year is all `NA` has two rows per month but
-one value, and reads zero beside neighbours that do not. With
-`detrend = TRUE` the same holds for a calendar month seen once, which
-the seasonal term absorbs exactly, and it warns there too.
 
 The same applies to `standardize`, which needs at least two values per
 group to have a standard deviation at all.

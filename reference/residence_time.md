@@ -59,18 +59,12 @@ residence_time(
 
 - name:
 
-  name for the new column; the censoring flag is named after it with
-  `_censored` appended
+  name for the new column
 
 ## Value
 
-`env_dat` with two columns added: the residence time, in days, and its
-censoring flag (`<name>_censored`, 1 if the particle was still inside at
-`max_days`, 0 if it left). Both are `NA` outside the box and for
-particles that left the velocity field or ran aground without leaving
-the box. A particle runs aground when any cell its velocity is
-interpolated from is land (`NA` velocity). A record of a single time
-step has no flow to follow, so every particle is `NA`
+`env_dat` with a residence time column, in days. `NA` outside the box
+and for particles that left the velocity field without leaving the box
 
 ## Details
 
@@ -87,14 +81,6 @@ time of *at least* that, not equal to it. The column records `max_days`
 for those, which is right-censored data, and treating it as a
 measurement will bias every summary of it downwards — the more retentive
 the site, the worse.
-
-A second column, named after the first with `_censored` appended, marks
-them: 1 where the particle was still inside at `max_days`, 0 where it
-left and the residence time is a measured duration, and `NA` wherever
-the residence time is `NA`. A value of `max_days` alone cannot say
-which, since a particle that left at exactly `max_days` reads the same.
-The pair is the input a survival model (for example
-`survival::Surv(time, 1 - censored)`) expects.
 
 The function warns with the fraction censored. If that fraction is large
 the honest options are to raise `max_days`, or to treat the column as
@@ -117,19 +103,6 @@ One particle per point per time step, integrated up to `max_days` at
 [`ftle()`](https://camilleross.org/derivoce/reference/ftle.md) and
 rather more of it, since the window is usually longer. Start with a
 short `max_days` on a small domain.
-
-## Experimental
-
-Trajectories share
-[`ftle()`](https://camilleross.org/derivoce/reference/ftle.md)'s scheme:
-a fixed `step_hours`, bilinear interpolation, and land as a barrier.
-Exit is detected once per step, so a residence time is resolved only to
-`step_hours` (see "Resolution"). It is checked against analytic crossing
-times in a steady current, not against a reference implementation on
-real data.
-
-Improvements are welcome: see
-[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## See also
 

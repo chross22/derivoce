@@ -90,9 +90,7 @@ the section is not under-resolved relative to the data it is drawn on.
 
 Sample points on land or outside the domain have no velocity. They are
 dropped rather than counted as zero flow, since zero would understate
-the transport while looking like a measurement. The flow over the
-surviving points is scaled to the full length of the section, which
-assumes the missing part carries what the rest does. If fewer than
+the transport while looking like a measurement. If fewer than
 `min_coverage` of the points survive, the step returns `NA`: a transport
 integrated over half a section is not that section's transport.
 
@@ -104,16 +102,6 @@ gives. Baroclinic structure means the surface can flow one way while the
 deep channel flows the other, which is exactly the situation in the
 Northeast Channel. Read the output as an index of variability rather
 than as a flux.
-
-## Experimental
-
-Sample points with no velocity are filled by scaling the observed flow
-to the whole section, which assumes the missing flow resembles the
-observed (`docs/audit.md`, item 1). The result is transport per unit
-depth at one level, not a volume flux.
-
-Improvements are welcome: see
-[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## References
 

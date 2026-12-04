@@ -5,11 +5,6 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>What derivoce computes • derivoce</title>
-<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
-<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
-<link rel="icon" sizes="any" href="../favicon.ico">
-<link rel="manifest" href="../site.webmanifest">
 <script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
@@ -24,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">derivoce</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,7 +67,7 @@
       <h1>What derivoce computes</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/chross22/derivoce/blob/v0.3.0/vignettes/derived-covariates.Rmd" class="external-link"><code>vignettes/derived-covariates.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/chross22/derivoce/blob/v0.2.0/vignettes/derived-covariates.Rmd" class="external-link"><code>vignettes/derived-covariates.Rmd</code></a></small>
       <div class="d-none name"><code>derived-covariates.Rmd</code></div>
     </div>
 
@@ -84,10 +79,6 @@ example; this is the reference behind it.</p>
 <p>Nothing here runs when the vignette is built — the code is shown so
 it can be read and copied, and a real fetch needs a network and
 Copernicus credentials.</p>
-<p>Functions marked <em>(experimental)</em> below involve method choices
-or tuning that have not yet been validated against a reference;
-<code><a href="../reference/experimental_functions.html">experimental_functions()</a></code> lists them, and each help page
-says why under “Experimental”. Improvements are welcome at <a href="https://github.com/chross22/derivoce/issues" class="external-link uri">https://github.com/chross22/derivoce/issues</a>.</p>
 <div class="section level2">
 <h2 id="what-it-computes">What it computes<a class="anchor" aria-label="anchor" href="#what-it-computes"></a>
 </h2>
@@ -140,14 +131,14 @@ that column:</p>
 </h3>
 <ul>
 <li>
-<code><a href="../reference/temporal_gradient.html">temporal_gradient()</a></code> gives the rate of change since the
-previous calendar month, day or year, per hour, day, month or year. How
-fast conditions are shifting, as distinct from what they are.</li>
+<code><a href="../reference/temporal_gradient.html">temporal_gradient()</a></code> gives the rate of change between
+consecutive steps, per step, per day, or per month. How fast conditions
+are shifting, as distinct from what they are.</li>
 <li>
-<code><a href="../reference/lag_covariate.html">lag_covariate()</a></code> gives the value <em>n</em> calendar
-units back. Populations respond with a delay: a bloom feeds the animals
-sampled a month later, not those sampled during it. Ross et al. (2023)
-used a one-month SST lag, which is <code>by = "month"</code> here.</li>
+<code><a href="../reference/lag_covariate.html">lag_covariate()</a></code> gives the value <em>n</em> steps back.
+Populations respond with a delay: a bloom feeds the animals sampled a
+month later, not those sampled during it. Ross et al. (2023) used a
+one-month SST lag, which is <code>by = "month"</code> here.</li>
 <li>
 <code><a href="../reference/integrate_covariate.html">integrate_covariate()</a></code> accumulates over preceding steps.
 A survey samples the food built up since the season began, not the food
@@ -168,24 +159,22 @@ March covers January to March.</li>
 <p>Locations are matched by coordinate, not row order, so time steps
 need not list their points in the same order.</p>
 <div class="section level4">
-<h4 id="lags-count-calendar-time">Lags count calendar time<a class="anchor" aria-label="anchor" href="#lags-count-calendar-time"></a>
+<h4 id="lag-by-calendar-time-not-by-position">Lag by calendar time, not by position<a class="anchor" aria-label="anchor" href="#lag-by-calendar-time-not-by-position"></a>
 </h4>
-<p><code>by</code> says what <code>n</code> counts, and it is required:
-<code>"hour"</code>, <code>"day"</code>, <code>"month"</code> or
-<code>"year"</code>. There is no default and no way to count positions
-in the series:</p>
+<p><code><a href="../reference/lag_covariate.html">lag_covariate()</a></code> counts steps by default, which is only
+unambiguous when the series is evenly spaced and complete.
+<code>by</code> counts calendar time instead:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/lag_covariate.html">lag_covariate</a></span><span class="op">(</span><span class="va">env</span>, <span class="st">"CHL"</span>, n <span class="op">=</span> <span class="fl">3</span>, by <span class="op">=</span> <span class="st">"month"</span><span class="op">)</span>   <span class="co"># CHL_lag3month</span></span>
 <span><span class="fu"><a href="../reference/lag_covariate.html">lag_covariate</a></span><span class="op">(</span><span class="va">env</span>, <span class="st">"SST"</span>, n <span class="op">=</span> <span class="fl">1</span>, by <span class="op">=</span> <span class="st">"year"</span><span class="op">)</span>    <span class="co"># same month, last year</span></span>
 <span><span class="fu"><a href="../reference/lag_covariate.html">lag_covariate</a></span><span class="op">(</span><span class="va">env</span>, <span class="st">"SST"</span>, n <span class="op">=</span> <span class="fl">30</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span>    <span class="co"># daily products</span></span></code></pre></div>
-<p>“Three months ago” is a claim about the organism. “Three steps ago”
-would be a claim about how the data was fetched, and the two stop
-agreeing the moment a month is missing. In a monthly series missing
-April, a position count would make March the predecessor of May, so a
-one-month lag would quietly be a two-month one. A calendar lag returns
-<code>NA</code> there instead. There is no default unit because the
-right one depends on the data: a daily record and a monthly one differ,
-and a wrong guess would be silent.</p>
+<p>Prefer a calendar unit whenever the lag means something biological.
+“Three months ago” is a claim about the organism. “Three steps ago” is a
+claim about how the data was fetched, and the two stop agreeing the
+moment a month is missing. In a monthly series missing April,
+<code>by = "step"</code> makes March the predecessor of May, so a
+one-step lag is quietly a two-month one. <code>by = "month"</code>
+returns <code>NA</code> there instead.</p>
 <p><code>n</code> may be a vector, which is what an autoregressive
 design needs:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -196,9 +185,11 @@ varies only the year, so the seasonal cycle drops out and what remains
 is interannual.</p>
 <p><code><a href="../reference/rolling_covariate.html">rolling_covariate()</a></code> takes the same <code>by</code>,
 computed on the same month counter, so a window and a lag of the same
-size agree about what a month is. On a monthly series missing April, a
-three-month window at June covers April, May and June and finds only two
-of them. <code>min_obs</code> decides whether a window that short is
+size agree about what a month is. The two disagree only once the record
+has a gap, and then silently: on a monthly series missing April, a
+three-<em>step</em> window at June covers March, May and June, while a
+three-<em>month</em> window covers April, May and June and finds only
+two of them. <code>min_obs</code> decides whether a window that short is
 summarised anyway or returned as <code>NA</code>.</p>
 </div>
 </div>
@@ -218,15 +209,12 @@ long-term trend, which matters in a warming shelf sea: an anomaly that
 still contains the trend largely encodes <em>which year it is</em>. The
 cell-wise counterpart of <code><a href="../reference/box_anomaly.html">box_anomaly()</a></code>.</li>
 <li>
-<code><a href="../reference/decompose_covariate.html">decompose_covariate()</a></code> <em>(experimental)</em> splits a
-series into its parts — a trend, a repeating seasonal cycle, and the
-residual — additively, so each can be used or inspected on its own.
-<code>slope</code> gives the rate of change per year, one number per
-cell, and <code>slope_se</code> its standard error, a lower bound since
-it assumes independent residuals. The trend and the cycle are fitted
-<strong>together</strong>, because removed one after the other each
-absorbs part of the other. The seasonal term is fitted only with about
-two full years of monthly data.</li>
+<code><a href="../reference/decompose_covariate.html">decompose_covariate()</a></code> splits a series into its parts —
+a trend, a repeating seasonal cycle, and the residual — additively, so
+each can be used or inspected on its own. <code>slope</code> gives the
+rate of change per year, one number per cell. The trend and the cycle
+are fitted <strong>together</strong>, because removed one after the
+other each absorbs part of the other.</li>
 <li>
 <code><a href="../reference/index_series.html">index_series()</a></code> collapses a broadcast per-step column
 back to one row per time step. The region-scale indices below all
@@ -235,15 +223,12 @@ keeps its shape; this pulls the series back out for plotting or export.
 It refuses to collapse a column that varies across the grid, because
 that would keep one arbitrary cell and discard the map.</li>
 <li>
-<code><a href="../reference/marine_heatwave.html">marine_heatwave()</a></code> <em>(experimental)</em> flags periods
-unusually warm — or, with <code>direction = "cold"</code>, unusually
-cold — for the time of year, after Hobday et al. (2016, 2018), with
-intensity, duration, cumulative intensity and the four categories.
-Whether an animal was there in an ordinary summer or a heatwave summer
-is often more useful than the temperature itself. <code>baseline</code>
-fixes the climatology to a span of years. The climatology is monthly
-rather than the published 11-day day-of-year window;
-<code><a href="../reference/marine_heatwave.html">?marine_heatwave</a></code> lists the departures.</li>
+<code><a href="../reference/marine_heatwave.html">marine_heatwave()</a></code> flags periods unusually warm — or,
+with <code>direction = "cold"</code>, unusually cold — for the time of
+year, after Hobday et al. (2016, 2018), with intensity, duration,
+cumulative intensity and the four categories. Whether an animal was
+there in an ordinary summer or a heatwave summer is often more useful
+than the temperature itself.</li>
 <li>
 <code><a href="../reference/potential_density.html">potential_density()</a></code> gives sigma-theta from temperature
 and salinity, by the UNESCO (1983) equation of state. Density, not
@@ -255,19 +240,15 @@ part company exactly where it matters here: Scotian Shelf inflow is cold
 real stratification measure, where <code><a href="../reference/vertical_gradient.html">vertical_gradient()</a></code> only
 approximates it with a temperature difference. Needs a second
 <code>accessCopernicus()</code> call at a deeper <code>depth</code>,
-joined as columns. Both levels must be on the same density convention,
-full density or sigma-theta; levels differing by more than 100 kg/m³ are
-refused as a mixed pair. For a bottom level, <code>depths</code> takes
-the name of a water-depth column, so each cell gets its own layer
-thickness: <code>depths = c(0.494, "BOTTOM_DEPTH")</code>.</li>
+joined as columns.</li>
 <li>
-<code><a href="../reference/eady_growth_rate.html">eady_growth_rate()</a></code> <em>(experimental)</em> says how
-fast baroclinic instability grows, from the vertical shear, the
-stratification and the Coriolis parameter. High where a sheared, weakly
-stratified flow can overturn — the shelf-break front and the edges of
-warm-core rings — so it complements <code><a href="../reference/detect_eddies.html">detect_eddies()</a></code>: that
-finds eddies which exist, this finds where conditions favour making
-them. (Eady is a person, not a spelling of “eddy”.)</li>
+<code><a href="../reference/eady_growth_rate.html">eady_growth_rate()</a></code> says how fast baroclinic instability
+grows, from the vertical shear, the stratification and the Coriolis
+parameter. High where a sheared, weakly stratified flow can overturn —
+the shelf-break front and the edges of warm-core rings — so it
+complements <code><a href="../reference/detect_eddies.html">detect_eddies()</a></code>: that finds eddies which exist,
+this finds where conditions favour making them. (Eady is a person, not a
+spelling of “eddy”.)</li>
 </ul>
 </div>
 <div class="section level3">
@@ -275,36 +256,32 @@ them. (Eady is a person, not a spelling of “eddy”.)</li>
 </h3>
 <ul>
 <li>
-<code><a href="../reference/distance_to_front.html">distance_to_front()</a></code> <em>(experimental)</em> measures
-how far each point is from the nearest front, usually a better predictor
-than the local gradient. Fronts are found by thresholding the gradient,
-after Belkin and O’Reilly (2009). A station in a smooth patch has zero
-gradient whether the nearest front is 2 km or 200 km away, and those are
-very different places to be. A quantile threshold alone would find
-fronts in any field, so by default the cutoff is at least 1.5 times the
-median gradient, and a field with no gradient standing out has no fronts
-and a warning; <code>min_gradient</code> sets that floor.</li>
+<code><a href="../reference/distance_to_front.html">distance_to_front()</a></code> measures how far each point is from
+the nearest front, usually a better predictor than the local gradient.
+Fronts are found by thresholding the gradient, after Belkin and O’Reilly
+(2009). A station in a smooth patch has zero gradient whether the
+nearest front is 2 km or 200 km away, and those are very different
+places to be.</li>
 <li>
 <code><a href="../reference/distance_to_contour.html">distance_to_contour()</a></code> and
 <code><a href="../reference/distance_to_isobath.html">distance_to_isobath()</a></code> measure distance to where a covariate
 crosses a value. Plankton track the shelf break, and “20 km inshore of
 the 100 m isobath” locates that better than “depth = 85 m”.</li>
 <li>
-<code><a href="../reference/ftle.html">ftle()</a></code> and <code><a href="../reference/fsle.html">fsle()</a></code> <em>(experimental)</em>
-compute Lyapunov exponents (Haller 2015; d’Ovidio et al. 2004).
-<strong>Backward</strong> (the default) finds <em>attracting</em>
-structures, where water converges and material accumulates.
-<strong>Forward</strong> finds <em>repelling</em> structures, the
-transport barriers. For depth-resolved versions, fetch velocities at a
-chosen depth: Copernicus GLORYS carries <code>uo</code> and
-<code>vo</code> on 50 levels.</li>
+<code><a href="../reference/ftle.html">ftle()</a></code> and <code><a href="../reference/fsle.html">fsle()</a></code> compute Lyapunov
+exponents (Haller 2015; d’Ovidio et al. 2004). <strong>Backward</strong>
+(the default) finds <em>attracting</em> structures, where water
+converges and material accumulates. <strong>Forward</strong> finds
+<em>repelling</em> structures, the transport barriers. For
+depth-resolved versions, fetch velocities at a chosen depth: Copernicus
+GLORYS carries <code>uo</code> and <code>vo</code> on 50 levels.</li>
 <li>
-<code><a href="../reference/front_frequency.html">front_frequency()</a></code> <em>(experimental)</em> asks how
-<em>reliably</em> a front sits in a place, rather than how far one was
-at a moment. Fronts move: a cell frontal in one step of twenty caught a
-passing filament, while one frontal in fifteen sits on a shelf-break or
-tidal mixing front, and only the second aggregates plankton reliably
-enough for a predator to learn it.</li>
+<code><a href="../reference/front_frequency.html">front_frequency()</a></code> asks how <em>reliably</em> a front
+sits in a place, rather than how far one was at a moment. Fronts move: a
+cell frontal in one step of twenty caught a passing filament, while one
+frontal in fifteen sits on a shelf-break or tidal mixing front, and only
+the second aggregates plankton reliably enough for a predator to learn
+it.</li>
 <li>
 <code><a href="../reference/flow_deformation.html">flow_deformation()</a></code> gives vorticity, divergence, the
 strain components, the Okubo-Weiss parameter and the Rossby number from
@@ -313,28 +290,26 @@ the velocity gradients. Instantaneous and local, so it sits between
 which need trajectories: separating an eddy interior from the filaments
 around it costs one pass rather than an integration.</li>
 <li>
-<code><a href="../reference/detect_eddies.html">detect_eddies()</a></code> <em>(experimental)</em> goes from a
-field to objects: it groups the connected cells where rotation beats
-strain into individual eddies and describes each one, so a cell carries
-not “how eddy-like is the flow here” but “you are inside an eddy, it
-turns this way, and it is this big”. Polarity is the part that earns its
-keep — cyclonic cores upwell and often concentrate plankton,
-anticyclonic ones downwell, and a covariate that only says “eddy”
-averages the two together and can easily find nothing.</li>
+<code><a href="../reference/detect_eddies.html">detect_eddies()</a></code> goes from a field to objects: it groups
+the connected cells where rotation beats strain into individual eddies
+and describes each one, so a cell carries not “how eddy-like is the flow
+here” but “you are inside an eddy, it turns this way, and it is this
+big”. Polarity is the part that earns its keep — cyclonic cores upwell
+and often concentrate plankton, anticyclonic ones downwell, and a
+covariate that only says “eddy” averages the two together and can easily
+find nothing.</li>
 <li>
-<code><a href="../reference/distance_to_eddy.html">distance_to_eddy()</a></code> <em>(experimental)</em> completes
-the <code>distance_to_*</code> family. A station 5 km outside a rotating
+<code><a href="../reference/distance_to_eddy.html">distance_to_eddy()</a></code> completes the
+<code>distance_to_*</code> family. A station 5 km outside a rotating
 core and one 300 km away are different places, and an inside/outside
 flag scores both zero. <code>polarity</code> narrows it to cyclonic or
 anticyclonic.</li>
 <li>
-<code><a href="../reference/residence_time.html">residence_time()</a></code> <em>(experimental)</em> releases a
-particle at every point in a box and measures how long it stays. Long
-residence means a retentive place where anything with a life stage
-measured in weeks can complete it. A particle still inside at
-<code>max_days</code> is right-censored, and a companion
-<code>&lt;name&gt;_censored</code> column marks it. Read the censoring
-note in <code><a href="../reference/residence_time.html">?residence_time</a></code> before averaging the result.</li>
+<code><a href="../reference/residence_time.html">residence_time()</a></code> releases a particle at every point in
+a box and measures how long it stays. Long residence means a retentive
+place where anything with a life stage measured in weeks can complete
+it. Read the censoring note in <code><a href="../reference/residence_time.html">?residence_time</a></code> before
+averaging the result.</li>
 <li>
 <code><a href="../reference/eke.html">eke()</a></code> computes eddy kinetic energy. You choose what the
 anomaly is measured against: the record mean, a monthly climatology, or
@@ -353,13 +328,7 @@ coast, from <a href="https://www.naturalearthdata.com/" class="external-link">Na
 Earth</a>. Static, so it is computed once per location and shared across
 time steps. A broad proxy for several things at once: depth, terrestrial
 input, tidal mixing, and larval retention all covary with it. Useful as
-a covariate, poor as an explanation. Data in a projected CRS are
-transformed to EPSG:4326 for the calculation, so the distances match the
-same points in longitude-latitude and the returned object keeps its own
-CRS. Distances are great-circle on a sphere (<code>sf</code> through
-<code>s2</code>), within about 0.5% of the ellipsoidal distance, and
-unsigned: a point on land gets a positive distance to the coast like a
-point at sea.</li>
+a covariate, poor as an explanation.</li>
 </ul>
 </div>
 <div class="section level3">
@@ -430,9 +399,7 @@ interchangeable:</p>
 <tbody>
 <tr class="odd">
 <td>How much water crossed this line?</td>
-<td>
-<code><a href="../reference/scotian_shelf_inflow.html">scotian_shelf_inflow()</a></code> <em>(experimental)</em>
-</td>
+<td><code><a href="../reference/scotian_shelf_inflow.html">scotian_shelf_inflow()</a></code></td>
 <td>
 <code>UO</code>, <code>VO</code>
 </td>
@@ -440,9 +407,7 @@ interchangeable:</p>
 </tr>
 <tr class="even">
 <td>How much of the water here came from there?</td>
-<td>
-<code><a href="../reference/water_mass_fraction.html">water_mass_fraction()</a></code> <em>(experimental)</em>
-</td>
+<td><code><a href="../reference/water_mass_fraction.html">water_mass_fraction()</a></code></td>
 <td>
 <code>SST</code>, <code>SSS</code>
 </td>
@@ -450,9 +415,7 @@ interchangeable:</p>
 </tr>
 <tr class="odd">
 <td>Did the water here get fresher?</td>
-<td>
-<code><a href="../reference/eastern_gom_salinity.html">eastern_gom_salinity()</a></code> <em>(experimental)</em>
-</td>
+<td><code><a href="../reference/eastern_gom_salinity.html">eastern_gom_salinity()</a></code></td>
 <td><code>SSS</code></td>
 <td>Grodsky et al. 2025</td>
 </tr>
@@ -488,11 +451,6 @@ versions:</p>
 <code class="sourceCode R"><span><span class="va">env</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/section_transport.html">section_transport</a></span><span class="op">(</span><span class="va">env</span>, from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">66.5</span>, <span class="fl">43.3</span><span class="op">)</span>, to <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">65.6</span>, <span class="fl">42.6</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">env</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/box_anomaly.html">box_anomaly</a></span><span class="op">(</span><span class="va">env</span>, <span class="st">"SSS"</span>, box <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>xmin <span class="op">=</span> <span class="op">-</span><span class="fl">68</span>, xmax <span class="op">=</span> <span class="op">-</span><span class="fl">66</span>,</span>
 <span>                                          ymin <span class="op">=</span> <span class="fl">43</span>, ymax <span class="op">=</span> <span class="fl">44.5</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/box_anomaly.html">box_anomaly()</a></code> takes each cell’s anomaly against its own
-reference and then averages over the box, so a cell missing from one
-month changes which anomalies are averaged, not the level of the mean. A
-month in which fewer than <code>min_coverage</code> (default half) of
-the box’s cells have a value is <code>NA</code>.</p>
 </div>
 <div class="section level4">
 <h4 id="before-you-use-these">Before you use these<a class="anchor" aria-label="anchor" href="#before-you-use-these"></a>
@@ -513,19 +471,10 @@ separately.</p>
 <p><strong>Check the residual on
 <code><a href="../reference/water_mass_fraction.html">water_mass_fraction()</a></code>.</strong> It always returns a
 fraction, even for water that is not a mix of your two endmembers at
-all. It warns when any cell’s fraction was clamped to 0 or 1, and when
-any cell lies farther from the mixing line than the endmembers are from
-each other; <code>residual = TRUE</code> gives that distance per cell.
-The endmember values above are illustrative, not from a cited
-characterisation. Named values (<code>temperature</code>,
-<code>salinity</code>, or the column names) are read by name in either
-order.</p>
-<p>We chose the section endpoints ourselves by testing them against
-GLORYS currents; they are not from any paper. The choice was in-sample:
-the lines were selected on 2010 and 2008–2012 with net inflow among the
-criteria, and are judged on the same years, so the index’s mostly
-positive winters there are partly a consequence of the selection. No
-out-of-sample or endpoint-sensitivity test exists yet. <a href="https://github.com/chross22/derivoce/blob/master/docs/methods.md#how-the-named-sections-were-placed" class="external-link"><code>docs/methods.md</code></a>
+all. <code>residual = TRUE</code> is how you find out whether the answer
+means anything.</p>
+<p>We chose the section endpoints ourselves by testing them against real
+currents; they are not from any paper. <a href="https://github.com/chross22/derivoce/blob/master/docs/methods.md#how-the-named-sections-were-placed" class="external-link"><code>docs/methods.md</code></a>
 shows how, and <a href="https://github.com/chross22/derivoce/blob/master/docs/section-placement-diagnostics.R" class="external-link"><code>docs/section-placement-diagnostics.R</code></a>
 re-runs the test on your own data.</p>
 </div>
@@ -579,11 +528,11 @@ with a visible hole, because the hole gets filled and the wrong number
 gets believed. Columns this package did not create are described as such
 for the same reason.</p>
 <p>EML also validates units against a fixed dictionary of 195 entries,
-and several quantities here are outside it — per second for vorticity,
-strain and <code>eady_growth_per_s</code>, per second squared for
-Okubo–Weiss and N², per day for the Lyapunov exponents and
-<code>eady_growth</code>. A document using an undeclared unit does not
-validate, and it fails at submission rather than at authoring:</p>
+and several quantities here are outside it — per second for vorticity
+and strain, per second squared for Okubo–Weiss and N², per day for the
+Lyapunov exponents and the Eady growth rate. A document using an
+undeclared unit does not validate, and it fails at submission rather
+than at authoring:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/eml_custom_units.html">eml_custom_units</a></span><span class="op">(</span><span class="va">attributes</span><span class="op">)</span>   <span class="co"># only the non-standard units actually used</span></span></code></pre></div>
 </div>
@@ -607,16 +556,8 @@ and all of a 1° one:</p>
 <span><span class="co">#&gt; Warning: ftle() returned no values at all: every point is NA.</span></span>
 <span><span class="co">#&gt;   A 14-day integration at this field's median speed (0.2 m/s) carries a</span></span>
 <span><span class="co">#&gt;   parcel about 250 km, and the domain is 82 by 110 km. 507 of 507 particles</span></span>
-<span><span class="co">#&gt;   left the velocity field or ran aground before the window was up, and 0 ran</span></span>
-<span><span class="co">#&gt;   past the start of the record.</span></span>
+<span><span class="co">#&gt;   left the velocity field before the window was up.</span></span>
 <span><span class="co">#&gt;   Shorten integration_days, or fetch a larger bounding box...</span></span></code></pre></div>
-<p>A particle that reaches land is lost the same way: any land cell
-among the four its velocity is interpolated from stops it, so it cannot
-cross a coastline. The warning also counts particles whose window ran
-past the start or end of the record. When those are the majority, the
-advice is a longer series rather than a larger box. A record of a single
-time step gives <code>NA</code> everywhere, since one field is never
-held steady.</p>
 <p>So <strong>fetch a bounding box larger than your study area</strong>,
 by about that margin. Backward integration loses the upstream edge,
 forward the downstream one.</p>
@@ -636,7 +577,7 @@ datamatch now attaches columns that are not covariates to differentiate.
 Asking for a derivative that cannot say anything gets a warning naming
 the column:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/lag_covariate.html">lag_covariate</a></span><span class="op">(</span><span class="va">env</span>, <span class="st">"DEPTH"</span>, by <span class="op">=</span> <span class="st">"month"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/lag_covariate.html">lag_covariate</a></span><span class="op">(</span><span class="va">env</span>, <span class="st">"DEPTH"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Static covariate(s) in a temporal operation: DEPTH.</span></span>
 <span><span class="co">#&gt;   These hold the same value at each location in every time step, so a lag</span></span>
 <span><span class="co">#&gt;   reproduces the column, a temporal gradient is zero, and an integral is a</span></span>
@@ -714,13 +655,8 @@ between source steps, and that slope is what you get back.</li>
 <p>Aggregating is the safe direction. Note that
 <code>min_coverage</code> interacts with
 <code><a href="../reference/integrate_covariate.html">integrate_covariate()</a></code>: a partial period returned as
-<code>NA</code> is a missing step in the running total. With its own
-default <code>min_coverage = 1</code>, the total is then <code>NA</code>
-until its window is complete again (for <code>window = "year"</code>,
-until the next January) rather than a sum that counts the gap as a low
-value. A lower <code>min_coverage</code> on
-<code><a href="../reference/integrate_covariate.html">integrate_covariate()</a></code> fills the gap with the location’s
-mean over the window instead.</p>
+<code>NA</code> drops out of the running total rather than counting as a
+low value.</p>
 <p>For gap-filled satellite data, satellite and model chlorophyll differ
 in mean and variance, so a gradient across a seam partly measures the
 change of source. <code>rescale = TRUE</code> reduces the step, and

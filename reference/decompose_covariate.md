@@ -12,7 +12,7 @@ decompose_covariate(
   env_dat,
   vars = NULL,
   degree = 1,
-  components = c("trend", "seasonal", "residual", "slope", "slope_se"),
+  components = c("trend", "seasonal", "residual", "slope"),
   suffix = "_"
 )
 ```
@@ -34,8 +34,7 @@ decompose_covariate(
 
 - components:
 
-  which of `"trend"`, `"seasonal"`, `"residual"`, `"slope"` and
-  `"slope_se"` to add
+  which of `"trend"`, `"seasonal"`, `"residual"` and `"slope"` to add
 
 - suffix:
 
@@ -75,19 +74,13 @@ the ecological question.
   repeated on its rows. Only defined for `degree = 1`, where the trend
   is a line and a single rate describes it.
 
-- **slope_se** is the standard error of `slope`, per year, from the same
-  least-squares fit. It assumes independent residuals; monthly ocean
-  anomalies are usually autocorrelated, which makes it too small, so
-  read it as a lower bound. It does show a slope from three years as
-  less certain than one from thirty, which `slope` alone does not.
-
 ## What it needs, and what it does when it does not have it
 
-Fitting a trend of `degree` needs at least `degree + 2` values for that
-cell: one more than the trend has parameters, so that something is left
-to judge the fit by. A cell with too little history gets `NA` throughout
-rather than a line through two points with a residual of exactly zero,
-and the function warns.
+Fitting a trend of `degree` needs at least `degree + 1` time steps for
+that cell, and a monthly climatology needs several years before a
+month's mean is anything but that month's one value. A cell with too
+little history gets `NA` for the parts that cannot be estimated rather
+than a fit through two points, and the function warns.
 
 The trend and the seasonal cycle are estimated **together**, in one fit,
 rather than one being removed before the other is measured. Doing it in
@@ -107,28 +100,9 @@ is really the trend.
 
 Fitting both at once removes each conditional on the other, so neither
 failure occurs. The cost is that the seasonal term needs enough
-observations to afford a parameter per calendar month. It is fitted only
-when, after it, at least as many residual degrees of freedom remain as
-it has parameters: with twelve months and a straight line, two full
-years. A seasonal term on one or two residual degrees of freedom passes
-almost exactly through the data and leaves the slope to chase noise.
-Where it cannot be afforded, it is reported as zero rather than
-estimated badly, and the function warns.
-
-A calendar month with no values in a cell has no seasonal term to
-estimate, so `seasonal` and `residual` are `NA` on its rows; `trend` is
-still defined there, being a function of time alone.
-
-## Experimental
-
-The seasonal cycle is a fixed monthly step function, the trend a
-polynomial in elapsed days, and `slope_se` assumes independent
-residuals, so it understates the uncertainty of a trend in
-autocorrelated data. The method has not been validated against an
-established decomposition such as STL.
-
-Improvements are welcome: see
-[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
+observations to afford a parameter per calendar month; where it cannot,
+it is reported as zero rather than estimated badly, and the function
+warns.
 
 ## See also
 
@@ -143,7 +117,7 @@ if (FALSE) { # \dontrun{
 env <- decompose_covariate(env, "SST")
 # adds SST_trend, SST_seasonal, SST_residual
 
-# How fast is each cell warming, in degrees per year, and how sure is that?
-env <- decompose_covariate(env, "SST", components = c("slope", "slope_se"))
+# How fast is each cell warming, in degrees per year?
+env <- decompose_covariate(env, "SST", components = "slope")
 } # }
 ```

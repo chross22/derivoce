@@ -53,25 +53,17 @@ distance_to_eddy(
 
 - per:
 
-  distance unit for the radius, `"km"` or `"m"`. The radius column is
-  `radius` per km and `radius_m` per metre
+  distance unit for the radius, `"km"` or `"m"`
 
 - name:
 
-  name for the new column. `NULL` gives `eddy_dist` (or
-  `cyclonic_eddy_dist`, `anticyclonic_eddy_dist`) per km, with `_m`
-  appended per metre; the km name is refused with `per = "m"` and the
-  reverse
+  name for the new column
 
 ## Value
 
 `env_dat` with a distance column, in `per` units. A cell inside a
 qualifying eddy has a distance of 0. A step containing no qualifying
-eddy returns `NA` rather than a distance to nothing. Cells where there
-was nothing to judge are `NA`, as for `in_eddy` in
-[`detect_eddies()`](https://camilleross.org/derivoce/reference/detect_eddies.md):
-the outermost ring and anywhere the velocity is missing, which over a
-masked product is land
+eddy returns `NA` rather than a distance to nothing
 
 ## Details
 
@@ -79,17 +71,6 @@ masked product is land
 eddies do opposite things to the water column, distance to the nearest
 *cyclonic* eddy is often the covariate that carries a signal where
 distance to the nearest eddy of any sort does not.
-
-## Experimental
-
-Eddies are found by
-[`detect_eddies()`](https://camilleross.org/derivoce/reference/detect_eddies.md),
-whose patch labelling is this package's own construction and is checked
-against synthetic Gaussian vortices rather than against a reference eddy
-atlas.
-
-Improvements are welcome: see
-[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## See also
 

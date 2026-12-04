@@ -17,9 +17,8 @@ front_frequency(
   scope = c("record", "step"),
   per = c("km", "m"),
   n = NULL,
-  by = NULL,
-  name = NULL,
-  min_gradient = NULL
+  by = c("step", "day", "month", "year"),
+  name = NULL
 )
 ```
 
@@ -58,19 +57,12 @@ front_frequency(
 
 - by:
 
-  what `n` counts, `"hour"`, `"day"`, `"month"` or `"year"`, as in
-  [`rolling_covariate()`](https://camilleross.org/derivoce/reference/rolling_covariate.md).
-  Required when `n` is given, and unused otherwise.
+  `"step"`, `"day"`, `"month"` or `"year"`, as in
+  [`rolling_covariate()`](https://camilleross.org/derivoce/reference/rolling_covariate.md)
 
 - name:
 
   name for the new column
-
-- min_gradient:
-
-  floor on the frontal cutoff, in units of `var` per `per`. `NULL` (the
-  default) uses 1.5 times the median gradient when the cutoff comes from
-  `quantile`; `0` gives the plain quantile rule
 
 ## Value
 
@@ -99,14 +91,6 @@ fraction of cells is frontal in every step and frequency becomes purely
 about location. The second is usually what "persistence" is meant to
 mean.
 
-The quantile cutoff is raised to the same floor as in
-[`distance_to_front()`](https://camilleross.org/derivoce/reference/distance_to_front.md):
-by default 1.5 times the median gradient over the scope, so a step whose
-field is a smooth ramp, with no gradient standing out, has no frontal
-cell rather than a fixed fraction of them. `min_gradient` sets an
-absolute floor instead, and `min_gradient = 0` gives the plain quantile
-rule.
-
 ## The window
 
 `n = NULL`, the default, uses the whole record and gives a static map:
@@ -119,17 +103,6 @@ so it varies through the record and can enter a model alongside
 conditions at the time. Steps where the cell's gradient is undefined —
 the outermost ring, or a missing value — are left out of the denominator
 rather than counted as not frontal.
-
-## Experimental
-
-Shares
-[`distance_to_front()`](https://camilleross.org/derivoce/reference/distance_to_front.md)'s
-plain gradient threshold, and its default contrast floor of 1.5 times
-the median gradient, a heuristic chosen on synthetic fields rather than
-calibrated against an observed front climatology.
-
-Improvements are welcome: see
-[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## See also
 
