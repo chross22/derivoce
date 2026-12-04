@@ -11,13 +11,13 @@ Source:
 [`inst/CITATION`](https://github.com/chross22/derivoce/blob/master/inst/CITATION)
 
 Ross C (2026). *derivoce: Derived Oceanographic Covariates from Gridded
-Ocean Data*. R package version 0.2.0,
+Ocean Data*. R package version 0.3.0,
 <https://github.com/chross22/derivoce>.
 
     @Manual{derivoce,
       title = {derivoce: Derived Oceanographic Covariates from Gridded Ocean Data},
       author = {Camille Ross},
       year = {2026},
-      note = {R package version 0.2.0},
+      note = {R package version 0.3.0},
       url = {https://github.com/chross22/derivoce},
     }

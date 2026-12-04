@@ -104,6 +104,19 @@ package the outermost ring of cells is `NA`, and the values are only as
 smooth as the grid. On a coarse product a real eddy smaller than a few
 cells will not appear at all.
 
+The derivatives are taken on a local plane at each cell (eastward
+distance scaled by the cosine of latitude), and the curvature terms of
+the spherical forms are omitted. On a sphere of radius \\a\\ at latitude
+\\\phi\\, vorticity and shear strain each lack \\+u\tan\phi/a\\, and
+divergence and normal strain each lack \\-v\tan\phi/a\\. At 43 degrees N
+a 0.5 m/s current gives about \\7 \times 10^{-8}\\ s^-1, under 1 percent
+of the \\10^{-5}\\ s^-1 typical of mesoscale vorticity, and less at
+lower latitudes. The omission matters for weak, broad flows at high
+latitude: a uniform eastward current returns zero vorticity here, where
+on the sphere it has \\u\tan\phi/a\\.
+[`detect_eddies()`](https://camilleross.org/derivoce/reference/detect_eddies.md)
+uses the same planar forms.
+
 ## References
 
 Okubo A (1970). Horizontal dispersion of floatable particles in the

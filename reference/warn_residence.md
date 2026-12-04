@@ -20,7 +20,8 @@ warn_residence(released, censored, escaped, max_days, beyond = 0L)
 
 - escaped:
 
-  particles that left the velocity field without leaving the box
+  particles that left the velocity field or ran aground without leaving
+  the box
 
 - max_days:
 

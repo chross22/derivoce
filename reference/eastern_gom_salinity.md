@@ -12,7 +12,8 @@ eastern_gom_salinity(
   env_dat,
   salinity = "SSS",
   reference = c("climatology", "record", "none"),
-  name = "egom_salinity"
+  name = "egom_salinity",
+  min_coverage = 0.5
 )
 ```
 
@@ -36,6 +37,11 @@ eastern_gom_salinity(
 
   name for the new column
 
+- min_coverage:
+
+  passed to
+  [`box_anomaly()`](https://camilleross.org/derivoce/reference/box_anomaly.md)
+
 ## Value
 
 `env_dat` with an `egom_salinity` column, in PSU
@@ -58,6 +64,14 @@ deep influx of warm salty water. A whole-year mean mixes the two regimes
 together and dilutes the thing being measured, so restrict to winter
 months at the fetch, or subset afterwards, rather than reading an annual
 value as an inflow index.
+
+## Experimental
+
+The box approximates the region of Grodsky et al. (2025) and the index
+has not been checked against their published series.
+
+Improvements are welcome: see
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## References
 

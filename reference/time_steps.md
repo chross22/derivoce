@@ -1,6 +1,7 @@
 # Split environmental data into its time steps
 
-Split environmental data into its time steps
+Rows with `NA` in any time column never form a step; see
+[`undated_rows()`](https://camilleross.org/derivoce/reference/undated_rows.md).
 
 ## Usage
 

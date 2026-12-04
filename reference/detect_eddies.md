@@ -52,7 +52,8 @@ detect_eddies(
 
 - per:
 
-  distance unit for the radius, `"km"` or `"m"`
+  distance unit for the radius, `"km"` or `"m"`. The radius column is
+  `radius` per km and `radius_m` per metre
 
 - suffix:
 
@@ -91,8 +92,11 @@ to be a numerical artefact of the differencing than a feature.
 - **in_eddy** is 1 inside an identified eddy and 0 outside.
 
 - **polarity** is +1 for cyclonic rotation and -1 for anticyclonic, from
-  the sign of the eddy's mean vorticity. In the northern hemisphere
-  cyclonic is counter-clockwise and upwelling at the core.
+  the sign of the eddy's mean of vorticity times the sign of latitude.
+  Cyclonic is counter-clockwise in the northern hemisphere and clockwise
+  in the southern, and in both it upwells at the core. A cell on the
+  equator contributes nothing to the mean, since rotation there has no
+  cyclonic sense.
 
 - **radius** is the equivalent radius of the eddy, \\\sqrt{A/\pi}\\ for
   its area \\A\\, in `per` units. Real eddies are not discs, so this is
@@ -137,6 +141,16 @@ The Okubo-Weiss criterion is also known to be permissive in strongly
 strained flow and sensitive to the smoothness of the velocity field. It
 finds rotation-dominated regions, which is a good working definition of
 an eddy and not the same thing as a closed-contour eddy from altimetry.
+
+## Experimental
+
+The Okubo-Weiss threshold follows Isern-Fontanet et al. (2003), but the
+patch labelling and the radius are this package's own construction, and
+are checked against synthetic Gaussian vortices rather than against a
+reference eddy atlas.
+
+Improvements are welcome: see
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## References
 

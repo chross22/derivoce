@@ -45,3 +45,9 @@ temporal one, plus
 and
 [`box_anomaly()`](https://camilleross.org/derivoce/reference/box_anomaly.md)
 – work on a mesh unchanged.
+
+A lattice missing whole columns or rows in a step – a land mask, a
+cropped fetch – is still a lattice: the missing cells are left `NA`. See
+[`lattice_axis()`](https://camilleross.org/derivoce/reference/lattice_axis.md).
+Points with no CRS, and a location appearing twice in the step, are
+errors.

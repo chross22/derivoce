@@ -105,6 +105,16 @@ deep channel flows the other, which is exactly the situation in the
 Northeast Channel. Read the output as an index of variability rather
 than as a flux.
 
+## Experimental
+
+Sample points with no velocity are filled by scaling the observed flow
+to the whole section, which assumes the missing flow resembles the
+observed (`docs/audit.md`, item 1). The result is transport per unit
+depth at one level, not a volume flux.
+
+Improvements are welcome: see
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
+
 ## References
 
 Ramp SR, Schlitz RJ, Wright WR (1985). The deep flow through the

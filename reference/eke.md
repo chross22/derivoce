@@ -26,7 +26,10 @@ eke(env_dat, u = "UO", v = "VO", reference = "record", name = "EKE")
 - reference:
 
   `"record"`, `"climatology"`, or a positive integer number of time
-  steps for a centred rolling mean
+  steps for a centred rolling mean. The rolling window counts positions
+  in the record, not time, so across a gap it spans more time than
+  elsewhere; a warning is given when the steps are irregularly spaced (a
+  monthly record on the same day of each month counts as regular)
 
 - name:
 
@@ -68,6 +71,25 @@ default:
 
 Means are computed per location, so a spatially varying mean circulation
 is removed correctly rather than being smeared into the anomaly.
+
+## When the reference is degenerate
+
+A mean of one value is that value, so the anomaly is zero and EKE is
+exactly zero however energetic the flow: a cell observed at one time
+step under `"record"`, or in one year under `"climatology"`. A column of
+zeros looks like a calm ocean, so the function warns, naming how many
+groups are affected. Two years under `"climatology"` gives anomalies of
+plus or minus half the difference between the years; EKE is then a
+comparison of two years rather than of each against a typical state.
+
+The rolling mean is centred and is clipped at the ends of the record: at
+the first and last `window %/% 2` or so steps it is taken over fewer
+steps, all on one side, and the step itself carries more weight in it.
+Anomalies, and so EKE, are biased toward zero there. A window that holds
+only the step itself (the first step, for `reference = 2`, or a location
+absent from the neighbouring steps) gives `NA` rather than that exact
+zero. Drop the first and last half-window of steps when comparing EKE
+through time.
 
 ## Examples
 

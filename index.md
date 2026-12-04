@@ -98,16 +98,42 @@ needed no arguments there — see [Column names](#column-names) for why.
 
 ## What it computes
 
+The functions come in two kinds. The **stable** ones compute a textbook
+quantity by a textbook formula and are checked against cases with a
+known answer:
+
 |  |  |
 |----|----|
 | **Gradients** | [`horizontal_gradient()`](https://camilleross.org/derivoce/reference/horizontal_gradient.md) (per **kilometre**, not per degree), [`vertical_gradient()`](https://camilleross.org/derivoce/reference/vertical_gradient.md) (stratification between two levels), [`temporal_gradient()`](https://camilleross.org/derivoce/reference/temporal_gradient.md) |
-| **Time** | [`lag_covariate()`](https://camilleross.org/derivoce/reference/lag_covariate.md), [`integrate_covariate()`](https://camilleross.org/derivoce/reference/integrate_covariate.md), [`rolling_covariate()`](https://camilleross.org/derivoce/reference/rolling_covariate.md), [`decompose_covariate()`](https://camilleross.org/derivoce/reference/decompose_covariate.md) (trend, cycle, residual, fitted together), [`index_series()`](https://camilleross.org/derivoce/reference/index_series.md) |
-| **Anomalies and extremes** | [`cell_anomaly()`](https://camilleross.org/derivoce/reference/cell_anomaly.md), [`box_anomaly()`](https://camilleross.org/derivoce/reference/box_anomaly.md), [`marine_heatwave()`](https://camilleross.org/derivoce/reference/marine_heatwave.md) (Hobday categories, warm or cold) |
-| **Density and stratification** | [`potential_density()`](https://camilleross.org/derivoce/reference/potential_density.md) (sigma-theta, UNESCO 1983), [`buoyancy_frequency()`](https://camilleross.org/derivoce/reference/buoyancy_frequency.md) (N², the real measure), [`eady_growth_rate()`](https://camilleross.org/derivoce/reference/eady_growth_rate.md), [`water_mass_fraction()`](https://camilleross.org/derivoce/reference/water_mass_fraction.md) |
-| **Fronts and contours** | [`distance_to_front()`](https://camilleross.org/derivoce/reference/distance_to_front.md), [`front_frequency()`](https://camilleross.org/derivoce/reference/front_frequency.md), [`distance_to_contour()`](https://camilleross.org/derivoce/reference/distance_to_contour.md), [`distance_to_isobath()`](https://camilleross.org/derivoce/reference/distance_to_isobath.md), [`distance_to_shore()`](https://camilleross.org/derivoce/reference/distance_to_shore.md) |
-| **Flow structure** | [`eke()`](https://camilleross.org/derivoce/reference/eke.md), [`current_speed()`](https://camilleross.org/derivoce/reference/current_speed.md), [`flow_deformation()`](https://camilleross.org/derivoce/reference/flow_deformation.md), [`ftle()`](https://camilleross.org/derivoce/reference/ftle.md), [`fsle()`](https://camilleross.org/derivoce/reference/fsle.md), [`detect_eddies()`](https://camilleross.org/derivoce/reference/detect_eddies.md), [`distance_to_eddy()`](https://camilleross.org/derivoce/reference/distance_to_eddy.md), [`residence_time()`](https://camilleross.org/derivoce/reference/residence_time.md) |
-| **Regional indices** | [`scotian_shelf_inflow()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow.md), [`northeast_channel_inflow()`](https://camilleross.org/derivoce/reference/northeast_channel_inflow.md), [`eastern_gom_salinity()`](https://camilleross.org/derivoce/reference/eastern_gom_salinity.md), [`section_transport()`](https://camilleross.org/derivoce/reference/section_transport.md), with `*_section()` and `*_box()` geometries, and [`derived_indices()`](https://camilleross.org/derivoce/reference/derived_indices.md) to list them |
-| **Archiving** | [`eml_attributes()`](https://camilleross.org/derivoce/reference/eml_attributes.md), [`eml_custom_units()`](https://camilleross.org/derivoce/reference/eml_custom_units.md), [`eml_col_classes()`](https://camilleross.org/derivoce/reference/eml_col_classes.md) |
+| **Time** | [`lag_covariate()`](https://camilleross.org/derivoce/reference/lag_covariate.md), [`integrate_covariate()`](https://camilleross.org/derivoce/reference/integrate_covariate.md), [`rolling_covariate()`](https://camilleross.org/derivoce/reference/rolling_covariate.md), [`index_series()`](https://camilleross.org/derivoce/reference/index_series.md) |
+| **Anomalies** | [`cell_anomaly()`](https://camilleross.org/derivoce/reference/cell_anomaly.md), [`box_anomaly()`](https://camilleross.org/derivoce/reference/box_anomaly.md) |
+| **Density** | [`potential_density()`](https://camilleross.org/derivoce/reference/potential_density.md) (sigma-theta, UNESCO 1983), [`buoyancy_frequency()`](https://camilleross.org/derivoce/reference/buoyancy_frequency.md) (N², the real measure) |
+| **Contours and coast** | [`distance_to_contour()`](https://camilleross.org/derivoce/reference/distance_to_contour.md), [`distance_to_isobath()`](https://camilleross.org/derivoce/reference/distance_to_isobath.md), [`distance_to_shore()`](https://camilleross.org/derivoce/reference/distance_to_shore.md) |
+| **Flow** | [`eke()`](https://camilleross.org/derivoce/reference/eke.md), [`current_speed()`](https://camilleross.org/derivoce/reference/current_speed.md), [`flow_deformation()`](https://camilleross.org/derivoce/reference/flow_deformation.md) |
+| **Archiving** | [`eml_attributes()`](https://camilleross.org/derivoce/reference/eml_attributes.md), [`eml_custom_units()`](https://camilleross.org/derivoce/reference/eml_custom_units.md), [`eml_col_classes()`](https://camilleross.org/derivoce/reference/eml_col_classes.md), [`derived_indices()`](https://camilleross.org/derivoce/reference/derived_indices.md) |
+
+The **experimental** ones involve method choices or tuning that have not
+yet been validated against a reference, and their arguments and results
+may change. Each help page says why under “Experimental”, and the first
+call of each in a session prints a short note
+(`options(derivoce.quiet_experimental = TRUE)` silences it).
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md)
+lists them.
+
+|  |  |
+|----|----|
+| **Fronts** | [`distance_to_front()`](https://camilleross.org/derivoce/reference/distance_to_front.md), [`front_frequency()`](https://camilleross.org/derivoce/reference/front_frequency.md) |
+| **Coherent structures** | [`ftle()`](https://camilleross.org/derivoce/reference/ftle.md), [`fsle()`](https://camilleross.org/derivoce/reference/fsle.md), [`detect_eddies()`](https://camilleross.org/derivoce/reference/detect_eddies.md), [`distance_to_eddy()`](https://camilleross.org/derivoce/reference/distance_to_eddy.md), [`residence_time()`](https://camilleross.org/derivoce/reference/residence_time.md) |
+| **Time series** | [`decompose_covariate()`](https://camilleross.org/derivoce/reference/decompose_covariate.md) (trend, cycle, residual, fitted together), [`marine_heatwave()`](https://camilleross.org/derivoce/reference/marine_heatwave.md) (Hobday categories, warm or cold) |
+| **Mixing and stratification** | [`eady_growth_rate()`](https://camilleross.org/derivoce/reference/eady_growth_rate.md), [`water_mass_fraction()`](https://camilleross.org/derivoce/reference/water_mass_fraction.md) |
+| **Regional indices** | [`scotian_shelf_inflow()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow.md), [`northeast_channel_inflow()`](https://camilleross.org/derivoce/reference/northeast_channel_inflow.md), [`eastern_gom_salinity()`](https://camilleross.org/derivoce/reference/eastern_gom_salinity.md), [`section_transport()`](https://camilleross.org/derivoce/reference/section_transport.md), with `*_section()` and `*_box()` geometries |
+
+**Contributions are welcome**, to the experimental functions above all:
+a validation against a published result or a reference implementation, a
+fix for a limitation listed in a help page or in
+[`docs/audit.md`](https://camilleross.org/derivoce/docs/audit.md), or a
+case where a function gives the wrong answer. Open an
+[issue](https://github.com/chross22/derivoce/issues) or a pull request.
 
 Two choices worth knowing before you use any of it. Horizontal gradients
 come back in **covariate units per kilometre** rather than per degree,
@@ -226,12 +252,18 @@ physics and biogeochemistry variables, the seafloor terrain from
 `attach_climate_index()`. A workflow built on those needs no `units`
 argument. Pass one for anything else, or to override a default.
 
-Anything still unresolved comes back as `NA` rather than a guess: an
-archived dataset with confidently wrong units is worse than one with an
-obvious hole.
+A derived unit whose source unit is unknown comes back as `NA` rather
+than a guess: an archived dataset with confidently wrong units is worse
+than one with an obvious hole. A temporal gradient (`<var>_tgrad`) is
+`NA` until its unit is given, since the column name does not record the
+time unit. One exception remains: a column of your own under a name
+derivoce also writes (`speed`, `N`, `radius`, `density`) receives
+derivoce’s description and unit unless `units` names it, so give those
+in `units` too.
 [`eml_custom_units()`](https://camilleross.org/derivoce/reference/eml_custom_units.md)
-then returns the declarations EML’s fixed 195-entry dictionary lacks, so
-the document validates.
+then returns the declarations EML’s fixed 195-entry dictionary lacks,
+including composed units such as `milligramsPerCubicMeterPerKilometer`,
+so the document validates, and warns about any unit it cannot declare.
 
 ## Still to come
 
@@ -255,7 +287,11 @@ the document validates.
   particles entering a region while the paper counts them crossing a
   hydrographic section, and those coordinates are not published.
   [`docs/lcr-extension-experiment.md`](https://camilleross.org/derivoce/docs/lcr-extension-experiment.md)
-  records both attempts.
+  records both attempts. The pipeline in
+  [`lcr-pipeline/`](https://camilleross.org/derivoce/lcr-pipeline/)
+  still runs; it defaults to the 47.374 m level, keys its cached fetches
+  by box, and writes `LCR_extended` with every row marked `unvalidated`
+  and a JSON record of the parameters and versions beside it.
 - **Gulf Stream Index.** NAO, AO, AMO, PDO, LCR, and AMOC are all in
   [datamatch](https://github.com/chross22/datamatch) via
   `attach_climate_index()`. The Gulf Stream Index is harder: it has

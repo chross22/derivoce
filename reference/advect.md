@@ -38,4 +38,5 @@ advect(positions, start_time, duration, step_days, velocity, times)
 ## Value
 
 two-column matrix of final lon/lat; `NA` for particles that left the
-domain or ran aground
+domain, ran aground, or ran past the record. Attribute `past_record` is
+a logical vector marking the last of those.

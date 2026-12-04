@@ -8,7 +8,15 @@ distance of zero there.
 ## Usage
 
 ``` r
-frontal_indicator(env_dat, var, threshold, quantile, scope, per)
+frontal_indicator(
+  env_dat,
+  var,
+  threshold,
+  quantile,
+  scope,
+  per,
+  min_gradient = NULL
+)
 ```
 
 ## Arguments
@@ -36,6 +44,11 @@ frontal_indicator(env_dat, var, threshold, quantile, scope, per)
 - per:
 
   `"km"` or `"m"`
+
+- min_gradient:
+
+  absolute floor on the cutoff, or `NULL` for the relative default; see
+  [`front_cutoffs()`](https://camilleross.org/derivoce/reference/front_cutoffs.md)
 
 ## Value
 

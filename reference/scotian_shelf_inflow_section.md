@@ -18,8 +18,9 @@ a list with `from` and `to`, each `c(longitude, latitude)`
 
 ## How these were placed
 
-Not by eye. Both were measured against GLORYS monthly surface velocities
-for January to April 2010 on two diagnostics:
+Not by eye, but **in-sample**: both were selected on GLORYS monthly
+surface velocities and scored on the same months. Two diagnostics were
+used:
 
 - **capture fraction**, `|mean flow . n|` over `|mean flow|`, which is 1
   when the current crosses the section squarely and 0 when it runs along
@@ -29,23 +30,50 @@ for January to April 2010 on two diagnostics:
   along the section, which is near zero when the section spans the
   current rather than cutting through it
 
-An earlier pair chosen from a map scored 0.65 and 0.27 on capture. The
-Northeast Channel one ran nearly along the channel axis, so its
-transport was the difference between two opposing halves. The current
-pair score 0.99 and 0.93, with Channel endpoints at about 4% of the
-peak.
+An earlier pair chosen from a map scored 0.65 and 0.27 on capture for
+January to April 2010. The Northeast Channel one ran nearly along the
+channel axis, so its transport was the difference between two opposing
+halves. A search over January to April 2010, keeping only lines with net
+transport into the Gulf, gave a pair scoring 0.99 and 0.93 on those four
+months, but the Channel line fell to 0.59 over the winters of 2008 to
+2012.
 
-The Northeast Channel line was then cross-checked against ETOPO depth,
-since bathymetry is what defines that channel: along it, depth runs
-roughly 120 m, 250 m, 80 m, so it starts on one bank, crosses the deep
-water, and ends on the other.
+The current pair:
 
-Both normals point westerly, into the Gulf, which was verified
-explicitly rather than inferred from the endpoint order.
+- **Cape Sable** is the line from the 2010 search, kept after a re-check
+  over all 60 months of 2008 to 2012 (capture about 0.72 over the 60
+  months, 0.75 in winter, 0.65 in summer). A line scoring 0.78 was
+  rejected because its winter transport nearly vanished. The normal
+  points about 259 degrees true, west-southwest.
 
-`docs/methods.md` records the full derivation, and
+- **Northeast Channel** was re-placed by a search over the 60 months,
+  scoring capture, its month-to-month spread and the endpoint ratio. It
+  scores 0.80 on capture over the 60 months and 0.84 over the winters,
+  with an endpoint ratio of 0.36. Along it, depth runs about 60 m on the
+  Browns Bank side, 250 m in the channel and 75 m on Georges Bank, so it
+  crosses the channel rather than running along it. The normal points
+  about 290 degrees true, west-northwest.
+
+Every score above is in-sample. No out-of-sample test or endpoint-jitter
+sensitivity band exists (`docs/audit.md`, item 9).
+
+Both normals point into the Gulf, which was verified explicitly rather
+than inferred from the endpoint order, and a test asserts that each is
+mostly westward.
+
+`docs/methods.md` records the derivation, and
 `docs/section-placement-diagnostics.R` re-runs it on any `uo`/`vo`
 extract.
+
+## Experimental
+
+Both sections' endpoints were selected on GLORYS 2010 and 2008 to 2012,
+with net inflow into the Gulf among the criteria, in the same period the
+indices are judged on. There is no out-of-sample test and no endpoint
+sensitivity band (`docs/audit.md`, item 9).
+
+Improvements are welcome: see
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## See also
 
@@ -56,6 +84,11 @@ for an arbitrary line
 
 ``` r
 scotian_shelf_inflow_section()
+#> scotian_shelf_inflow_section() is experimental: its method is not yet validated, and its
+#>   results may change. See the "Experimental" section of ?scotian_shelf_inflow_section.
+#>   Improvements are welcome at https://github.com/chross22/derivoce/issues
+#>   Shown once per session; options(derivoce.quiet_experimental = TRUE)
+#>   silences it.
 #> $from
 #> [1] -66.15  43.54
 #> 
@@ -63,6 +96,11 @@ scotian_shelf_inflow_section()
 #> [1] -65.95  42.76
 #> 
 northeast_channel_section()
+#> northeast_channel_section() is experimental: its method is not yet validated, and its
+#>   results may change. See the "Experimental" section of ?northeast_channel_section.
+#>   Improvements are welcome at https://github.com/chross22/derivoce/issues
+#>   Shown once per session; options(derivoce.quiet_experimental = TRUE)
+#>   silences it.
 #> $from
 #> [1] -66.19  42.72
 #> 

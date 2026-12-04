@@ -69,6 +69,29 @@ Source columns that this package did not create are described as
 `"not derived by derivoce"` for the same reason. They are yours to
 document.
 
+A unit given in `units` under a column's own name is used for that
+column before anything this package would say. Some derivoce names, such
+as `speed`, `N`, `radius` and `density`, are common words, and a column
+of yours under one of them is otherwise described as derivoce's.
+
+A temporal gradient (`<var>_tgrad`) is a rate per hour, day, month or
+year, set by `per` in
+[`temporal_gradient()`](https://camilleross.org/derivoce/reference/temporal_gradient.md),
+and the column name does not record which. Its unit is `NA` until given,
+for example `units = c(SST_tgrad = "celsiusPerMonth")`.
+
+## Measurement scale
+
+A quantity is `"ratio"` unless its zero is arbitrary, when it is
+`"interval"`: a temperature in Celsius or Fahrenheit, sea surface
+height, aspect, sigma-theta, and lags and trailing means, minima,
+maxima, medians and sums of these. A difference, rate or spread of any
+of them (an anomaly, a gradient, a standard deviation) has a true zero
+and is ratio. Flags and labels (`in_eddy`, `polarity`, `mhw_event`,
+logical columns) are `"nominal"` and `mhw_category` is `"ordinal"`;
+these carry a `textDomain` and no unit, since EML gives a unit only to a
+quantity.
+
 ## Custom units
 
 EML validates units against a standard dictionary of 195 entries, and

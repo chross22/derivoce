@@ -22,19 +22,21 @@ is_regular(values, tolerance = 0.001)
 
 - tolerance:
 
-  relative tolerance on the spacing
+  tolerance, as a fraction of one cell
 
 ## Value
 
-`TRUE` if the spacing is constant within tolerance
+`TRUE` if the values lie on a lattice within tolerance
 
 ## Details
 
-1e-3 is loose enough for that and still far tighter than any genuine
-irregularity. Scattered observations have spacings that differ by order
-one, and a grid missing a row or column has one interval of double
-width, so both are still caught by a wide margin.
+1e-3 of a cell is loose enough for that and still far tighter than any
+genuine irregularity: scattered observations and mesh nodes sit at
+positions that are off a whole number of cells by order one.
 
-The comparison is against the median spacing rather than the first, so a
-single odd interval at the start cannot set the reference for everything
-else.
+A lattice with a missing row or column is still a lattice. The values
+only have to sit on whole multiples of one spacing, not at every
+multiple, so a gap of two or three cells is accepted and its cells are
+left `NA` by
+[`rasterize_step()`](https://camilleross.org/derivoce/reference/rasterize_step.md).
+A gap that is not a whole number of cells is rejected.

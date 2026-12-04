@@ -32,7 +32,9 @@ temporal_gradient(env_dat, vars = NULL, by, per = by, suffix = "_tgrad")
 
   time unit the rate is expressed in: `"hour"`, `"day"`, `"month"` or
   `"year"`. Defaults to `by`, so a monthly lag gives the change per
-  month exactly. A different unit divides by the actual elapsed days,
+  month exactly. Between months and years the conversion is by whole
+  months, so `by = "month", per = "year"` multiplies the monthly change
+  by exactly 12. Any other pair divides by the actual elapsed days,
   using a mean month of 30.4375 days and a year of 365.25.
 
 - suffix:

@@ -23,4 +23,11 @@ match_derived(name, units)
 
 ## Value
 
-a list with `definition`, `unit` and `number`
+a list with `definition`, `unit`, `number` and `scale`
+
+## Details
+
+A unit given in `units` under the column's own name is used before
+anything the registry says. Fixed names such as `speed`, `N`, `radius`
+and `density` are common words, and a column of the caller's own under
+one of them must not take derivoce's unit over the one the caller gave.

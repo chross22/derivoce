@@ -39,12 +39,18 @@ distance_to_contour(env_dat, var, levels, per = c("km", "m"), prefix = NULL)
 
 `env_dat` with one distance column per level. A level lying entirely
 outside the covariate's range in a time step gives `NA` for that step.
+Points where the covariate itself is `NA` still get a distance, since
+the contour's position is known even where the field is not.
 
 ## Details
 
-A cell is treated as on the contour if `level` falls between its value
-and that of any neighbour, so the contour is found even though no cell
-sits exactly on it.
+The contour is the line along which the field, interpolated linearly
+between neighbouring cell centres, equals `level` (marching squares), so
+it is found even though no cell sits exactly on it, and distances are
+measured to that line rather than to the nearest cell it passes through.
+Distances are great-circle, from each point's own position. A level
+equal to the field's minimum or maximum is located at the cells that
+take that value.
 
 ## Examples
 

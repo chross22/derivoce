@@ -13,4 +13,11 @@ eml_fixed_registry()
 
 ## Value
 
-a named list of `definition`, `unit` and `number`
+a named list of `definition`, `unit`, and optionally `number` and
+`scale`
+
+## Details
+
+An entry may also carry `scale`, the EML measurement scale, where it is
+not `"ratio"`: `"nominal"` for a flag or label, `"ordinal"` for a ranked
+category, `"interval"` for a quantity with an arbitrary zero.

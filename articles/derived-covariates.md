@@ -8,6 +8,13 @@ Nothing here runs when the vignette is built — the code is shown so it
 can be read and copied, and a real fetch needs a network and Copernicus
 credentials.
 
+Functions marked *(experimental)* below involve method choices or tuning
+that have not yet been validated against a reference;
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md)
+lists them, and each help page says why under “Experimental”.
+Improvements are welcome at
+<https://github.com/chross22/derivoce/issues>.
+
 ## What it computes
 
 ### Horizontal gradients
@@ -141,11 +148,14 @@ short is summarised anyway or returned as `NA`.
   trend largely encodes *which year it is*. The cell-wise counterpart of
   [`box_anomaly()`](https://camilleross.org/derivoce/reference/box_anomaly.md).
 - [`decompose_covariate()`](https://camilleross.org/derivoce/reference/decompose_covariate.md)
-  splits a series into its parts — a trend, a repeating seasonal cycle,
-  and the residual — additively, so each can be used or inspected on its
-  own. `slope` gives the rate of change per year, one number per cell.
-  The trend and the cycle are fitted **together**, because removed one
-  after the other each absorbs part of the other.
+  *(experimental)* splits a series into its parts — a trend, a repeating
+  seasonal cycle, and the residual — additively, so each can be used or
+  inspected on its own. `slope` gives the rate of change per year, one
+  number per cell, and `slope_se` its standard error, a lower bound
+  since it assumes independent residuals. The trend and the cycle are
+  fitted **together**, because removed one after the other each absorbs
+  part of the other. The seasonal term is fitted only with about two
+  full years of monthly data.
 - [`index_series()`](https://camilleross.org/derivoce/reference/index_series.md)
   collapses a broadcast per-step column back to one row per time step.
   The region-scale indices below all compute one value per step and
@@ -154,11 +164,16 @@ short is summarised anyway or returned as `NA`.
   column that varies across the grid, because that would keep one
   arbitrary cell and discard the map.
 - [`marine_heatwave()`](https://camilleross.org/derivoce/reference/marine_heatwave.md)
-  flags periods unusually warm — or, with `direction = "cold"`,
-  unusually cold — for the time of year, after Hobday et al. (2016,
-  2018), with intensity, duration, cumulative intensity and the four
-  categories. Whether an animal was there in an ordinary summer or a
-  heatwave summer is often more useful than the temperature itself.
+  *(experimental)* flags periods unusually warm — or, with
+  `direction = "cold"`, unusually cold — for the time of year, after
+  Hobday et al. (2016, 2018), with intensity, duration, cumulative
+  intensity and the four categories. Whether an animal was there in an
+  ordinary summer or a heatwave summer is often more useful than the
+  temperature itself. `baseline` fixes the climatology to a span of
+  years. The climatology is monthly rather than the published 11-day
+  day-of-year window;
+  [`?marine_heatwave`](https://camilleross.org/derivoce/reference/marine_heatwave.md)
+  lists the departures.
 - [`potential_density()`](https://camilleross.org/derivoce/reference/potential_density.md)
   gives sigma-theta from temperature and salinity, by the UNESCO (1983)
   equation of state. Density, not temperature, is what stratification
@@ -169,12 +184,17 @@ short is summarised anyway or returned as `NA`.
   gives N² between two depths — the real stratification measure, where
   [`vertical_gradient()`](https://camilleross.org/derivoce/reference/vertical_gradient.md)
   only approximates it with a temperature difference. Needs a second
-  `accessCopernicus()` call at a deeper `depth`, joined as columns.
+  `accessCopernicus()` call at a deeper `depth`, joined as columns. Both
+  levels must be on the same density convention, full density or
+  sigma-theta; levels differing by more than 100 kg/m³ are refused as a
+  mixed pair. For a bottom level, `depths` takes the name of a
+  water-depth column, so each cell gets its own layer thickness:
+  `depths = c(0.494, "BOTTOM_DEPTH")`.
 - [`eady_growth_rate()`](https://camilleross.org/derivoce/reference/eady_growth_rate.md)
-  says how fast baroclinic instability grows, from the vertical shear,
-  the stratification and the Coriolis parameter. High where a sheared,
-  weakly stratified flow can overturn — the shelf-break front and the
-  edges of warm-core rings — so it complements
+  *(experimental)* says how fast baroclinic instability grows, from the
+  vertical shear, the stratification and the Coriolis parameter. High
+  where a sheared, weakly stratified flow can overturn — the shelf-break
+  front and the edges of warm-core rings — so it complements
   [`detect_eddies()`](https://camilleross.org/derivoce/reference/detect_eddies.md):
   that finds eddies which exist, this finds where conditions favour
   making them. (Eady is a person, not a spelling of “eddy”.)
@@ -182,11 +202,15 @@ short is summarised anyway or returned as `NA`.
 ### Fronts, contours, and flow structure
 
 - [`distance_to_front()`](https://camilleross.org/derivoce/reference/distance_to_front.md)
-  measures how far each point is from the nearest front, usually a
-  better predictor than the local gradient. Fronts are found by
-  thresholding the gradient, after Belkin and O’Reilly (2009). A station
-  in a smooth patch has zero gradient whether the nearest front is 2 km
-  or 200 km away, and those are very different places to be.
+  *(experimental)* measures how far each point is from the nearest
+  front, usually a better predictor than the local gradient. Fronts are
+  found by thresholding the gradient, after Belkin and O’Reilly (2009).
+  A station in a smooth patch has zero gradient whether the nearest
+  front is 2 km or 200 km away, and those are very different places to
+  be. A quantile threshold alone would find fronts in any field, so by
+  default the cutoff is at least 1.5 times the median gradient, and a
+  field with no gradient standing out has no fronts and a warning;
+  `min_gradient` sets that floor.
 - [`distance_to_contour()`](https://camilleross.org/derivoce/reference/distance_to_contour.md)
   and
   [`distance_to_isobath()`](https://camilleross.org/derivoce/reference/distance_to_isobath.md)
@@ -194,18 +218,19 @@ short is summarised anyway or returned as `NA`.
   the shelf break, and “20 km inshore of the 100 m isobath” locates that
   better than “depth = 85 m”.
 - [`ftle()`](https://camilleross.org/derivoce/reference/ftle.md) and
-  [`fsle()`](https://camilleross.org/derivoce/reference/fsle.md) compute
-  Lyapunov exponents (Haller 2015; d’Ovidio et al. 2004). **Backward**
-  (the default) finds *attracting* structures, where water converges and
-  material accumulates. **Forward** finds *repelling* structures, the
-  transport barriers. For depth-resolved versions, fetch velocities at a
-  chosen depth: Copernicus GLORYS carries `uo` and `vo` on 50 levels.
+  [`fsle()`](https://camilleross.org/derivoce/reference/fsle.md)
+  *(experimental)* compute Lyapunov exponents (Haller 2015; d’Ovidio et
+  al. 2004). **Backward** (the default) finds *attracting* structures,
+  where water converges and material accumulates. **Forward** finds
+  *repelling* structures, the transport barriers. For depth-resolved
+  versions, fetch velocities at a chosen depth: Copernicus GLORYS
+  carries `uo` and `vo` on 50 levels.
 - [`front_frequency()`](https://camilleross.org/derivoce/reference/front_frequency.md)
-  asks how *reliably* a front sits in a place, rather than how far one
-  was at a moment. Fronts move: a cell frontal in one step of twenty
-  caught a passing filament, while one frontal in fifteen sits on a
-  shelf-break or tidal mixing front, and only the second aggregates
-  plankton reliably enough for a predator to learn it.
+  *(experimental)* asks how *reliably* a front sits in a place, rather
+  than how far one was at a moment. Fronts move: a cell frontal in one
+  step of twenty caught a passing filament, while one frontal in fifteen
+  sits on a shelf-break or tidal mixing front, and only the second
+  aggregates plankton reliably enough for a predator to learn it.
 - [`flow_deformation()`](https://camilleross.org/derivoce/reference/flow_deformation.md)
   gives vorticity, divergence, the strain components, the Okubo-Weiss
   parameter and the Rossby number from the velocity gradients.
@@ -215,24 +240,25 @@ short is summarised anyway or returned as `NA`.
   separating an eddy interior from the filaments around it costs one
   pass rather than an integration.
 - [`detect_eddies()`](https://camilleross.org/derivoce/reference/detect_eddies.md)
-  goes from a field to objects: it groups the connected cells where
-  rotation beats strain into individual eddies and describes each one,
-  so a cell carries not “how eddy-like is the flow here” but “you are
-  inside an eddy, it turns this way, and it is this big”. Polarity is
-  the part that earns its keep — cyclonic cores upwell and often
-  concentrate plankton, anticyclonic ones downwell, and a covariate that
-  only says “eddy” averages the two together and can easily find
-  nothing.
+  *(experimental)* goes from a field to objects: it groups the connected
+  cells where rotation beats strain into individual eddies and describes
+  each one, so a cell carries not “how eddy-like is the flow here” but
+  “you are inside an eddy, it turns this way, and it is this big”.
+  Polarity is the part that earns its keep — cyclonic cores upwell and
+  often concentrate plankton, anticyclonic ones downwell, and a
+  covariate that only says “eddy” averages the two together and can
+  easily find nothing.
 - [`distance_to_eddy()`](https://camilleross.org/derivoce/reference/distance_to_eddy.md)
-  completes the `distance_to_*` family. A station 5 km outside a
-  rotating core and one 300 km away are different places, and an
-  inside/outside flag scores both zero. `polarity` narrows it to
+  *(experimental)* completes the `distance_to_*` family. A station 5 km
+  outside a rotating core and one 300 km away are different places, and
+  an inside/outside flag scores both zero. `polarity` narrows it to
   cyclonic or anticyclonic.
 - [`residence_time()`](https://camilleross.org/derivoce/reference/residence_time.md)
-  releases a particle at every point in a box and measures how long it
-  stays. Long residence means a retentive place where anything with a
-  life stage measured in weeks can complete it. Read the censoring note
-  in
+  *(experimental)* releases a particle at every point in a box and
+  measures how long it stays. Long residence means a retentive place
+  where anything with a life stage measured in weeks can complete it. A
+  particle still inside at `max_days` is right-censored, and a companion
+  `<name>_censored` column marks it. Read the censoring note in
   [`?residence_time`](https://camilleross.org/derivoce/reference/residence_time.md)
   before averaging the result.
 - [`eke()`](https://camilleross.org/derivoce/reference/eke.md) computes
@@ -253,7 +279,12 @@ short is summarised anyway or returned as `NA`.
   once per location and shared across time steps. A broad proxy for
   several things at once: depth, terrestrial input, tidal mixing, and
   larval retention all covary with it. Useful as a covariate, poor as an
-  explanation.
+  explanation. Data in a projected CRS are transformed to EPSG:4326 for
+  the calculation, so the distances match the same points in
+  longitude-latitude and the returned object keeps its own CRS.
+  Distances are great-circle on a sphere (`sf` through `s2`), within
+  about 0.5% of the ellipsoidal distance, and unsigned: a point on land
+  gets a positive distance to the coast like a point at sea.
 
 ### FTLE or FSLE?
 
@@ -319,9 +350,9 @@ interchangeable:
 
 | Question | Function | Needs | Follows |
 |----|----|----|----|
-| How much water crossed this line? | [`scotian_shelf_inflow()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow.md) | `UO`, `VO` | Feng et al. 2016; Wang et al. 2022 |
-| How much of the water here came from there? | [`water_mass_fraction()`](https://camilleross.org/derivoce/reference/water_mass_fraction.md) | `SST`, `SSS` | Townsend et al. 2015 |
-| Did the water here get fresher? | [`eastern_gom_salinity()`](https://camilleross.org/derivoce/reference/eastern_gom_salinity.md) | `SSS` | Grodsky et al. 2025 |
+| How much water crossed this line? | [`scotian_shelf_inflow()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow.md) *(experimental)* | `UO`, `VO` | Feng et al. 2016; Wang et al. 2022 |
+| How much of the water here came from there? | [`water_mass_fraction()`](https://camilleross.org/derivoce/reference/water_mass_fraction.md) *(experimental)* | `SST`, `SSS` | Townsend et al. 2015 |
+| Did the water here get fresher? | [`eastern_gom_salinity()`](https://camilleross.org/derivoce/reference/eastern_gom_salinity.md) *(experimental)* | `SSS` | Grodsky et al. 2025 |
 
 The first measures the flow itself, and is the only one that gives you a
 direction. The second measures what is present rather than what moved,
@@ -361,6 +392,12 @@ env <- box_anomaly(env, "SSS", box = list(xmin = -68, xmax = -66,
                                           ymin = 43, ymax = 44.5))
 ```
 
+[`box_anomaly()`](https://camilleross.org/derivoce/reference/box_anomaly.md)
+takes each cell’s anomaly against its own reference and then averages
+over the box, so a cell missing from one month changes which anomalies
+are averaged, not the level of the mean. A month in which fewer than
+`min_coverage` (default half) of the box’s cells have a value is `NA`.
+
 #### Before you use these
 
 **They flip sign in summer.** Positive through winter, negative from
@@ -380,11 +417,19 @@ regimes, so check any long-term relationship on each side separately.
 **Check the residual on
 [`water_mass_fraction()`](https://camilleross.org/derivoce/reference/water_mass_fraction.md).**
 It always returns a fraction, even for water that is not a mix of your
-two endmembers at all. `residual = TRUE` is how you find out whether the
-answer means anything.
+two endmembers at all. It warns when any cell’s fraction was clamped to
+0 or 1, and when any cell lies farther from the mixing line than the
+endmembers are from each other; `residual = TRUE` gives that distance
+per cell. The endmember values above are illustrative, not from a cited
+characterisation. Named values (`temperature`, `salinity`, or the column
+names) are read by name in either order.
 
-We chose the section endpoints ourselves by testing them against real
-currents; they are not from any paper.
+We chose the section endpoints ourselves by testing them against GLORYS
+currents; they are not from any paper. The choice was in-sample: the
+lines were selected on 2010 and 2008–2012 with net inflow among the
+criteria, and are judged on the same years, so the index’s mostly
+positive winters there are partly a consequence of the selection. No
+out-of-sample or endpoint-sensitivity test exists yet.
 [`docs/methods.md`](https://github.com/chross22/derivoce/blob/master/docs/methods.md#how-the-named-sections-were-placed)
 shows how, and
 [`docs/section-placement-diagnostics.R`](https://github.com/chross22/derivoce/blob/master/docs/section-placement-diagnostics.R)
@@ -446,11 +491,11 @@ believed. Columns this package did not create are described as such for
 the same reason.
 
 EML also validates units against a fixed dictionary of 195 entries, and
-several quantities here are outside it — per second for vorticity and
-strain, per second squared for Okubo–Weiss and N², per day for the
-Lyapunov exponents and the Eady growth rate. A document using an
-undeclared unit does not validate, and it fails at submission rather
-than at authoring:
+several quantities here are outside it — per second for vorticity,
+strain and `eady_growth_per_s`, per second squared for Okubo–Weiss and
+N², per day for the Lyapunov exponents and `eady_growth`. A document
+using an undeclared unit does not validate, and it fails at submission
+rather than at authoring:
 
 ``` r
 
@@ -475,9 +520,17 @@ ftle(env, integration_days = 14)
 #> Warning: ftle() returned no values at all: every point is NA.
 #>   A 14-day integration at this field's median speed (0.2 m/s) carries a
 #>   parcel about 250 km, and the domain is 82 by 110 km. 507 of 507 particles
-#>   left the velocity field before the window was up.
+#>   left the velocity field or ran aground before the window was up, and 0 ran
+#>   past the start of the record.
 #>   Shorten integration_days, or fetch a larger bounding box...
 ```
+
+A particle that reaches land is lost the same way: any land cell among
+the four its velocity is interpolated from stops it, so it cannot cross
+a coastline. The warning also counts particles whose window ran past the
+start or end of the record. When those are the majority, the advice is a
+longer series rather than a larger box. A record of a single time step
+gives `NA` everywhere, since one field is never held steady.
 
 So **fetch a bounding box larger than your study area**, by about that
 margin. Backward integration loses the upstream edge, forward the
@@ -547,8 +600,13 @@ directions change what a derivative means:
 Aggregating is the safe direction. Note that `min_coverage` interacts
 with
 [`integrate_covariate()`](https://camilleross.org/derivoce/reference/integrate_covariate.md):
-a partial period returned as `NA` drops out of the running total rather
-than counting as a low value.
+a partial period returned as `NA` is a missing step in the running
+total. With its own default `min_coverage = 1`, the total is then `NA`
+until its window is complete again (for `window = "year"`, until the
+next January) rather than a sum that counts the gap as a low value. A
+lower `min_coverage` on
+[`integrate_covariate()`](https://camilleross.org/derivoce/reference/integrate_covariate.md)
+fills the gap with the location’s mean over the window instead.
 
 For gap-filled satellite data, satellite and model chlorophyll differ in
 mean and variance, so a gradient across a seam partly measures the
