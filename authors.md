@@ -8,7 +8,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/chross22/derivoce/blob/master/inst/CITATION)
+[`inst/CITATION`](https://github.com/chross22/derivoce/blob/v0.3.0/inst/CITATION)
 
 Ross C (2026). *derivoce: Derived Oceanographic Covariates from Gridded
 Ocean Data*. R package version 0.3.0,
