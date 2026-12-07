@@ -1,9 +1,9 @@
 # Finite-Time Lyapunov Exponent
 
-Measures how fast two initially neighbouring water parcels separate over
-an integration window. Ridges of high FTLE mark Lagrangian coherent
-structures — the transport barriers and convergence lines that organise
-surface flow.
+The exponent measures how fast two initially neighbouring water parcels
+separate over an integration window. Ridges of high FTLE mark Lagrangian
+coherent structures, the transport barriers and convergence lines that
+organise surface flow.
 
 ## Usage
 
@@ -46,9 +46,9 @@ ftle(
 
 - step_hours:
 
-  Runge-Kutta step size, in hours. Smaller is more accurate and slower;
-  the default resolves a particle crossing roughly one grid cell per
-  step at typical shelf speeds.
+  Runge-Kutta step size, in hours. A smaller step is more accurate and
+  slower, and the default resolves a particle crossing roughly one grid
+  cell per step at typical shelf speeds.
 
 - name:
 
@@ -57,26 +57,31 @@ ftle(
 ## Value
 
 `env_dat` with an FTLE column added, in units of 1/day. Grid-boundary
-cells and particles that leave the domain or run aground are `NA`.
+cells and particles that leave the domain or run aground are `NA`. A
+particle runs aground when any of the four cells its velocity is
+interpolated from is land (`NA` velocity). A single land cell is a
+barrier. Steps whose window runs past either end of the record are `NA`
+too, which on a record of a single time step is every step.
 
 ## Details
 
-The direction matters, and is the reason this takes an argument rather
-than picking one:
+The direction matters. `direction` is an argument rather than a fixed
+choice:
 
-- **Backward** (the default) integrates into the past, so ridges are
-  *attracting* structures: places where water arriving from different
-  origins converges. These are where buoyant particles and weak swimmers
-  pile up, so this is usually the direction of interest for plankton
-  aggregation.
+- **Backward**, the default, integrates into the past. Ridges are then
+  *attracting* structures, the places where water arriving from
+  different origins converges. These are where buoyant particles and
+  weak swimmers pile up. Backward is usually the direction of interest
+  for plankton aggregation.
 
-- **Forward** integrates into the future, so ridges are *repelling*
-  structures: barriers that neighbouring parcels straddle and are pulled
-  apart by. These separate water masses rather than concentrating them.
+- **Forward** integrates into the future. Ridges are then *repelling*
+  structures, the barriers that neighbouring parcels straddle and are
+  pulled apart by. These separate water masses rather than concentrating
+  them.
 
-Particles are seeded on the covariate grid at each time step, advected
-through the time-varying velocity field with a fourth-order Runge-Kutta
-scheme, and the resulting flow map is differentiated to give the
+Particles are seeded on the covariate grid at each time step and
+advected through the time-varying velocity field with a fourth-order
+Runge-Kutta scheme. The resulting flow map is differentiated to give the
 Cauchy-Green strain tensor. The FTLE is then
 
 \$\$\sigma = \frac{1}{\|T\|} \ln \sqrt{\lambda\_{max}(C)}\$\$
@@ -84,20 +89,44 @@ Cauchy-Green strain tensor. The FTLE is then
 where \\\lambda\_{max}(C)\\ is the largest eigenvalue of the strain
 tensor and \\T\\ the integration time. Units are inverse days.
 
+## Values of zero
+
+\\\lambda\_{max}\\ is clamped to at least 1 before the logarithm. The
+FTLE is never negative. \\\lambda\_{max} \< 1\\ means a neighbourhood
+was compressed in every direction over the window. A divergence-free
+flow cannot do that. A surface flow with convergence can. That is a real
+result. It is not an exponential separation rate. It is reported as 0. A
+zero means no net separation. It covers both no deformation and net
+contraction. Where convergence itself is the question,
+[`flow_deformation()`](https://camilleross.org/derivoce/reference/flow_deformation.md)
+gives the divergence directly.
+
 ## Choosing an integration time
 
-`integration_days` sets the scale of structure resolved: too short and
-no separation has accumulated, too long and the ridges blur as particles
-wander far from where they started. For mesoscale ocean features, days
-to a few weeks is the usual range.
+`integration_days` sets the scale of structure the result resolves. Too
+short a window accumulates no separation. Too long a window blurs the
+ridges as particles wander far from where they started. For mesoscale
+ocean features, days to a few weeks is the usual range.
 
-Note that monthly-mean velocity fields, which is what
-`datamatch::accessCopernicus()` returns for a `P1M` product, have
-already averaged away the eddies that generate the sharpest structures.
-FTLE computed from monthly means is a real diagnostic of the mean
-circulation, but it is not the same quantity as FTLE from daily or
-hourly fields, and its ridges are correspondingly smoother. Prefer a
-daily (`P1D`) product where the choice exists.
+Note that monthly-mean velocity fields have already averaged away the
+eddies that generate the sharpest structures. Those are what
+`datamatch::accessCopernicus()` returns for a `P1M` product. FTLE
+computed from monthly means is a real diagnostic of the mean
+circulation. It is not the same quantity as FTLE from daily or hourly
+fields. Its ridges are correspondingly smoother. Prefer a daily (`P1D`)
+product where the choice exists.
+
+## Experimental
+
+Trajectories are integrated through the gridded velocity with a fixed
+`step_hours`, bilinear interpolation, and land and the record ends as
+barriers (`docs/audit.md`, items 2 and 50 to 52). Net contraction is
+reported as zero (see "Values of zero"). The method is checked against
+an analytic strain field rather than against a reference implementation
+on real data.
+
+Improvements are welcome. See
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## References
 

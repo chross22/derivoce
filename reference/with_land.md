@@ -1,7 +1,7 @@
 # Add a 0/1 land layer to a velocity raster
 
-Land is wherever either velocity component is `NA`, which over a masked
-product is the coast, and over any product is a gap in the lattice.
+Land is wherever either velocity component is `NA`. Over a masked
+product that is the coast. Over any product it is a gap in the lattice.
 
 ## Usage
 
@@ -17,5 +17,5 @@ with_land(field)
 
 ## Value
 
-`field` with a third layer, `land`, of 1 on land and 0 on water;
-unchanged if it already has one
+`field` with a third layer, `land`, of 1 on land and 0 on water, or
+`field` unchanged if it already has one

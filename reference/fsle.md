@@ -1,10 +1,10 @@
 # Finite-Size Lyapunov Exponent
 
-Measures how *quickly* neighbouring water parcels reach a chosen
-separation, rather than how far apart they get in a chosen time. Where
-[`ftle()`](https://camilleross.org/derivoce/reference/ftle.md) fixes the
-clock and measures distance, FSLE fixes the distance and measures the
-clock:
+The exponent measures how *quickly* neighbouring water parcels reach a
+chosen separation, rather than how far apart they get in a chosen time.
+Where [`ftle()`](https://camilleross.org/derivoce/reference/ftle.md)
+fixes the clock and measures distance, FSLE fixes the distance and
+measures the clock:
 
 ## Usage
 
@@ -40,8 +40,8 @@ fsle(
 
 - final_separation:
 
-  target separation \\\delta_f\\, in km. This is the scale-selectivity
-  knob: it sets the size of structure resolved.
+  target separation \\\delta_f\\, in km. It sets the size of structure
+  the result resolves, and is the scale-selectivity control.
 
 - initial_separation:
 
@@ -50,8 +50,8 @@ fsle(
 
 - max_days:
 
-  give up after this long. Must exceed the time a typical parcel pair
-  needs, or most of the field returns `NA`.
+  give up after this long. It must exceed the time a typical parcel pair
+  needs, or most of the field is returned as `NA`.
 
 - direction:
 
@@ -60,7 +60,8 @@ fsle(
 
 - step_hours:
 
-  Runge-Kutta step size, in hours
+  Runge-Kutta step size, in hours. Positive and no longer than
+  `max_days`
 
 - name:
 
@@ -78,40 +79,59 @@ fsle(
 with \\\delta_0\\ the starting separation, \\\delta_f\\ the target, and
 \\\tau\\ the time taken to reach it. Units are 1/day.
 
-## Why choose this over FTLE
+## Choosing FSLE over FTLE
 
-The difference is **scale selectivity**, and it matters most in a domain
-whose flow speed varies a lot from place to place.
+The difference between them is **scale selectivity**. It matters most in
+a domain whose flow speed varies a lot from place to place.
 
 An FTLE map with a fixed integration time resolves fine structure where
 the flow is fast and only coarse structure where it is slow. Across a
 shelf with an energetic break current and a sluggish interior, ridge
 intensity then partly encodes background current speed rather than
-frontal activity, and a model cannot tell the two apart.
+frontal activity. A model cannot tell the two apart.
 
-FSLE asks the same question everywhere — "how long to separate by
-\\\delta_f\\?" — so results are comparable between energetic and quiet
-regions, and \\\delta_f\\ can be set to a scale that means something
-biologically: a patch size, a predator's search radius, a survey's
-resolution.
+FSLE asks the same question everywhere, namely how long a pair takes to
+separate by \\\delta_f\\. Results are comparable between energetic and
+quiet regions. \\\delta_f\\ can also be set to a scale that means
+something biologically, such as a patch size, a predator's search radius
+or a survey's resolution.
 
 The cost is that FSLE has no natural place to encode a biologically
-meaningful *timescale*. When the relevant duration is known — a
-retention time, a cohort's accumulation window —
+meaningful *timescale*. Where the relevant duration is known, such as a
+retention time or a cohort's accumulation window,
 [`ftle()`](https://camilleross.org/derivoce/reference/ftle.md) with that
 integration time is the better tool.
 
 ## How it is computed
 
 Each grid point is seeded with two companion particles, offset east and
-north by `initial_separation`. All three are advected together, and the
+north by `initial_separation`. All three are advected together. The
 separation of each pair is checked after every step. \\\tau\\ is the
-first time either pair reaches `final_separation`.
+first time either pair reaches `final_separation`. The target is
+generally crossed partway through a step. \\\tau\\ is placed within the
+step by linear interpolation of the log of the separation between the
+two checks that bracket the crossing. That is exact for exponential
+growth. Counting the whole step instead would bias \\\tau\\ high and the
+exponent low, by as much as one step in \\\tau\\. With the default
+6-hour step that is about 3 percent at 9 days and 25 percent at 1 day.
 
-Parcels that never separate that far within `max_days` return `NA`: the
-question "how long to reach this separation" simply has no answer for
-them, and substituting `max_days` would report a slow separation rate
-where there was none at all.
+Parcels that never separate that far within `max_days` are returned as
+`NA`. The question of how long a pair takes to reach this separation has
+no answer for them. Substituting `max_days` would report a slow
+separation rate where there was none at all.
+
+## Experimental
+
+Trajectories share
+[`ftle()`](https://camilleross.org/derivoce/reference/ftle.md)'s scheme.
+That is a fixed `step_hours`, bilinear interpolation and land as a
+barrier. The crossing time is interpolated within a step on the
+assumption of exponential growth between checks. The method is checked
+against an analytic strain field rather than against a reference
+implementation on real data.
+
+Improvements are welcome. See
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## References
 

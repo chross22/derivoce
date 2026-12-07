@@ -1,8 +1,8 @@
 # Apply a summary within each group and broadcast it back
 
 [`stats::ave()`](https://rdrr.io/r/stats/ave.html) would drop rows where
-the covariate is `NA`, so the summary is taken explicitly with `na.rm`
-and matched back by group.
+the covariate is `NA`. The summary is taken explicitly with `na.rm` and
+matched back by group.
 
 ## Usage
 

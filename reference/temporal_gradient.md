@@ -1,19 +1,14 @@
 # Temporal gradient of a covariate
 
-Rate of change between consecutive time steps at each location — how
-fast conditions are shifting, as distinct from what they currently are.
-A water mass warming rapidly is a different habitat from one sitting at
-the same temperature.
+The rate of change since the previous calendar `by` is computed at each
+location. That says how fast conditions are shifting, as distinct from
+what they currently are. A water mass warming rapidly is a different
+habitat from one sitting at the same temperature.
 
 ## Usage
 
 ``` r
-temporal_gradient(
-  env_dat,
-  vars = NULL,
-  per = c("step", "day", "month"),
-  suffix = "_tgrad"
-)
+temporal_gradient(env_dat, vars = NULL, by, per = by, suffix = "_tgrad")
 ```
 
 ## Arguments
@@ -25,12 +20,23 @@ temporal_gradient(
 
 - vars:
 
-  covariate columns to differentiate; `NULL` does all of them
+  covariate columns to differentiate, or `NULL` for all of them
+
+- by:
+
+  the calendar unit to look back by, one of `"hour"`, `"day"`, `"month"`
+  and `"year"`. It is required, with no default, for the reasons given
+  in
+  [`lag_covariate()`](https://camilleross.org/derivoce/reference/lag_covariate.md).
 
 - per:
 
-  time unit for the rate: `"step"` (default, change per time step),
-  `"day"`, or `"month"`
+  time unit the rate is expressed in, one of `"hour"`, `"day"`,
+  `"month"` and `"year"`. It defaults to `by`. A monthly lag gives the
+  change per month exactly. Between months and years the conversion is
+  by whole months. `by = "month", per = "year"` multiplies the monthly
+  change by exactly 12. Any other pair divides by the actual elapsed
+  days, using a mean month of 30.4375 days and a year of 365.25.
 
 - suffix:
 
@@ -42,13 +48,16 @@ temporal_gradient(
 
 ## Details
 
-The first time step has no predecessor and is `NA`.
+The previous step is the one stamped exactly one `by` earlier, as in
+[`lag_covariate()`](https://camilleross.org/derivoce/reference/lag_covariate.md).
+A gap gives `NA` rather than a rate that quietly spans two months. A
+step with no such predecessor, including the first, is `NA`.
 
 ## Examples
 
 ``` r
 if (FALSE) { # \dontrun{
-env <- temporal_gradient(env, "SST")                 # change per time step
-env <- temporal_gradient(env, "SST", per = "day")    # degrees C per day
+env <- temporal_gradient(env, "SST", by = "month")                 # per month
+env <- temporal_gradient(env, "SST", by = "month", per = "day")    # degrees C per day
 } # }
 ```

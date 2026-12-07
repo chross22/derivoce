@@ -1,7 +1,7 @@
 # Days elapsed since the first time step
 
-Real dates rather than step positions, so a gap in the record leaves a
-gap in the trend rather than compressing it.
+Real dates are used rather than step positions. A gap in the record then
+leaves a gap in the trend rather than compressing it.
 
 ## Usage
 

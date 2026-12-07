@@ -2,9 +2,9 @@
 
 [`min()`](https://rdrr.io/r/base/Extremes.html) and
 [`max()`](https://rdrr.io/r/base/Extremes.html) of an all-missing window
-would be `Inf` with a warning rather than `NA`, and
+would be `Inf` with a warning rather than `NA`.
 [`sd()`](https://rdrr.io/r/stats/sd.html) of a single value is `NA`
-already, so the empty case is handled once here.
+already. The empty case is handled once here.
 
 ## Usage
 

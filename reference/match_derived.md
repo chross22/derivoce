@@ -1,9 +1,9 @@
 # Match a column name against what this package produces
 
-Derived columns are named by convention rather than registered, so the
-name is what identifies them. Fixed names are matched outright and
-suffixes are matched against the stem, which also yields the source
-column whose unit the derived unit is built from.
+Derived columns are named by convention rather than registered. The name
+is what identifies them. Fixed names are matched outright. Suffixes are
+matched against the stem, which also yields the source column whose unit
+the derived unit is built from.
 
 ## Usage
 
@@ -23,4 +23,11 @@ match_derived(name, units)
 
 ## Value
 
-a list with `definition`, `unit` and `number`
+a list with `definition`, `unit`, `number` and `scale`
+
+## Details
+
+A unit given in `units` under the column's own name is used before
+anything the registry says. Fixed names such as `speed`, `N`, `radius`
+and `density` are common words. A column of the caller's own under one
+of them must not take derivoce's unit over the one the caller gave.

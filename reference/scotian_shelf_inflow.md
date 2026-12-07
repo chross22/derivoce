@@ -1,10 +1,10 @@
 # Scotian Shelf inflow at Cape Sable
 
-Transport of the Nova Scotia Current across a line off Cape Sable, where
-cold fresh Scotian Shelf Water rounds the cape and enters the Gulf of
-Maine. Positive values are **into the Gulf**. Informally this is the
-"Scotian Shelf crossover": the partition of shelf water between entering
-the Gulf and continuing past it.
+The index is the transport of the Nova Scotia Current across a line off
+Cape Sable, where cold fresh Scotian Shelf Water rounds the cape and
+enters the Gulf of Maine. Positive values are **into the Gulf**.
+Informally it is the "Scotian Shelf crossover", the partition of shelf
+water between entering the Gulf and continuing past it.
 
 ## Usage
 
@@ -56,29 +56,63 @@ Gulf of Maine
 ## Details
 
 Scotian Shelf Water supplies more than half of the Gulf of Maine's
-freshwater budget, and its inflow drives Gulf salinity at seasonal and
+freshwater budget. Its inflow drives Gulf salinity at seasonal and
 interannual scales (Feng et al. 2016; Wang et al. 2022). The inflow is
 also the fresh, cold, nutrient-poor counterpart to the slope water
-entering through the Northeast Channel, and the two alternate
-episodically (Townsend et al. 2015), which is why
+entering through the Northeast Channel. The two alternate episodically
+(Townsend et al. 2015).
 [`northeast_channel_inflow()`](https://camilleross.org/derivoce/reference/northeast_channel_inflow.md)
 is a separate index rather than a variant of this one.
 
 ## Why the section is fixed
 
-An index named for a place is defined by that place. A "crossover"
+An index named for a place is defined by that place. A crossover
 computed somewhere else is a different quantity that happens to share a
-function, so the endpoints are not an argument. Use
+function. The endpoints are not an argument. Use
 [`section_transport()`](https://camilleross.org/derivoce/reference/section_transport.md)
-for any other line, and
+for any other line. Use
 [`scotian_shelf_inflow_section()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow_section.md)
 to see or plot the geometry used here.
 
-The endpoints run from Cape Sable southwest across the shelf toward the
-head of the Northeast Channel. They are **approximate**, chosen to cut
-the current where it rounds the cape rather than to reproduce a
-particular published section, and no published index is being replicated
-here.
+The line runs nearly north to south at about 66 W, from the Nova Scotia
+shore off Cape Sable across the passage between the cape and Browns
+Bank. It was chosen to cut the current where it rounds the cape rather
+than to reproduce a particular published section. No published index is
+being replicated here.
+
+## How the section was chosen
+
+The endpoints were selected **in-sample**, on the same model output
+their performance is reported on. They were searched for on GLORYS
+monthly surface velocities for January to April 2010, scored on how
+squarely the mean flow crosses the line and how far the flow has died
+away at its ends. The search kept only lines with net transport into the
+Gulf. On a re-check over 2008 to 2012 a line scoring higher on capture
+was found and rejected because its mean winter transport fell from about
++1,400 to +160 m^2/s, with 45% of winters positive against 75%. That
+choice was made on the index's own values over the same five years.
+
+Two things follow from the selection. The index is, by construction,
+mostly positive in the winters of 2008 to 2012. Its sign there is not
+evidence of anything. The comparison above, also in-sample, shows that a
+modest change of orientation moves the winter mean about nine-fold. The
+magnitude depends on the exact line. No out-of-sample test and no
+endpoint-jitter sensitivity band exist. Both need GLORYS extracts that
+were not available (`docs/audit.md`, item 9). Be sure to read the index
+as relative variability along this one line. Re-run
+`docs/section-placement-diagnostics.R` on the period being modelled.
+
+## Experimental
+
+The section endpoints were selected on GLORYS 2010 and 2008 to 2012 with
+positive net inflow as a criterion, in the same period the index is
+judged on. There is no out-of-sample test or endpoint sensitivity band.
+A modest rotation of the line changes the winter mean about nine-fold
+(`docs/audit.md`, item 9). The result is surface transport per unit
+depth, not a volume flux.
+
+Improvements are welcome. See
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## References
 

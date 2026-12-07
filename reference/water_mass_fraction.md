@@ -1,8 +1,8 @@
 # Water-mass fraction from two endmembers
 
-Estimates what fraction of each cell is the first of two named water
-masses, by projecting its temperature and salinity onto the mixing line
-between the two endmembers in T-S space.
+The fraction of each cell that is the first of two named water masses is
+estimated by projecting its temperature and salinity onto the mixing
+line between the two endmembers in T-S space.
 
 ## Usage
 
@@ -27,7 +27,11 @@ water_mass_fraction(
 - endmembers:
 
   a list of exactly two named `c(temperature, salinity)` vectors. The
-  fraction returned is of the **first**.
+  fraction returned is of the **first**. The values may be named,
+  `c(temperature = 6, salinity = 34.4)` or after the columns,
+  `c(SST = 6, SSS = 34.4)`, and are then read by name in either order.
+  Unnamed values are read by position, temperature first. Names that are
+  neither, or one endmember named and the other not, are an error.
 
 - temperature:
 
@@ -53,41 +57,60 @@ column
 
 ## Details
 
-The Gulf of Maine is the standard setting for this. Its deep water is a
-mixture of Warm Slope Water and Labrador Slope Water in proportions that
-vary episodically, and the proportion sets the nutrient supply: Labrador
-Slope Water is colder, fresher, and nutrient-poor, Warm Slope Water
-warmer, saltier, and nutrient-rich (Townsend et al. 2015). Surface water
-is instead a mixture of Scotian Shelf Water with slope water, which is
-the same calculation with different endmembers.
+The Gulf of Maine is the standard setting for this calculation. Its deep
+water is a mixture of Warm Slope Water and Labrador Slope Water in
+proportions that vary episodically. The proportion sets the nutrient
+supply. Labrador Slope Water is colder, fresher and nutrient-poor, while
+Warm Slope Water is warmer, saltier and nutrient-rich (Townsend et al.
+2015). Surface water is instead a mixture of Scotian Shelf Water with
+slope water. That is the same calculation with different endmembers.
 
 ## How the fraction is computed
 
-A cell's `(T, S)` is projected onto the line joining the two endmembers,
-and the fraction is where it lands: 1 at the first endmember, 0 at the
-second.
+A cell's `(T, S)` is projected onto the line joining the two endmembers.
+The fraction is where it lands. It is 1 at the first endmember and 0 at
+the second.
 
-Temperature and salinity are on different scales, so each axis is
+Temperature and salinity are on different scales. Each axis is
 normalised by the endmember separation in that variable before
-projecting. Without that the axis with the larger numerical spread would
-dominate the answer for reasons of units rather than of oceanography.
+projecting. Without that step the axis with the larger numerical spread
+would dominate the answer for reasons of units rather than of
+oceanography.
 
 Values are clamped to `[0, 1]`. A cell beyond an endmember is either a
-third water mass or an endmember choice that does not bracket the data,
-and reporting a fraction of 1.4 would dress up that problem as a
-measurement.
+third water mass or an endmember choice that does not bracket the data.
+Reporting a fraction of 1.4 would dress up that problem as a
+measurement. Clamping is not silent. A warning gives the number and
+share of cells it changed.
 
-## Check the residual
+## Checking the residual
 
 Projection always returns a fraction, even for water that is not a
 mixture of these two masses at all. `residual = TRUE` adds the distance
-from the mixing line in the same normalised units, which is the number
-that says whether the fraction means anything: near zero, the cell sits
-on the line and the mixture is a good description; large, and it does
-not.
+from the mixing line in the same normalised units. That is the number
+that says whether the fraction means anything. Near zero, the cell sits
+on the line and the mixture is a good description. Where the distance is
+large it is not.
 
-This is why the endmembers are an argument with no default. They vary by
-region, season, and year, and a wrong pair produces confident nonsense.
+Whether or not the column is asked for, a warning gives the number and
+share of cells farther from the mixing line than the two endmembers are
+from each other. That is a residual above \\\sqrt{2}\\, the line's own
+length in these units. Those cells are not a mixture of the two masses
+in any useful sense.
+
+That is why the endmembers are an argument with no default. They vary by
+region, season and year. A wrong pair produces confident nonsense.
+
+## Experimental
+
+The two-endmember mixing line, with each axis normalised by the
+endmember separation, is this package's own construction and has not
+been checked against a published decomposition. The example endmembers
+are illustrative values rather than values taken from a cited
+characterisation (`docs/audit.md`, item 17).
+
+Improvements are welcome. See
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## References
 

@@ -1,9 +1,9 @@
-# Velocity gradient diagnostics: vorticity, divergence, strain, Okubo-Weiss
+# Vorticity, divergence, strain and Okubo-Weiss from velocity gradients
 
-Derives the local structure of a flow from the four horizontal
-derivatives of its velocity components. Together these say whether a
-parcel of water is spinning, converging, being pulled apart, or some
-combination.
+The local structure of a flow is derived from the four horizontal
+derivatives of its velocity components. Together these measures say
+whether a parcel of water is spinning, converging, being pulled apart,
+or some combination of the three.
 
 ## Usage
 
@@ -50,8 +50,8 @@ is dimensionless
 
 ## Details
 
-All are instantaneous and local: they describe the flow in one cell at
-one time step, and need no history. That places them between
+All of them are instantaneous and local. They describe the flow in one
+cell at one time step and need no history. That places them between
 [`eke()`](https://camilleross.org/derivoce/reference/eke.md), which
 needs a series to form an anomaly, and
 [`ftle()`](https://camilleross.org/derivoce/reference/ftle.md) and
@@ -67,42 +67,50 @@ to eastward `x` and northward `y`:
 
 - **vorticity**, \\\zeta = \partial v/\partial x - \partial u/\partial
   y\\, is rotation. Positive is counter-clockwise (cyclonic in the
-  northern hemisphere), which in an eddy means upwelling at its core.
-
-- **divergence**, \\\partial u/\partial x + \partial v/\partial y\\, is
+  northern hemisphere). In an eddy that means upwelling at its core. \*
+  **divergence**, \\\partial u/\partial x + \partial v/\partial y\\, is
   spreading. Negative is convergence, where surface water piles up and
-  sinks, and where buoyant particles and floating material accumulate.
-
-- **normal_strain**, \\\partial u/\partial x - \partial v/\partial y\\,
+  sinks. Buoyant particles and floating material accumulate there. \*
+  **normal_strain**, \\\partial u/\partial x - \partial v/\partial y\\,
   and **shear_strain**, \\\partial v/\partial x + \partial u/\partial
-  y\\, stretch a parcel along the axes and diagonally.
+  y\\, stretch a parcel along the axes and diagonally. \*
+  **strain_rate** is their magnitude, the total rate of deformation. \*
+  **okubo_weiss**, \\W = S_n^2 + S_s^2 - \zeta^2\\, compares the two.
+  Negative means rotation wins. That is the interior of a coherent eddy.
+  Positive means strain wins. That is the filaments between eddies,
+  where water is drawn out into long thin structures. \* **rossby** is
+  \\\zeta/f\\, vorticity as a fraction of planetary rotation. It is the
+  dimensionless version and can be compared between latitudes. Values
+  approaching 1 mean the flow is fast enough for the usual geostrophic
+  balance to be breaking down.
 
-- **strain_rate** is their magnitude, the total rate of deformation.
+## Limitations
 
-- **okubo_weiss**, \\W = S_n^2 + S_s^2 - \zeta^2\\, compares the two.
-  Negative means rotation wins, which is the interior of a coherent
-  eddy. Positive means strain wins, which is the filaments between
-  eddies where water is drawn out into long thin structures.
-
-- **rossby** is \\\zeta/f\\, vorticity as a fraction of planetary
-  rotation. It is the dimensionless version, so it can be compared
-  between latitudes, and values approaching 1 mean the flow is fast
-  enough for the usual geostrophic balance to be breaking down.
-
-## What it cannot tell you
-
-These are single-time-step quantities, so a large value means the flow
-is deforming now, not that it has been or will be. A coherent eddy that
-persists for weeks and a momentary filament can carry the same
+These are single-time-step quantities. A large value means the flow is
+deforming now rather than that it has been or will be. A coherent eddy
+that persists for weeks and a momentary filament can carry the same
 Okubo-Weiss value. Persistence is what
 [`ftle()`](https://camilleross.org/derivoce/reference/ftle.md) and
 [`fsle()`](https://camilleross.org/derivoce/reference/fsle.md) measure,
 at much greater cost.
 
-The derivatives are central differences, so like every gradient in this
-package the outermost ring of cells is `NA`, and the values are only as
+The derivatives are central differences. Like every gradient in this
+package the outermost ring of cells is `NA`. The values are only as
 smooth as the grid. On a coarse product a real eddy smaller than a few
 cells will not appear at all.
+
+The derivatives are taken on a local plane at each cell (eastward
+distance scaled by the cosine of latitude). The curvature terms of the
+spherical forms are omitted. On a sphere of radius \\a\\ at latitude
+\\\phi\\, vorticity and shear strain each lack \\+u\tan\phi/a\\, and
+divergence and normal strain each lack \\-v\tan\phi/a\\. At 43 degrees N
+a 0.5 m/s current gives about \\7 \times 10^{-8}\\ s^-1. That is under 1
+percent of the \\10^{-5}\\ s^-1 typical of mesoscale vorticity, and less
+at lower latitudes. The omission matters for weak, broad flows at high
+latitude. For example, a uniform eastward current returns zero vorticity
+here, where on the sphere it has \\u\tan\phi/a\\.
+[`detect_eddies()`](https://camilleross.org/derivoce/reference/detect_eddies.md)
+uses the same planar forms.
 
 ## References
 

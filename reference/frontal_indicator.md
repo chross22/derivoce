@@ -1,14 +1,22 @@
 # Whether each row's own cell is frontal
 
-Shares its threshold logic with
-[`distance_to_front()`](https://camilleross.org/derivoce/reference/distance_to_front.md),
-so that a cell counted as frontal here is one that would have had a
-distance of zero there.
+The threshold logic is shared with
+[`distance_to_front()`](https://camilleross.org/derivoce/reference/distance_to_front.md).
+A cell counted as frontal here is one that would have had a distance of
+zero there.
 
 ## Usage
 
 ``` r
-frontal_indicator(env_dat, var, threshold, quantile, scope, per)
+frontal_indicator(
+  env_dat,
+  var,
+  threshold,
+  quantile,
+  scope,
+  per,
+  min_gradient = NULL
+)
 ```
 
 ## Arguments
@@ -36,6 +44,11 @@ frontal_indicator(env_dat, var, threshold, quantile, scope, per)
 - per:
 
   `"km"` or `"m"`
+
+- min_gradient:
+
+  absolute floor on the cutoff, or `NULL` for the relative default. See
+  [`front_cutoffs()`](https://camilleross.org/derivoce/reference/front_cutoffs.md)
 
 ## Value
 

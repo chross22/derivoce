@@ -1,14 +1,20 @@
 # Time-integrated covariate
 
-Accumulates a covariate over preceding time steps at each location. A
-survey does not sample the food available that instant so much as the
-food that has built up since the season began, which is what the
-original pipeline's `int_chl` captured for chlorophyll.
+A covariate is accumulated over preceding time steps at each location. A
+survey does not sample the food available at that instant so much as the
+food that has built up since the season began. That is what the original
+pipeline's `int_chl` captured for chlorophyll.
 
 ## Usage
 
 ``` r
-integrate_covariate(env_dat, vars = NULL, window = "year", suffix = "_int")
+integrate_covariate(
+  env_dat,
+  vars = NULL,
+  window = "year",
+  suffix = "_int",
+  min_coverage = 1
+)
 ```
 
 ## Arguments
@@ -20,17 +26,25 @@ integrate_covariate(env_dat, vars = NULL, window = "year", suffix = "_int")
 
 - vars:
 
-  covariate columns to integrate; `NULL` does all of them
+  covariate columns to integrate, or `NULL` for all of them
 
 - window:
 
   `"year"` to accumulate from the start of each calendar year, `"all"`
-  to accumulate over the whole record, or a positive integer for a
-  rolling window of that many time steps
+  to accumulate over the whole record, or a single whole number of at
+  least 1 for a rolling window of that many time steps. A fractional
+  window is an error.
 
 - suffix:
 
   suffix for the new columns
+
+- min_coverage:
+
+  the fraction of a window's time steps a location must have a value
+  for, greater than 0 and at most 1. Below that fraction the result is
+  `NA`, and at or above it the values present are scaled up to the whole
+  window. The default, 1, requires every step
 
 ## Value
 
@@ -39,10 +53,25 @@ integrate_covariate(env_dat, vars = NULL, window = "year", suffix = "_int")
 ## Details
 
 The default `window = "year"` reproduces `int_chl` of Ross et al.
-(2023), which integrated chlorophyll from January: a running sum from
+(2023). That integrated chlorophyll from January as a running sum from
 January of each year, reset at the year boundary. A numeric window
-instead sums over that many trailing time steps, giving a rolling total
-that does not reset.
+instead sums over that many trailing time steps. That gives a rolling
+total which does not reset.
+
+## Missing values
+
+A location with no value at some step of its window has not been
+integrated over that window. A sum of what is left reads as a low total
+rather than as a gap. With `min_coverage = 1`, the default, such a
+location is `NA` until the window holds a value for every step. For
+`window = "year"` that means until the next January. With a lower
+`min_coverage`, a window holding at least that fraction of its steps is
+filled in as the mean of the values present times the number of steps in
+the window. Below that fraction the result is `NA`.
+
+The window is made of the record's own time steps. A record that starts
+in June integrates `window = "year"` from June. A step missing from the
+whole record is not in any window. Neither case is reported as missing.
 
 ## References
 

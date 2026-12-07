@@ -1,9 +1,9 @@
 # Anomaly of a covariate averaged over a box
 
-Averages a covariate over a lon/lat box in each time step, then
-subtracts a reference to give an anomaly. The result is **one number per
-time step**, broadcast to every row, so it behaves like a climate index
-rather than a map.
+Each cell's departure from its own reference is taken. Those departures
+are then averaged over a lon/lat box in each time step. The result is
+**one number per time step**, broadcast to every row. It behaves like a
+climate index rather than a map.
 
 ## Usage
 
@@ -13,7 +13,8 @@ box_anomaly(
   var,
   box,
   reference = c("climatology", "record", "none"),
-  name = NULL
+  name = NULL,
+  min_coverage = 0.5
 )
 ```
 
@@ -34,14 +35,23 @@ box_anomaly(
 
 - reference:
 
-  `"climatology"` (the default) removes a separate mean per calendar
-  month, so only departures from the usual conditions for that month
-  survive. `"record"` removes one mean over the whole series, leaving
-  the seasonal cycle in. `"none"` returns the box mean itself.
+  `"climatology"`, the default, removes each cell's own mean per
+  calendar month, so only departures from the usual conditions for that
+  month survive. `"record"` removes each cell's mean over the whole
+  series and leaves the seasonal cycle in. `"none"` returns the box mean
+  of the values themselves, which does move with coverage. A climatology
+  needs several years. A cell's calendar month seen only once is its own
+  mean. Its anomaly is then exactly zero. The function warns.
 
 - name:
 
   name for the new column
+
+- min_coverage:
+
+  the fraction of the box's cells, counting those with a value at any
+  step, that must have a value at a step for it to be reported. Below it
+  the step is `NA`. A step with no cells at all is always `NA`
 
 ## Value
 
@@ -49,18 +59,27 @@ box_anomaly(
 
 ## Details
 
-This is the simplest of the region-scale indices and often the most
-robust. It asks whether conditions in a place were unusual, without
-needing velocities or endmembers, so it survives on products where the
-other methods cannot run.
+The order matters when cells come and go. Averaging the values first and
+subtracting afterwards turns a change in which cells were observed into
+a change in the index. For example, a box of a 30 PSU cell and a 34 PSU
+cell reads fresh in any month the 34 cell is missing. Averaging
+departures does not. A missing cell removes its anomaly from the mean
+rather than its level. Steps where too few cells were observed to stand
+for the box are `NA`, as `min_coverage` sets out.
 
-## What it cannot tell you
+`box_anomaly()` is the simplest of the region-scale indices and often
+the most robust. It asks whether conditions in a place were unusual,
+without needing velocities or endmembers. It survives on products where
+the other methods cannot run.
 
-A box mean says conditions changed, not that water moved. A fresh
-anomaly in the eastern Gulf of Maine is consistent with more Scotian
-Shelf inflow, and also with local runoff, rainfall, or ice melt. Where a
-transport across a section measures the crossing directly, this measures
-its most visible consequence and asks you to supply the interpretation.
+## Limitations
+
+A box mean says that conditions changed rather than that water moved. A
+fresh anomaly in the eastern Gulf of Maine is consistent with more
+Scotian Shelf inflow. It is equally consistent with local runoff,
+rainfall or ice melt. Where a transport across a section measures the
+crossing directly, a box anomaly measures its most visible consequence
+and leaves the interpretation to you.
 
 ## See also
 

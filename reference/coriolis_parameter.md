@@ -16,5 +16,5 @@ coriolis_parameter(latitude)
 
 ## Value
 
-`f` in s^-1, `NA` within two degrees of the equator where it vanishes
-and anything divided by it stops meaning anything
+`f` in s^-1, and `NA` within two degrees of the equator, where it
+vanishes and anything divided by it stops meaning anything

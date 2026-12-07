@@ -12,7 +12,8 @@ shoreline(env_dat, resolution = "medium", margin = 5)
 
 - env_dat:
 
-  an `sf` object
+  an `sf` or `sfc` object in longitude-latitude, since `margin` is added
+  to its bounding box in degrees
 
 - resolution:
 

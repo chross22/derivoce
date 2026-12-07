@@ -1,8 +1,8 @@
 # Which steps fall in the trailing window ending at a given step
 
-The calendar cases are done on the same month counter as
-[`lag_source_step()`](https://camilleross.org/derivoce/reference/lag_source_step.md),
-so that a window and a lag of the same size agree about what a month is.
+The calendar cases are computed on the same month counter as
+[`lag_source_step()`](https://camilleross.org/derivoce/reference/lag_source_step.md).
+A window and a lag of the same size then agree about what a month is.
 
 ## Usage
 
@@ -27,7 +27,7 @@ window_steps(steps, i, n, by)
 
 - by:
 
-  `"step"`, `"day"`, `"month"`, or `"year"`
+  one of `"hour"`, `"day"`, `"month"` and `"year"`
 
 ## Value
 

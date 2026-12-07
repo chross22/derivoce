@@ -1,10 +1,10 @@
 # Distance to a contour of a covariate
 
-Distance from every point to the nearest place where a covariate crosses
-a given value. Position relative to a contour is often what matters
-rather than the value itself — plankton distributions track the shelf
-break, and "20 km inshore of the 100 m isobath" locates that far better
-than "depth = 85 m" does.
+The distance is measured from every point to the nearest place where a
+covariate crosses a given value. Position relative to a contour is often
+what matters rather than the value itself. For example, plankton
+distributions track the shelf break. "20 km inshore of the 100 m
+isobath" locates that far better than "depth = 85 m" does.
 
 ## Usage
 
@@ -39,12 +39,18 @@ distance_to_contour(env_dat, var, levels, per = c("km", "m"), prefix = NULL)
 
 `env_dat` with one distance column per level. A level lying entirely
 outside the covariate's range in a time step gives `NA` for that step.
+Points where the covariate itself is `NA` still get a distance, since
+the contour's position is known even where the field is not.
 
 ## Details
 
-A cell is treated as on the contour if `level` falls between its value
-and that of any neighbour, so the contour is found even though no cell
-sits exactly on it.
+The contour is the line along which the field, interpolated linearly
+between neighbouring cell centres, equals `level` (marching squares). It
+is found even though no cell sits exactly on it. Distances are measured
+to that line rather than to the nearest cell it passes through.
+Distances are great-circle, from each point's own position. A level
+equal to the field's minimum or maximum is located at the cells that
+take that value.
 
 ## Examples
 

@@ -1,6 +1,8 @@
 # Index of each row's time step within the ordered step table
 
-Index of each row's time step within the ordered step table
+Rows with an `NA` time stamp are given no step. They are `NA` here and
+in every column derived from them. See
+[`undated_rows()`](https://camilleross.org/derivoce/reference/undated_rows.md).
 
 ## Usage
 
@@ -21,4 +23,4 @@ match_step_index(env_dat, steps)
 
 ## Value
 
-integer vector, one per row of `env_dat`
+integer vector, one per row of `env_dat`, and `NA` for undated rows

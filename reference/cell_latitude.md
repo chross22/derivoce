@@ -1,7 +1,8 @@
 # Latitude of every cell of a raster
 
-Read directly on a lon/lat grid. A projected grid's cell centres are
-transformed to lon/lat, since the hemisphere is not otherwise known.
+Latitude is read directly on a lon/lat grid. A projected grid's cell
+centres are transformed to lon/lat. The hemisphere is not otherwise
+known.
 
 ## Usage
 

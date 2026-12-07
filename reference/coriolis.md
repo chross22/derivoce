@@ -1,9 +1,9 @@
 # Coriolis parameter over a raster
 
-\\f = 2\Omega\sin(\phi)\\, which vanishes at the equator. A grid
-spanning it would divide by something arbitrarily close to zero, so the
-band where that happens is returned as `NA` rather than as a very large
-Rossby number that looks like a real signal.
+\\f = 2\Omega\sin(\phi)\\ vanishes at the equator. A grid spanning it
+would divide by something arbitrarily close to zero. The band where that
+happens is returned as `NA` rather than as a very large Rossby number
+that looks like a real signal.
 
 ## Usage
 

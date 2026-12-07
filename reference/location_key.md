@@ -1,7 +1,7 @@
 # A stable key for each point's location
 
-Rounded so that coordinates written and re-read at different precisions
-still match across time steps.
+The key is rounded so that coordinates written and re-read at different
+precisions still match across time steps.
 
 ## Usage
 

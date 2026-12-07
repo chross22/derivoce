@@ -1,9 +1,9 @@
-# Sample points, unit normal, and segment length for a section
+# Sample points, unit normal and segment length for a section
 
-Geometry is done on an equirectangular plane about the section's mean
-latitude, the same metric the Lagrangian code uses, so a degree of
-longitude and a degree of latitude are comparable lengths before any
-normal is taken.
+The geometry is computed on an equirectangular plane about the section's
+mean latitude. That is the same metric the Lagrangian code uses. A
+degree of longitude and a degree of latitude are comparable lengths
+before any normal is taken.
 
 ## Usage
 
@@ -27,5 +27,5 @@ section_geometry(env_dat, from, to, spacing = NULL)
 
 ## Value
 
-list with `points` (matrix of lon/lat), `normal` (unit vector), and `ds`
-(segment length in metres)
+list with `points`, a matrix of lon/lat, `normal`, a unit vector, and
+`ds`, the segment length in metres

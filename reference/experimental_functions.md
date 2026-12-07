@@ -1,12 +1,13 @@
 # Functions whose methods are not yet settled
 
-derivoce has two kinds of function. Most compute a textbook quantity by
-a textbook formula — a central-difference gradient, a calendar lag, the
-UNESCO equation of state — and are checked against analytic cases. The
-functions listed here involve method choices, tuning or simplifications
-that have not been validated against a reference, and each has known
-limitations recorded in `docs/audit.md`. Their arguments, defaults,
-column names and results may change between releases.
+The derivoce package has two kinds of function. Most of them compute a
+textbook quantity by a textbook formula, such as a central-difference
+gradient, a calendar lag or the UNESCO equation of state. Those are
+checked against analytic cases. The functions listed here involve method
+choices, tuning or simplifications that have not been validated against
+a reference. Each one has known limitations recorded in `docs/audit.md`.
+Their arguments, defaults, column names and results may change between
+releases.
 
 ## Usage
 
@@ -21,14 +22,14 @@ A character vector of the experimental functions' names.
 ## Details
 
 Each experimental function says so in its help page, under
-"Experimental", with the specific reason. The first call of each in a
-session also prints a one-line note;
-`options(derivoce.quiet_experimental = TRUE)` silences it.
+"Experimental", with the specific reason. The first call of each one in
+a session also prints a one-line note.
+`options(derivoce.quiet_experimental = TRUE)` silences that note.
 
-Improvements are welcome: a validation against a published result or a
-reference implementation, a fix for a listed limitation, or a case where
-a function gives the wrong answer. Open an issue or a pull request at
-<https://github.com/chross22/derivoce/issues>.
+Improvements are welcome, whether a validation against a published
+result or a reference implementation, a fix for a listed limitation, or
+a case where a function gives the wrong answer. Open an issue or a pull
+request at <https://github.com/chross22/derivoce/issues>.
 
 ## Examples
 

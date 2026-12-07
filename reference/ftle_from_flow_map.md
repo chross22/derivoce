@@ -1,7 +1,8 @@
 # FTLE from a flow map
 
-Differentiates the flow map to get the deformation gradient, forms the
-Cauchy-Green strain tensor, and returns the exponential separation rate.
+The flow map is differentiated to get the deformation gradient. The
+Cauchy-Green strain tensor is formed from it. The exponential separation
+rate is returned.
 
 ## Usage
 
@@ -30,6 +31,6 @@ numeric vector of FTLE values, in 1/day
 ## Details
 
 Positions are converted to metres on an equirectangular plane about the
-grid centre before differentiating, so the strain tensor is computed in
-a single consistent metric rather than mixing degrees of longitude and
-latitude, which have different physical lengths.
+grid centre before differentiating. The strain tensor is then computed
+in a single consistent metric rather than mixing degrees of longitude
+and latitude, which have different physical lengths.

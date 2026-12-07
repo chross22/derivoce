@@ -1,22 +1,49 @@
 # Deriving covariates from gridded ocean data
 
-An ocean model gives you temperature, salinity, and currents. What
-concentrates plankton is usually not those values but how they are
-*arranged* and how they are *changing*: a front rather than a
-temperature, food accumulated since spring rather than food present
-today. This package computes that second kind of quantity.
+The derivoce package computes derived oceanographic covariates from
+gridded ocean data. An ocean model gives temperature, salinity, and
+currents. What concentrates plankton is usually not those values
+themselves. It is how they are arranged and how they are changing. For
+example, a front matters more than a temperature. The food accumulated
+since spring matters more than the food present on the day of a survey.
+These are the quantities derivoce computes.
 
-Everything here is real output. The vignette builds a small synthetic
-field so the examples run without a Copernicus account, and every number
-and figure below was produced by the code shown.
+The examples below all run. A small synthetic field is built by the
+vignette so that nothing here needs a Copernicus account. Every number
+and figure was produced by the code shown.
+
+Some functions are marked **experimental**. Their methods involve
+choices or tuning that have not yet been validated against a reference.
+Their results may change. They are
+[`decompose_covariate()`](https://camilleross.org/derivoce/reference/decompose_covariate.md),
+[`detect_eddies()`](https://camilleross.org/derivoce/reference/detect_eddies.md),
+[`distance_to_eddy()`](https://camilleross.org/derivoce/reference/distance_to_eddy.md),
+[`distance_to_front()`](https://camilleross.org/derivoce/reference/distance_to_front.md),
+[`eady_growth_rate()`](https://camilleross.org/derivoce/reference/eady_growth_rate.md),
+[`eastern_gom_box()`](https://camilleross.org/derivoce/reference/eastern_gom_box.md),
+[`eastern_gom_salinity()`](https://camilleross.org/derivoce/reference/eastern_gom_salinity.md),
+[`front_frequency()`](https://camilleross.org/derivoce/reference/front_frequency.md),
+[`fsle()`](https://camilleross.org/derivoce/reference/fsle.md),
+[`ftle()`](https://camilleross.org/derivoce/reference/ftle.md),
+[`marine_heatwave()`](https://camilleross.org/derivoce/reference/marine_heatwave.md),
+[`northeast_channel_inflow()`](https://camilleross.org/derivoce/reference/northeast_channel_inflow.md),
+[`northeast_channel_section()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow_section.md),
+[`residence_time()`](https://camilleross.org/derivoce/reference/residence_time.md),
+[`scotian_shelf_inflow()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow.md),
+[`scotian_shelf_inflow_section()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow_section.md),
+[`section_transport()`](https://camilleross.org/derivoce/reference/section_transport.md),
+[`water_mass_fraction()`](https://camilleross.org/derivoce/reference/water_mass_fraction.md).
+Each help page says why. The first call of each in a session prints a
+short note. Improvements to them are welcome at
+<https://github.com/chross22/derivoce/issues>.
 
 ## The shape
 
-Every function takes and returns the same thing: an `sf` POINT object
-with one row per grid point and time step, a column per covariate, and
-`YEAR`, `MONTH`, `DAY` columns. That is what every `datamatch` access
-function returns, whichever of its seven sources it read, so nothing
-below is tied to a particular product.
+Every function takes and returns the same object. That object is an `sf`
+POINT object with one row per grid point and time step, a column per
+covariate, and `YEAR`, `MONTH` and `DAY` columns. It is the shape every
+`datamatch` access function returns, whichever of its seven sources it
+read. Nothing below is tied to a particular product.
 
 ``` r
 
@@ -26,11 +53,11 @@ env <- datamatch::accessCopernicus(
 )
 ```
 
-Because input and output shapes are identical, the functions compose in
-a pipe and nothing has to be reassembled.
+Because the input and output shapes are identical, the functions compose
+in a pipe and nothing has to be reassembled.
 
-For this vignette we build the same shape by hand: a temperature field
-with a warm tongue that drifts west through the spring, on a small grid.
+Here, the same shape is built by hand. The field is a small grid
+carrying a warm tongue of water that drifts west through the spring.
 
 ``` r
 
@@ -59,7 +86,8 @@ dim(env)
 ## Gradients
 
 [`horizontal_gradient()`](https://camilleross.org/derivoce/reference/horizontal_gradient.md)
-gives the rate of change with distance, which is what picks out fronts.
+gives the rate of change with distance. That rate is what picks out
+fronts.
 
 ``` r
 
@@ -68,21 +96,21 @@ round(range(env$SST_grad, na.rm = TRUE), 3)
 #> [1] 0.003 0.079
 ```
 
-The units are **covariate units per kilometre**, not per degree. That is
-the whole design. A degree of longitude is about 83 km at 42°N and 111
-km at the equator, so a per-degree gradient is stretched by latitude and
-not comparable across a study area. Boundary cells are `NA`, because a
+The units are **covariate units per kilometre** rather than per degree.
+For example, a degree of longitude is about 83 km at 42°N and 111 km at
+the equator. A per-degree gradient is stretched by latitude and is not
+comparable across a study area. Boundary cells are returned as `NA`. A
 central difference needs a neighbour on both sides.
 
 ![](derivoce_files/figure-html/gradient-plot-1.png)
 
-Two peaks, because the tongue is warm in the middle: the gradient is
-steep on both flanks and flat at the crest. A gradient finds edges, not
-values.
+The gradient has two peaks because the tongue is warm in the middle. The
+field changes steeply on both flanks and is flat at the crest. The peaks
+mark the edges of the tongue rather than its warm centre.
 
 ## Lags and accumulation
 
-Populations respond with a delay, and a survey samples the food built up
+Populations respond with a delay. A survey samples the food built up
 since the season began rather than the food present that instant.
 
 ``` r
@@ -105,29 +133,30 @@ data.frame(
 #> 6     6 1.90    7.65
 ```
 
-`CHL_int` is the running sum from January, which is what a copepod
-integrates.
+`CHL_int` is the running sum from January. That sum is what a copepod
+integrates. A cell missing a month is returned as `NA` from that month
+until the next January rather than as a partial sum that would read as a
+poor year. A `min_coverage` below 1 lets a partly covered window
+through. The mean of what is present is then scaled up to the full
+length of the window.
 
-Note `by = "month"`. Counting *steps* is only unambiguous when the
-series is complete: in a monthly record missing April, a one-step lag
-makes March the predecessor of May and says nothing about it. Counting
-calendar months returns `NA` there instead.
+`by` is required and counts calendar time. There is no option to count
+positions in the series. In a monthly record missing April a position
+count would make March the predecessor of May. A calendar month with no
+April to look back to is returned as `NA` instead.
 
 ``` r
 
 gappy <- env[env$MONTH != 4, ]
 
-by_step <- lag_covariate(gappy, "SST", n = 1, by = "step")
 by_month <- lag_covariate(gappy, "SST", n = 1, by = "month")
 
-c(step = mean(is.na(by_step$SST_lag1)),
-  month = mean(is.na(by_month$SST_lag1month)))
-#>  step month 
-#>   0.2   0.4
+mean(is.na(by_month$SST_lag1month))
+#> [1] 0.4
 ```
 
-The calendar version has more `NA` because May genuinely has no April to
-look back to. That is the honest answer.
+The proportion of `NA` is higher than for a complete record because May
+genuinely has no April to look back to.
 
 A vector of lags builds an autoregressive set in one call:
 
@@ -140,7 +169,7 @@ env <- lag_covariate(env, "SST", n = 1:3, by = "year")
 [`rolling_covariate()`](https://camilleross.org/derivoce/reference/rolling_covariate.md)
 describes the window instead of accumulating it. The mean of the last
 three months and the variability of the last three months are different
-covariates, and neither is their sum.
+covariates. Neither one is the sum of the window.
 
 ``` r
 
@@ -152,37 +181,46 @@ round(c(mean = mean(env$SST_mean3month, na.rm = TRUE),
 #> 10.482  0.663
 ```
 
-The window is trailing and inclusive, so March covers January to March.
-Early steps have less history than the window asks for; `min_obs`
-decides whether they get a summary of what is there or an `NA`.
+The window is trailing and inclusive. A three-month window at March
+covers January to March. Early steps have less history than the window
+asks for. `min_obs` decides whether they are summarised from what is
+there or returned as `NA`.
 
-`by = "month"` counts calendar time and `by = "step"` counts positions
-in the record. They agree exactly until the series has a gap, and then
-diverge silently — which is why the distinction is an argument rather
-than an assumption.
+`by` counts calendar time, as it does in
+[`lag_covariate()`](https://camilleross.org/derivoce/reference/lag_covariate.md).
+A gap in the record shortens the window rather than reaching back to an
+earlier month.
 
 ## Distance to a front
 
-The local gradient is a blunt predictor of frontal influence. A station
-in a smooth patch has zero gradient whether the nearest front is 2 km
-away or 200 km away, and those are very different places to be.
+The local gradient is a blunt predictor of frontal influence. For
+example, a station in a smooth patch has zero gradient whether the
+nearest front is 2 km away or 200 km away. Those are very different
+places to be.
 
 ``` r
 
 env <- distance_to_front(env, "SST", quantile = 0.9)
 round(summary(env$SST_front_dist), 1)
-#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>     0.0    27.4    49.3    62.2    96.7   202.5
+#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.     NAs 
+#>     0.0    16.6    48.2    54.5    81.9   184.3     420
 ```
 
-`scope` decides what “a front” means. The default takes one threshold
-across the whole record, so a front means the same physical sharpness
-every month and a quiet month may contain none. That is a real result
-rather than something to suppress: a step with no front returns `NA`,
-not `0`, because reporting zero would assert “you are standing on a
-front”.
+`scope` decides what counts as a front. The default takes one threshold
+across the whole record. A front then means the same physical sharpness
+in every month. A quiet month may contain none at all. A step with no
+front is returned as `NA` rather than as `0`. A distance of zero would
+say that the point is standing on a front.
 
-Fronts also move, and a distance measured at one moment cannot tell a
+A quantile on its own always selects some cells. The cutoff is also held
+to a floor set by `min_gradient`. That floor is 1.5 times the median
+gradient by default. A field with no gradient standing out from the
+background, such as a smooth ramp, then has no front at all. The
+function warns rather than returning the steepest tenth of the ramp as
+frontal. A number sets the floor as an absolute gradient.
+`min_gradient = 0` gives the plain quantile rule.
+
+Fronts also move. A distance measured at one moment cannot tell a
 permanent feature from a passing one.
 [`front_frequency()`](https://camilleross.org/derivoce/reference/front_frequency.md)
 asks how *often* a place is frontal.
@@ -195,17 +233,17 @@ round(summary(env$SST_front_freq), 2)
 #>    0.00    0.00    0.17    0.10    0.17    0.33     420
 ```
 
-Here the warm tongue drifts west all season, so no cell is frontal for
+Here, the warm tongue drifts west all season. No cell is frontal for
 long and the frequencies stay low. On a real domain the shelf break
-stands out precisely because it does not move: a cell frontal in fifteen
-steps of twenty sits on something a predator can learn, and one frontal
-in one caught a filament going past.
+stands out because it does not move. A cell frontal in fifteen steps of
+twenty sits on a feature a predator can learn. A cell frontal in one
+step caught a filament going past.
 
 ## Anomalies and extremes
 
 Eight degrees is cold for the southern Gulf of Maine and warm for the
 Scotian Shelf. A model given raw temperature has to learn that geography
-before it can use the departure from it, and
+before it can use the departure from it.
 [`cell_anomaly()`](https://camilleross.org/derivoce/reference/cell_anomaly.md)
 hands the departure over directly.
 
@@ -216,18 +254,18 @@ round(range(env$SST_anom), 2)
 #> [1] -2.94  3.18
 ```
 
-`reference = "record"` removes each cell’s whole-series mean, which
-leaves the seasonal cycle in. `"climatology"` removes a mean per
-calendar month instead, which is usually what you want — but it needs
-several years, because with one year there is a single January per cell
-and **every anomaly comes out exactly zero**. That is a silent failure,
-so the function warns rather than handing back a plausible-looking
-column of zeroes.
+`reference = "record"` removes each cell’s whole-series mean. That
+leaves the seasonal cycle in. `"climatology"`, the default, removes a
+mean per calendar month instead and is usually the more useful
+reference. It needs several years of data. With a single year there is
+one January per cell and **every anomaly comes out exactly zero**. The
+failure is silent in the output. The function warns rather than handing
+back a plausible-looking column of zeroes.
 
 [`decompose_covariate()`](https://camilleross.org/derivoce/reference/decompose_covariate.md)
-goes further and hands back the parts themselves, so each can be used or
-inspected rather than only the leftover. Six months is too short for a
-seasonal cycle, so ask for the trend alone.
+goes further and returns the parts themselves. Each one can then be used
+or inspected rather than only the remainder. Six months is too short to
+fit a seasonal cycle. The trend is asked for on its own here.
 
 ``` r
 
@@ -236,24 +274,24 @@ round(range(env$SST_slope), 2)
 #> [1] -14.43  14.63
 ```
 
-That is the rate of change per year in each cell — here large, because
-the warm tongue is sweeping west across the domain over a single season,
-and every cell sees a steep local trend as it passes.
+`SST_slope` is the rate of change per year in each cell. The values here
+are large because the warm tongue sweeps west across the domain over a
+single season. Every cell sees a steep local trend as the tongue passes.
 
 The trend and the seasonal cycle are fitted **together** rather than one
-after the other. Taken in sequence each absorbs part of the other:
-removing the trend first lets the seasonal cycle leak into it, because
-months are of unequal length and a twelve-month cycle is not orthogonal
-to a straight line in elapsed days. Fitted jointly, neither can steal
+after the other. Taken in sequence, each one absorbs part of the other.
+Removing the trend first lets the seasonal cycle leak into it. Months
+are of unequal length. A twelve-month cycle is not orthogonal to a
+straight line in elapsed days. Fitted jointly, neither term can take
 from the other.
 
 `cell_anomaly(detrend = TRUE)` uses the same fit to give the departure
-once both the seasonal cycle and the long-term change are gone.
+once both the seasonal cycle and the long-term change have been removed.
 
 [`marine_heatwave()`](https://camilleross.org/derivoce/reference/marine_heatwave.md)
-needs the same history, for the same reason: a threshold taken over
-three values is the largest of the three. Twelve years of one month is
-enough to show it.
+needs the same length of history for the same reason. A threshold taken
+over three values is the largest of the three. Twelve years of a single
+month is enough to show how the function behaves.
 
 ``` r
 
@@ -272,16 +310,20 @@ sf::st_drop_geometry(hw)[hw$mhw_event,
 #> 12 2011      5.566667            4
 ```
 
-One event, in the year it was built into. Intensity is measured from the
-climatology rather than from the threshold, so it is comparable between
-cells whose thresholds differ, and the category counts how many
-multiples of the threshold’s own excess the value reached.
+One event is found, in the year it was built into. Intensity is measured
+from the climatology rather than from the threshold. It is comparable
+between cells whose thresholds differ. The category counts how many
+multiples of the threshold’s own excess over the climatology the event
+reached at its peak, following Hobday et al. (2018). It is repeated on
+every row of the event. Runs shorter than `min_steps` are dropped before
+`max_gap` joins what is left. `baseline = c(first, last)` fixes the
+climatology to those years.
 
 ## Density
 
-Temperature is a poor stand-in for density wherever salinity varies, and
-the Gulf of Maine is such a place: Scotian Shelf inflow arrives cold
-*and* fresh, and the two pull density in opposite directions.
+Temperature is a poor stand-in for density wherever salinity varies. The
+Gulf of Maine is such a place. Scotian Shelf inflow arrives cold *and*
+fresh. Those two properties pull density in opposite directions.
 
 ``` r
 
@@ -290,17 +332,19 @@ round(range(env$sigma_theta), 2)
 #> [1] 23.05 24.84
 ```
 
-That is sigma-theta, density minus 1000, from the UNESCO (1983) equation
-of state. Salinity given as a mass fraction rather than PSU sits inside
-the fitted range and would return a plausible freshwater density, so a
-column entirely below 1 PSU is called out separately.
+The column returned is sigma-theta, density minus 1000, computed from
+the UNESCO (1983) equation of state. Salinity given as a mass fraction
+rather than in PSU sits inside the fitted range and would return a
+plausible freshwater density. A salinity column lying entirely below 1
+PSU is reported separately.
 
 ## Stratification and where eddies are made
 
 `accessCopernicus()` takes a `depth` argument and returns one level per
-call, so a second fetch at a deeper level gives you the other half of a
-vertical difference. Here we stand one in for a second fetch: colder,
-saltier, and slower than the surface, as deeper water usually is.
+call. A second fetch at a deeper level supplies the other half of a
+vertical difference. Here, a second fetch is stood in for with a deeper
+level that is colder, saltier and slower than the surface, as deeper
+water usually is.
 
 ``` r
 
@@ -315,16 +359,16 @@ signif(range(env$N2), 3)
 #> [1] 8.82e-05 1.11e-04
 ```
 
-`N2` is the real stratification measure, where
+`N2` is the stratification itself, where
 [`vertical_gradient()`](https://camilleross.org/derivoce/reference/vertical_gradient.md)
 only approximates it with a temperature difference. The distinction
-matters here because Scotian Shelf inflow is cold *and* fresh, and those
-pull density in opposite directions — a temperature-only measure can
-miss stratification entirely.
+matters here because Scotian Shelf inflow is cold *and* fresh. Those two
+properties pull density in opposite directions. A temperature-only
+measure can miss the stratification entirely.
 
 Given velocities at both levels, the **Eady growth rate** says how fast
-baroclinic instability grows: where a sheared, weakly stratified flow
-can overturn and make eddies.
+baroclinic instability grows. It is high where a sheared, weakly
+stratified flow can overturn and make eddies.
 
 ``` r
 
@@ -340,24 +384,25 @@ signif(range(env$eady_growth), 3)
 #> [1] 0.554 0.636
 ```
 
-The units are per day, so these correspond to an e-folding in under two
-days — high, because the synthetic shear above is a strong one: 0.2 m/s
-across 92 m. Read the field comparatively rather than as a literal
-doubling time.
+The units are per day. These values correspond to an e-folding in under
+two days. They are high because the synthetic shear above is a strong
+one, 0.2 m/s across 92 m. Be sure to read the field comparatively rather
+than as a literal doubling time.
 
-Eady is a person — Eric Eady, 1949 — not a spelling of “eddy”, which is
-an unlucky collision given that the rate predicts where eddies form. The
-0.31 coefficient comes from Lindzen and Farrell (1980), not from Eady.
+Eady is a person, Eric Eady, writing in 1949. It is not a spelling of
+“eddy”. The collision is an unlucky one given that the rate predicts
+where eddies form. The 0.31 coefficient comes from Lindzen and Farrell
+(1980) rather than from Eady.
 
-Where the column is not stably stratified the rate is `NA` rather than
-enormous: dividing by a vanishing `N` would otherwise manufacture
-intense instability exactly where the assumption behind the formula has
-failed.
+Where the column is not stably stratified the rate is returned as `NA`
+rather than as an enormous number. Dividing by a vanishing `N` would
+otherwise manufacture intense instability in exactly the places where
+the assumption behind the formula has failed.
 
 ## Flow structure
 
-With velocities you can compute eddy kinetic energy and Lyapunov
-exponents. A small steady field is enough to show the machinery.
+Eddy kinetic energy and Lyapunov exponents are computed from velocities.
+Here, a small steady field is enough to show how they work.
 
 ``` r
 
@@ -375,6 +420,9 @@ flow <- sf::st_as_sf(do.call(rbind, flow), coords = c("x", "y"), crs = 4326)
 
 flow <- current_speed(flow)
 flow <- ftle(flow, integration_days = 5, step_hours = 12)
+#> Warning: ftle() returned values for only 23.8% of points; the rest are NA. This warning is given whenever fewer than half the points have a value.
+#>   A 5-day integration at this field's median speed (0.061 m/s) carries a parcel about 26 km, and the domain is 82 by 110 km. 169 of 882 particles left the velocity field or ran aground before the window was up, and 441 ran past the start of the record.
+#>   Most ran out of record: a step within integration_days of the start of the series has no flow to follow, and fields are never held steady past it. Fetch a longer series, or shorten integration_days.
 
 round(c(speed = median(flow$speed),
         ftle = median(flow$backward_ftle, na.rm = TRUE)), 4)
@@ -383,9 +431,10 @@ round(c(speed = median(flow$speed),
 ```
 
 [`flow_deformation()`](https://camilleross.org/derivoce/reference/flow_deformation.md)
-describes the same field without following anything. It takes the four
-derivatives of the velocity components and reports what the flow is
-doing locally, which costs one pass rather than an integration.
+describes the same field without following anything through it. The four
+derivatives of the velocity components are taken. What the flow is doing
+locally is reported from them. That costs one pass over the field rather
+than an integration.
 
 ``` r
 
@@ -397,12 +446,12 @@ signif(sapply(measures, median, na.rm = TRUE), 3)
 #>    0.00e+00    1.28e-07    8.47e-07    7.17e-13
 ```
 
-The Okubo–Weiss parameter compares rotation against strain: negative is
-the interior of a coherent eddy, positive the filaments between eddies
-where water is drawn into long thin structures. This synthetic field is
-a pure saddle — it stretches along one axis and squeezes along the other
-without turning — so vorticity is zero and Okubo–Weiss is positive
-throughout.
+The Okubo–Weiss parameter compares rotation against strain. Negative
+values mark the interior of a coherent eddy. Positive values mark the
+filaments between eddies, where water is drawn into long thin
+structures. This synthetic field is a pure saddle that stretches along
+one axis and squeezes along the other without turning. Vorticity is zero
+and Okubo–Weiss is positive throughout.
 
 ``` r
 
@@ -416,17 +465,17 @@ The three tools answer different questions about the same velocities.
 [`eke()`](https://camilleross.org/derivoce/reference/eke.md) needs a
 time series and asks how variable a place is.
 [`flow_deformation()`](https://camilleross.org/derivoce/reference/flow_deformation.md)
-needs one step and asks what the flow is doing there now.
+needs one step and asks what the flow is doing there at that moment.
 [`ftle()`](https://camilleross.org/derivoce/reference/ftle.md) and
 [`fsle()`](https://camilleross.org/derivoce/reference/fsle.md) need
 trajectories and ask where water that started apart ends up together.
-Cost rises in that order, and so does what they can tell you about
+Cost rises in that order. So does what each one can say about
 persistence.
 
 [`detect_eddies()`](https://camilleross.org/derivoce/reference/detect_eddies.md)
-goes one step further and turns that field into *objects*. The saddle
-above has no rotation in it at all, so this needs a field with eddies:
-two counter-rotating vortices.
+goes one step further and turns the field into *objects*. The saddle
+above has no rotation in it at all. A field with eddies is needed here,
+so two counter-rotating vortices are built for it.
 
 ``` r
 
@@ -451,25 +500,26 @@ table(polarity = swirl$polarity, useNA = "no")
 #> 51 51
 ```
 
-Two eddies, turning opposite ways. The polarity is the part that earns
-its keep: a cyclonic core upwells and often concentrates plankton, an
-anticyclonic one downwells and its core is typically poorer, so a
-covariate that says only “eddy” averages two opposite things together.
+Two eddies are found, turning in opposite directions. The polarity is
+the part that earns its keep. A cyclonic core upwells and often
+concentrates plankton. An anticyclonic core downwells and is typically
+poorer. A covariate that says only “eddy” averages two opposite things
+together.
 
 ``` r
 
 swirl <- distance_to_eddy(swirl, polarity = "cyclonic")
 round(summary(swirl$cyclonic_eddy_dist), 1)
-#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>     0.0    52.7   111.3   110.4   162.9   274.6
+#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.     NAs 
+#>     0.0    46.9   105.3   104.8   155.4   261.7     128
 ```
 
-Distance completes it. Being just outside a rotating core is a different
-place from being far from any, and an inside/outside flag scores both as
-zero.
+Distance completes the picture. A station just outside a rotating core
+is in a different place from one far from any core. An inside-or-outside
+flag scores both of them as zero.
 
-Detection is per time step, with no identity carried between steps, so
-there is no age or lifespan here and the patch label is deliberately not
+Detection runs per time step, with no identity carried between steps.
+There is no age or lifespan here. The patch label is deliberately not
 returned.
 
 [`residence_time()`](https://camilleross.org/derivoce/reference/residence_time.md)
@@ -481,32 +531,44 @@ how long water stays in a place.
 
 box <- list(xmin = -68.8, xmax = -68.2, ymin = 42.2, ymax = 42.8)
 flow <- residence_time(flow, box, max_days = 20, step_hours = 12)
+#> Warning: 169 of 338 particles (50%) were still inside the box when the record ended, and are NA.
+#>   Fields are never held steady past the first or last time step, so a particle with no flow
+#>   left to follow has no residence time. Fetch a longer series, or lower max_days.
 round(summary(flow$forward_residence), 1)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.     NAs 
-#>     0.5     2.5     4.5     4.8     7.0    10.0     544
+#>     0.5     2.5     4.5     4.8     7.0    10.0     713
 ```
 
-Points outside the box are `NA`. Anything still inside after `max_days`
-is recorded as `max_days`, which is **right-censored**: its real
-residence is at least that, and averaging the column biases the answer
-downwards, most severely at the most retentive sites. The function warns
-with the censored fraction for exactly that reason.
+Points outside the box are returned as `NA`. Anything still inside the
+box after `max_days` is recorded as `max_days`. That makes the column
+**right-censored**. The real residence of those particles is at least
+that long. Averaging the column biases the answer downwards, most
+severely at the most retentive sites. The function warns with the
+censored fraction. A second column, `forward_residence_censored`, is 1
+for those particles and 0 for those that left. The pair can be given to
+a survival model.
 
-**FTLE is often mostly `NA`, and that is expected.** Parcels are
-followed through the velocity field, and one that reaches the edge of
-the data has nothing left to follow, so its cell returns `NA`. The cost
-is a margin of roughly speed × integration time around the domain. At a
-shelf speed of 0.15 m/s the default 14 days is about 180 km, which
-removes a third of a 500 km box and all of a small one. Fetch a bounding
-box larger than your study area by about that margin. If almost
-everything comes back `NA`, the function says so and shows the
-arithmetic.
+**FTLE is often mostly `NA`. That is expected.** Parcels are followed
+through the velocity field. A parcel that reaches the edge of the data
+has no velocity left to follow. Its cell is returned as `NA`. A parcel
+that reaches land stops in the same way. The cost of this is a margin of
+roughly speed × integration time around the domain. For example, at a
+shelf speed of 0.15 m/s the default 14 days is about 180 km. That
+removes a third of a 500 km box and all of a small one. Be sure to fetch
+a bounding box larger than your study area by about that margin. If
+fewer than half the points have a value, the function says so, gives the
+usable fraction and shows the arithmetic. The small examples above trip
+that warning. Two time steps leave no flow behind the first for a
+backward run.
+[`residence_time()`](https://camilleross.org/derivoce/reference/residence_time.md)
+warns in the same way when half its particles are still inside the box
+at the end of the record.
 
 ## Regional indices
 
 Some quantities describe an area rather than a cell. These return one
-value per time step, broadcast to every row, so they behave like a
-climate index.
+value per time step, broadcast to every row. They behave like a climate
+index.
 
 ``` r
 
@@ -516,11 +578,11 @@ tapply(flow$transport, flow$MONTH, function(x) round(unique(x)))
 #> -4008 -4008
 ```
 
-An index is broadcast onto every row so the object keeps its shape and
-can carry on down the pipe.
+An index is broadcast onto every row so that the object keeps its shape
+and can carry on down the pipe.
 [`index_series()`](https://camilleross.org/derivoce/reference/index_series.md)
-pulls it back out when you want the series itself — to plot it, or write
-it somewhere.
+pulls the series back out when the series itself is what is wanted, for
+plotting or for writing to a file.
 
 ``` r
 
@@ -530,19 +592,22 @@ index_series(flow, "transport")
 #> 2 2010     2   1  -4007.52
 ```
 
-It refuses to collapse a column that varies across the grid, because
-that would keep one arbitrary cell and quietly discard the map.
+[`index_series()`](https://camilleross.org/derivoce/reference/index_series.md)
+refuses to collapse a column that varies across the grid. Doing so would
+keep one arbitrary cell and quietly discard the map.
 
-One number per month, as intended: the index describes the section, not
-the cell, so a horizontal gradient of it would be identically zero and
+The result is one number per month, as intended. The index describes the
+section rather than the cell. A horizontal gradient of it would be
+identically zero.
 [`horizontal_gradient()`](https://camilleross.org/derivoce/reference/horizontal_gradient.md)
-would say so.
+says so.
 
 Sign follows the direction of travel. Walking the section from `from` to
-`to`, flow crossing left to right counts positive, so swapping the
-endpoints flips it. Worth checking once against a field whose direction
-you know, because a sign error here is invisible: the magnitudes stay
-plausible and only the interpretation inverts.
+`to`, flow crossing from left to right counts as positive. Swapping the
+endpoints flips the sign. A sign error here is invisible in the output.
+The magnitudes stay plausible and only the interpretation inverts. Be
+sure to check the sign once against a field whose direction you already
+know.
 
 The named cases
 [`scotian_shelf_inflow()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow.md)
@@ -550,7 +615,7 @@ and
 [`northeast_channel_inflow()`](https://camilleross.org/derivoce/reference/northeast_channel_inflow.md)
 are the same calculation on fixed sections, placed by testing candidate
 lines against real GLORYS currents rather than by eye. `docs/methods.md`
-records how.
+records how that was done.
 
 [`derived_indices()`](https://camilleross.org/derivoce/reference/derived_indices.md)
 lists them with the work each follows:
@@ -567,11 +632,11 @@ as.data.frame(derived_indices())[, c("name", "method", "units")]
 
 ## Describing it for an archive
 
-A derived covariate is the hardest kind of column to document: its
-meaning is not in what was measured but in how it was computed.
+A derived covariate is the hardest kind of column to document. Its
+meaning lies in how it was computed rather than in what was measured.
 [`eml_attributes()`](https://camilleross.org/derivoce/reference/eml_attributes.md)
 emits what this package knows, in the shape
-[EML](https://eml.ecoinformatics.org/) wants.
+[EML](https://eml.ecoinformatics.org/) expects.
 
 ``` r
 
@@ -579,18 +644,20 @@ attributes <- eml_attributes(env, vars = c("SST", "SST_grad", "sigma_theta"),
                              units = c(SST = "celsius"))
 attributes[, c("attributeName", "unit", "measurementScale")]
 #>   attributeName                  unit measurementScale
-#> 1           SST               celsius            ratio
+#> 1           SST               celsius         interval
 #> 2      SST_grad   celsiusPerKilometer            ratio
-#> 3   sigma_theta kilogramPerCubicMeter            ratio
+#> 3   sigma_theta kilogramPerCubicMeter         interval
 ```
 
-The gradient’s unit was built from the one given for `SST`. Had `units`
-not said what `SST` holds, it would have come back `NA` rather than
-guessed — a dataset archived with confidently wrong units is worse than
-one with a visible hole.
+The gradient’s unit was built from the unit given for `SST`. Had `units`
+not said what `SST` holds, the gradient’s unit would have come back as
+`NA` rather than as a guess. A dataset archived with confidently wrong
+units is worse than one with a visible hole. `SST` in Celsius is on an
+`interval` scale, since its zero point is arbitrary. Its gradient is a
+difference and sits on a `ratio` scale.
 
-EML validates units against a fixed dictionary, and several quantities
-here are not in it, so they have to be declared:
+EML validates units against a fixed dictionary of 195 entries. Several
+quantities here are outside it and have to be declared:
 
 ``` r
 
@@ -605,27 +672,27 @@ eml_custom_units(eml_attributes(env, c("N2", "eady_growth")))[, c("id", "descrip
 
 ## When the package argues back
 
-Two checks exist because the failure they catch is invisible in the
+Two checks exist because the failures they catch are invisible in the
 output.
 
-A derivative that cannot carry information gets a warning. Depth does
-not change between months, so lagging it returns the column unchanged:
+A derivative that cannot carry information is warned about. Depth does
+not change between months. Lagging it returns the column unchanged:
 
 ``` r
 
 env$DEPTH <- 100 + 20 * (sf::st_coordinates(env)[, 1] + 70)
-result <- tryCatch(lag_covariate(env, "DEPTH"),
+result <- tryCatch(lag_covariate(env, "DEPTH", by = "month"),
                    warning = function(w) conditionMessage(w))
 cat(substr(result, 1, 180))
 #> Static covariate(s) in a temporal operation: DEPTH.
 #>   These hold the same value at each location in every time step, so a lag reproduces the column, a temporal gradient is zero, an
 ```
 
-The check is on the data, not on a list of known column names, so a
-variable that happens to be constant in your particular extract is
-caught too. A horizontal gradient of `DEPTH` is *not* warned about,
-because that is slope and a perfectly sensible covariate. Whether a
-column belongs depends on the operation, not the column.
+The check is made on the data rather than on a list of known column
+names. A variable that happens to be constant in a particular extract is
+caught too. A horizontal gradient of `DEPTH` is *not* warned about. That
+is slope, a perfectly sensible covariate. Whether a column belongs
+depends on the operation rather than on the column alone.
 
 Irregular input is refused outright:
 
@@ -648,27 +715,36 @@ horizontal_gradient(scattered, "SST")
 ```
 
 Gridding scattered points first would produce a gradient field that
-looks completely plausible and mostly measures the interpolation.
+looks completely plausible and that mostly measures the interpolation.
+
+A grid missing whole rows or columns, as a land mask leaves it, is still
+a grid and is accepted. The missing cells are returned as `NA`. Points
+with no coordinate reference system are an error. Degrees and metres
+cannot be told apart without one. A location appearing twice in one time
+step is also an error, because the answer would depend on which
+duplicate came first. Rows with a missing `YEAR`, `MONTH` or `DAY`
+belong to no time step. They are given `NA` in every derived column,
+with one warning.
 
 ## Where to go next
 
 `docs/methods.md` in the repository covers how each quantity is computed
-and why each choice was made, including the units question behind
+and why each choice was made. It includes the units question behind
 gradients, the direction convention for Lyapunov exponents, and how the
 named sections were placed and tested. The README summarises the same
 ground more briefly, with the reference list.
 
 ## References
 
-Work cited anywhere above, alphabetical. Each function’s own
-[`?help`](https://rdrr.io/r/utils/help.html) carries the references
-relevant to it, and `as.data.frame(derived_indices())$source` gives them
-for the regional indices at runtime.
+Work cited anywhere above is listed here, in alphabetical order. Each
+function’s own [`?help`](https://rdrr.io/r/utils/help.html) carries the
+references relevant to it. `as.data.frame(derived_indices())$source`
+gives them for the regional indices at runtime.
 
 Where a function “follows” a paper, it implements that paper’s idea and
-computes it from whatever data you supply. None reproduces a published
-time series, so cite the paper for the concept and describe your own
-inputs.
+computes it from whatever data is supplied to it. None of them
+reproduces a published time series. Be sure to cite the paper for the
+concept and describe your own inputs.
 
 - Belkin IM, O’Reilly JE (2009). An algorithm for oceanic front
   detection in chlorophyll and SST satellite imagery. *Journal of Marine
@@ -757,18 +833,19 @@ inputs.
   the specific product and version you fetched.
   `datamatch::index_dictionary()` and `datamatch::variable_dictionary()`
   report which product each variable came from.
-- **Natural Earth** provides the coastlines behind
-  [`distance_to_shore()`](https://camilleross.org/derivoce/reference/distance_to_shore.md).
-  Public domain, via `rnaturalearth`.
-  <https://www.naturalearthdata.com/>
-- **NOAA ETOPO**, via `marmap`, is the source of the depth grid used to
-  place and check the named sections, and of `DEPTH` when it comes from
-  `datamatch::fetch_bathymetry()`.
+- - **Natural Earth** provides the coastlines behind
+    [`distance_to_shore()`](https://camilleross.org/derivoce/reference/distance_to_shore.md).
+    Public domain, via `rnaturalearth`.
+    <https://www.naturalearthdata.com/>
+- - **NOAA ETOPO**, via `marmap`, is the source of the depth grid used
+    to place and check the named sections. It is also the source of
+    `DEPTH` when that comes from `datamatch::fetch_bathymetry()`.
 
 ### Software
 
-These do the geometric and raster work, and are worth citing alongside
-this package. `citation("sf")` and so on give the current form.
+These packages do the geometric and raster work and are worth citing
+alongside this one. `citation("sf")` and the equivalent calls give the
+current form of each.
 
 - **sf** — Pebesma E (2018). Simple features for R: standardized support
   for spatial vector data. *The R Journal* **10**(1), 439–446.
@@ -779,26 +856,28 @@ this package. `citation("sf")` and so on give the current form.
   Data from Natural Earth*. R package.
   <https://CRAN.R-project.org/package=rnaturalearth>
 
-Version and year are deliberately omitted for the two R packages: both
-move with every release, so `citation("terra")` is the answer rather
-than anything written down here.
+Version and year are deliberately omitted for the two R packages. Both
+move with every release. `citation("terra")` is the answer rather than
+anything written down here.
 
 ### Keeping these current
 
-A scheduled workflow re-checks the citations each quarter: that every
-DOI is still registered, that everything cited in the code or docs
-appears in the list below, and that nothing in the list is cited
-nowhere. It opens an issue when something needs a look, and does not try
-to fix anything itself, since choosing the right replacement reference
-is a judgement rather than a lookup.
+A scheduled workflow re-checks the citations each quarter. It confirms
+that every DOI is still registered, that everything cited in the code or
+the documentation appears in the list below, and that nothing in the
+list is cited nowhere. It opens an issue when something needs a look. It
+does not try to fix anything itself. Choosing the right replacement
+reference is a judgement rather than a lookup.
 
-Run it yourself with:
+The check runs in GitHub Actions, from
+`.github/workflows/check-citations.yaml`, against the registry in
+`tools/citations.csv`. To run it outside the schedule:
 
 ``` bash
-Rscript inst/scripts/check_citations.R
+gh workflow run check-citations
 ```
 
-It checks whether doi.org has the DOI registered, and deliberately stops
-there rather than following through to the publisher. Publishers
-routinely answer a scripted request with 403, and treating that as a
-dead reference would file a false alarm every quarter.
+The check asks whether doi.org has the DOI registered and deliberately
+stops there rather than following through to the publisher. Publishers
+routinely answer a scripted request with a 403. Treating that as a dead
+reference would file a false alarm every quarter.

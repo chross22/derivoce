@@ -1,8 +1,8 @@
 # Horizontal spatial gradient of a covariate
 
-Adds the magnitude of each covariate's horizontal gradient — how fast it
-changes with distance — which is what picks out fronts, the convergence
-zones where plankton aggregate.
+The magnitude of each covariate's horizontal gradient is added. That is
+how fast the covariate changes with distance. That is what picks out
+fronts, the convergence zones where plankton aggregate.
 
 ## Usage
 
@@ -12,7 +12,7 @@ horizontal_gradient(
   vars = NULL,
   per = c("km", "m"),
   components = FALSE,
-  suffix = "_grad"
+  suffix = NULL
 )
 ```
 
@@ -25,11 +25,11 @@ horizontal_gradient(
 
 - vars:
 
-  covariate columns to differentiate; `NULL` does all of them
+  covariate columns to differentiate, or `NULL` for all of them
 
 - per:
 
-  distance unit for the result: `"km"` (default) or `"m"`
+  distance unit for the result, `"km"` by default or `"m"`
 
 - components:
 
@@ -38,27 +38,31 @@ horizontal_gradient(
 
 - suffix:
 
-  suffix for the magnitude column
+  suffix for the magnitude column. `NULL` gives `_grad` per km and
+  `_grad_per_m` per metre. The name then says which unit it holds, and
+  [`eml_attributes()`](https://camilleross.org/derivoce/reference/eml_attributes.md)
+  archives each one under its own. Either default is refused for the
+  other unit.
 
 ## Value
 
-`env_dat` with a `<var>_grad` column per covariate, in covariate units
-per `per`
+`env_dat` with a `<var>_grad` (or `<var>_grad_per_m`) column per
+covariate, in covariate units per `per`
 
 ## Details
 
-Computed by central differences on the covariate's own grid, in real
-distance units rather than degrees. That distinction matters: a degree
-of longitude is about 83 km at 42 degrees N but 111 km at the equator,
-so a gradient left in per-degree units is stretched by latitude and not
+The gradient is computed by central differences on the covariate's own
+grid, in real distance units rather than degrees. For example, a degree
+of longitude is about 83 km at 42 degrees N but 111 km at the equator. A
+gradient left in per-degree units is stretched by latitude and is not
 comparable across a study area.
 
-This is a deliberate departure from `raster::terrain()`, which the
+The unit is a deliberate departure from `raster::terrain()`, which the
 original pipeline of Ross et al. (2023) used for `sst_grad` and
 `uv_grad`. `terrain()` treats its input as an elevation in the same
-units as the coordinates and returns a slope angle, which is
+units as the coordinates and returns a slope angle. That is
 dimensionally meaningless for a field measured in degrees Celsius. The
-magnitude here is a real rate of change with a real unit.
+magnitude here is a rate of change with a real unit.
 
 ## References
 

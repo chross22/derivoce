@@ -1,7 +1,7 @@
 # Velocity fields for every time step, each with a land layer
 
-Built once per call rather than per Runge-Kutta stage, which samples
-them thousands of times.
+The fields are built once per call rather than per Runge-Kutta stage. A
+stage samples them thousands of times.
 
 ## Usage
 
@@ -26,4 +26,4 @@ velocity_fields(env_dat, steps, u, v)
 
 ## Value
 
-list of three-layer `SpatRaster`s: `u`, `v`, and `land`
+list of three-layer `SpatRaster`s holding `u`, `v` and `land`

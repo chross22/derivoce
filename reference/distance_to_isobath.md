@@ -1,8 +1,8 @@
 # Distance to isobaths
 
-Convenience wrapper on
+This is a convenience wrapper on
 [`distance_to_contour()`](https://camilleross.org/derivoce/reference/distance_to_contour.md)
-for depth contours, the most common use.
+for depth contours. Those are the most common use.
 
 ## Usage
 

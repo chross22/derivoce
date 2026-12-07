@@ -1,8 +1,8 @@
 # Hobday category from how far past the threshold a value reached
 
 The categories are multiples of the threshold's own excess over the
-climatology, so a place with little variability reaches a high category
-on a smaller absolute departure than a variable one.
+climatology. A place with little variability reaches a high category on
+a smaller absolute departure than a variable one.
 
 ## Usage
 

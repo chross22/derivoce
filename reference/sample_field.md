@@ -1,11 +1,12 @@
 # Sample one velocity field bilinearly, with land and the edge as barriers
 
 `terra::extract(method = "bilinear")` interpolates from whichever of the
-four surrounding cells are not `NA`, so at the centre of a land cell it
-returns the full velocity of the water beside it, and a particle sails
+four surrounding cells are not `NA`. At the centre of a land cell it
+returns the full velocity of the water beside it. A particle sails
 through a one-cell wall of land. A 0/1 land layer is interpolated
-alongside the velocity instead: wherever it is above zero, some of the
-interpolation weight sits on land, and the velocity there is not known.
+alongside the velocity instead. Wherever that layer is above zero, some
+of the interpolation weight sits on land. The velocity there is not
+known.
 
 ## Usage
 
@@ -27,11 +28,11 @@ sample_field(field, positions)
 
 ## Value
 
-two-column matrix of eastward and northward velocity, in m/s; `NA` on or
-beside land and outside the hull of cell centres
+two-column matrix of eastward and northward velocity, in m/s, and `NA`
+on or beside land and outside the hull of cell centres
 
 ## Details
 
 The raster also extends half a cell beyond the outermost cell centres,
 where there is only one row of cells to interpolate from. That margin is
-outside the data, and positions in it have no velocity.
+outside the data. Positions in it have no velocity.

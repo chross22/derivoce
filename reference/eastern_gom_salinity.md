@@ -1,9 +1,9 @@
 # Eastern Gulf of Maine salinity index
 
-Surface salinity anomaly over the eastern Gulf of Maine, the region
-where Scotian Shelf inflow first appears after rounding Cape Sable.
-Negative values are fresher than usual, which indicates a stronger
-inflow of cold fresh Scotian Shelf Water.
+The index is the surface salinity anomaly over the eastern Gulf of
+Maine, the region where Scotian Shelf inflow first appears after
+rounding Cape Sable. Negative values are fresher than usual. That
+indicates a stronger inflow of cold fresh Scotian Shelf Water.
 
 ## Usage
 
@@ -12,7 +12,8 @@ eastern_gom_salinity(
   env_dat,
   salinity = "SSS",
   reference = c("climatology", "record", "none"),
-  name = "egom_salinity"
+  name = "egom_salinity",
+  min_coverage = 0.5
 )
 ```
 
@@ -36,28 +37,41 @@ eastern_gom_salinity(
 
   name for the new column
 
+- min_coverage:
+
+  passed to
+  [`box_anomaly()`](https://camilleross.org/derivoce/reference/box_anomaly.md)
+
 ## Value
 
 `env_dat` with an `egom_salinity` column, in PSU
 
 ## Details
 
-Follows the approach of Grodsky et al. (2025), who showed that satellite
+The approach follows Grodsky et al. (2025), who showed that satellite
 surface salinity in the eastern Gulf tracks winter Scotian Shelf inflow
 and relates it to the coastal and interior pathways the water then
-takes. Their index is built from SMAP satellite salinity; this computes
-the same kind of quantity from whatever gridded salinity field you
-supply, so it is **not a reproduction of their published series** and
-should not be compared to it value for value.
+takes. Their index is built from SMAP satellite salinity. This computes
+the same kind of quantity from whatever gridded salinity field is
+supplied to it. It is **not a reproduction of their published series**
+and should not be compared to it value for value.
 
-## Why this is the seasonal one
+## Why the index is a seasonal one
 
 The signal is a winter one. Scotian Shelf Water arrives in the upper
 layers of the Gulf in winter, roughly six months after the late-summer
 deep influx of warm salty water. A whole-year mean mixes the two regimes
-together and dilutes the thing being measured, so restrict to winter
-months at the fetch, or subset afterwards, rather than reading an annual
-value as an inflow index.
+together and dilutes the thing being measured. Be sure to restrict the
+record to winter months at the fetch, or to subset it afterwards, rather
+than reading an annual value as an inflow index.
+
+## Experimental
+
+The box approximates the region of Grodsky et al. (2025) and the index
+has not been checked against their published series.
+
+Improvements are welcome. See
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## References
 

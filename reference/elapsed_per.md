@@ -25,6 +25,6 @@ elapsed_per(steps, by, per)
 
 ## Value
 
-numeric vector, one per step; `NA` where there is no such step. It is
-exactly 1 when `per` equals `by`, and exactly 12 or 1/12 between months
-and years.
+numeric vector, one per step, and `NA` where there is no such step. It
+is exactly 1 when `per` equals `by`, and exactly 12 or 1/12 between
+months and years.

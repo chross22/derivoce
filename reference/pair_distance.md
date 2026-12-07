@@ -1,8 +1,8 @@
 # Distance between paired positions, in km
 
-Equirectangular about a reference latitude, which is accurate for the
-small separations FSLE deals with and consistent with the metric used
-elsewhere here.
+The distance is equirectangular about a reference latitude. That is
+accurate for the small separations FSLE deals with and consistent with
+the metric used elsewhere here.
 
 ## Usage
 

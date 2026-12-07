@@ -1,8 +1,8 @@
 # Cell size in real distance units
 
-Converts a lon/lat grid's degree spacing into distance. Longitude
-spacing shrinks with the cosine of latitude, so it is computed per row
-rather than once for the whole grid — at 45 degrees the error from
+A lon/lat grid's degree spacing is converted into distance. Longitude
+spacing shrinks with the cosine of latitude. It is computed per row
+rather than once for the whole grid. At 45 degrees the error from
 ignoring that is about 30 percent.
 
 ## Usage
@@ -28,5 +28,5 @@ spacing and `y` a scalar
 
 ## Details
 
-A projected raster is already in linear units, so its resolution is used
+A projected raster is already in linear units. Its resolution is used
 directly.

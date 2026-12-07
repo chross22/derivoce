@@ -1,7 +1,8 @@
 # Time for a parcel pair to reach a target separation
 
-Advects each seed together with an eastward and a northward companion,
-checking after every step whether either pair has separated far enough.
+Each seed is advected together with an eastward and a northward
+companion. After every step either pair is checked for having separated
+far enough.
 
 ## Usage
 
@@ -59,4 +60,6 @@ separation_time(
 
 ## Value
 
-numeric vector of times in days; `NA` where the target was never met
+numeric vector of times in days, and `NA` where the target was never
+met. Attributes count the pairs lost to the domain, the pairs that ran
+past the end of the record, and the pairs still unseparated.

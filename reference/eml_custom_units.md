@@ -1,9 +1,9 @@
 # Declarations for the units EML does not know
 
-EML validates against a fixed dictionary, and a unit outside it must be
+EML validates against a fixed dictionary. A unit outside it must be
 declared as a `customUnit` or the document fails validation. Several
-quantities in this package are outside it, so this returns the
-declarations for whichever ones an attribute table actually used.
+quantities in this package are outside it. The declarations returned
+here are those for whichever units an attribute table actually used.
 
 ## Usage
 
@@ -26,9 +26,18 @@ used is standard
 
 ## Details
 
-Each row carries what EML requires of a custom unit: an `id` matching
-the `unit` in the attribute table, the `unitType` it belongs to, the SI
-unit it derives from, the multiplier to reach SI, and a description.
+Each row carries what EML requires of a custom unit. That is an `id`
+matching the `unit` in the attribute table, the `unitType` it belongs
+to, the SI unit it derives from, the multiplier to reach SI and a
+description.
+
+A derived unit composed from a source unit and a denominator, such as
+`metersPerSecondPerKilometer` for a velocity gradient, is declared too.
+Its `unitType`, `parentSI` and `multiplierToSI` are given where the
+quotient is a unit EML defines, as a velocity gradient is a frequency.
+They are `NA` otherwise. A unit that is neither standard nor known here,
+such as one passed in `units` for a column of your own, is warned about.
+It must be declared by hand.
 
 ## See also
 

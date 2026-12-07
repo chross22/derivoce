@@ -1,9 +1,9 @@
 # The eastern Gulf of Maine box
 
-Exposed so the region behind
+The box is exposed so that the region behind
 [`eastern_gom_salinity()`](https://camilleross.org/derivoce/reference/eastern_gom_salinity.md)
-can be inspected or plotted. Approximate, and not the exact footprint of
-any published index.
+can be inspected or plotted. It is approximate. It is not the exact
+footprint of any published index.
 
 ## Usage
 
@@ -15,10 +15,23 @@ eastern_gom_box()
 
 a named list with `xmin`, `xmax`, `ymin`, `ymax`
 
+## Experimental
+
+The box approximates the region of Grodsky et al. (2025) and has not
+been checked against their published series.
+
+Improvements are welcome. See
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
+
 ## Examples
 
 ``` r
 eastern_gom_box()
+#> eastern_gom_box() is experimental: its method is not yet validated, and its
+#>   results may change. See the "Experimental" section of ?eastern_gom_box.
+#>   Improvements are welcome at https://github.com/chross22/derivoce/issues
+#>   Shown once per session; options(derivoce.quiet_experimental = TRUE)
+#>   silences it.
 #> $xmin
 #> [1] -68
 #> 

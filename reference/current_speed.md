@@ -1,7 +1,8 @@
 # Current speed from velocity components
 
-The magnitude of the horizontal velocity vector, `sqrt(u^2 + v^2)`.
-Reproduces the `uv` covariate of Ross et al. (2023).
+The speed returned is the magnitude of the horizontal velocity vector,
+`sqrt(u^2 + v^2)`. It reproduces the `uv` covariate of Ross et al.
+(2023).
 
 ## Usage
 
@@ -34,16 +35,16 @@ current_speed(env_dat, u = "UO", v = "VO", name = "speed")
 
 ## Details
 
-Their `uv_grad` is the spatial derivative of *that speed field*, not of
-the velocity components, so it is two steps:
+Their `uv_grad` is the spatial derivative of *that speed field* rather
+than of the velocity components. It takes two steps:
 
     env <- current_speed(env)                    # uv
     env <- horizontal_gradient(env, "speed")     # uv_grad
 
 The order matters. Differentiating `u` and `v` separately and combining
-afterwards gives a different quantity: speed is a non-linear function of
-the components, so the gradient of the speed is not the speed of the
-gradients.
+them afterwards gives a different quantity. Speed is a non-linear
+function of the components. The gradient of the speed is not the speed
+of the gradients.
 
 ## References
 

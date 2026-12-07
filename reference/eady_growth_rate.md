@@ -1,10 +1,11 @@
 # Eady growth rate of baroclinic instability
 
-How fast baroclinic instability grows: the rate at which the available
-potential energy stored in tilted density surfaces is converted into
-eddies. High where a sheared, weakly stratified flow can overturn, which
-on this shelf means the shelf-break front and the edges of warm-core
-rings — the places eddies are actually generated.
+The growth rate says how fast baroclinic instability grows. That is the
+rate at which the available potential energy stored in tilted density
+surfaces is converted into eddies. It is high where a sheared, weakly
+stratified flow can overturn. On this shelf that means the shelf-break
+front and the edges of warm-core rings, the places eddies are actually
+generated.
 
 ## Usage
 
@@ -38,7 +39,11 @@ eady_growth_rate(
 
 - depths:
 
-  the two depths in metres, shallower first
+  the depths of the two levels in metres, shallower first, each a number
+  or the name of a per-row depth column, as in
+  [`buoyancy_frequency()`](https://camilleross.org/derivoce/reference/buoyancy_frequency.md).
+  Pass the same as was used for the stratification, so shear and \\N^2\\
+  span the same layer
 
 - stratification:
 
@@ -47,11 +52,16 @@ eady_growth_rate(
 
 - per:
 
-  `"day"` (the default) or `"second"`
+  `"day"`, the default, or `"second"`
 
 - name:
 
-  name for the new column
+  name for the new column. `NULL` gives `eady_growth` per day and
+  `eady_growth_per_s` per second. The name then says which unit it
+  holds, and
+  [`eml_attributes()`](https://camilleross.org/derivoce/reference/eml_attributes.md)
+  archives each one under its own. Either name is refused for the other
+  unit.
 
 ## Value
 
@@ -59,37 +69,55 @@ eady_growth_rate(
 
 ## Details
 
-Computed in the maximum-growth-rate form of Lindzen and Farrell (1980),
-\\\sigma = 0.31\\\|f\|\\\|\partial U/\partial z\| / N\\, for the
-instability described by Eady (1949).
+The rate is computed in the maximum-growth-rate form of Lindzen and
+Farrell (1980), \\\sigma = 0.31\\\|f\|\\\|\partial U/\partial z\| / N\\,
+for the instability described by Eady (1949).
 
-**Eady is a person, not a spelling of "eddy".** Eric Eady set out the
-model in 1949. The collision is unlucky, because the rate named after
-him is precisely a predictor of where eddies form, so the two words look
+**Eady is a person rather than a spelling of "eddy".** Eric Eady set out
+the model in 1949. The collision is unlucky. The rate named after him is
+precisely a predictor of where eddies form. The two words look
 interchangeable beside each other and are not.
 
-## What it needs
+## What the rate needs
 
-Velocities at two depths and a stratification spanning the same layer.
-From Copernicus that means two calls at different `depth` ranges joined
-as columns; from HYCOM it means `UO`/`VO` beside
-`UO_BOTTOM`/`VO_BOTTOM`, which arrive together. See
+It needs velocities at two depths and a stratification spanning the same
+layer. From Copernicus that means two calls at different `depth` ranges
+joined as columns. From HYCOM it means `UO` and `VO` beside `UO_BOTTOM`
+and `VO_BOTTOM`, which arrive together. See
 [`buoyancy_frequency()`](https://camilleross.org/derivoce/reference/buoyancy_frequency.md),
 which produces the stratification and explains how to choose the levels.
 
-## What it is and is not
+## What the rate describes
 
-An index of **where and when** instability is favoured, not a prediction
-of growth. The formula assumes quasi-geostrophic scaling and uniform
-stratification through the layer, neither of which holds exactly on a
-shelf, and the 0.31 is the maximum over wavenumber rather than the rate
-of any particular disturbance. Read it as a comparative field.
+The result is an index of **where and when** instability is favoured
+rather than a prediction of growth. The formula assumes
+quasi-geostrophic scaling and uniform stratification through the layer,
+neither of which holds exactly on a shelf. The 0.31 is the maximum over
+wavenumber rather than the rate of any particular disturbance. Read it
+as a comparative field.
 
-It is undefined where the column is not stably stratified, since \\N\\
-is then not a frequency. Those cells come back `NA` rather than as a
-very large rate, which is what dividing by a vanishing \\N\\ would
-otherwise produce and which would look like intense instability exactly
-where the assumption has failed.
+The rate is undefined where the column is not stably stratified. \\N\\
+is then not a frequency. Those cells come back as `NA` rather than as a
+very large rate. Dividing by a vanishing \\N\\ would otherwise produce
+one. It would look like intense instability in exactly the places where
+the assumption has failed. A warning gives the number and share of such
+cells whenever there are any. Cells with no stratification at all, which
+is land or missing data, are `NA` too but are not counted as unstable.
+
+The Coriolis parameter needs latitude in degrees. Points in a projected
+CRS are transformed to longitude-latitude for it. Points with no CRS are
+an error. Their second coordinate could be a northing in metres.
+
+## Experimental
+
+Shear and stratification are bulk differences across one layer between
+two levels. Where the column is not close to two layers the rate does
+not describe it. The quasi-geostrophic, uniform-stratification formula
+has not been checked against a resolved instability calculation on this
+shelf.
+
+Improvements are welcome. See
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## References
 

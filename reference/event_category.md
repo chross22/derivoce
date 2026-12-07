@@ -1,8 +1,8 @@
 # Category of each event, from its peak
 
-Hobday et al. (2018) categorise an event by its peak: the step of
-largest excess over the climatology, divided by that step's threshold
-margin.
+Hobday et al. (2018) categorise an event by its peak. The peak is the
+step of largest excess over the climatology divided by that step's
+threshold margin.
 
 ## Usage
 

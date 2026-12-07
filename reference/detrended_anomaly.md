@@ -1,9 +1,9 @@
 # Anomaly with the long-term trend removed as well
 
-Uses the same joint fit as
+The same joint fit as
 [`decompose_covariate()`](https://camilleross.org/derivoce/reference/decompose_covariate.md)
-rather than removing a trend and a climatology one after the other,
-because in sequence each absorbs part of the other.
+is used, rather than removing a trend and a climatology one after the
+other. In sequence each one absorbs part of the other.
 
 ## Usage
 

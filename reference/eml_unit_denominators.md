@@ -2,7 +2,7 @@
 
 A derived unit is the source unit with one of these appended, as
 `celsius` and `PerKilometer` make `celsiusPerKilometer`. `factor`
-converts the denominator to its SI unit (metre or second), and is `NA`
+converts the denominator to its SI unit, a metre or a second. It is `NA`
 for a calendar month or year, whose length varies.
 
 ## Usage

@@ -32,4 +32,6 @@ eddy_patches(rast, u, v, threshold, min_cells, per = "km")
 
 ## Value
 
-a list of `SpatRaster`s: `patches`, `polarity`, `radius`
+a list of `SpatRaster`s holding `patches`, `polarity`, `radius` and
+`defined`, the last of which is 1 where Okubo-Weiss has a value and `NA`
+where it does not

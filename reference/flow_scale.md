@@ -1,8 +1,8 @@
 # Typical flow speed and domain size, for diagnosing empty Lagrangian output
 
-FTLE and FSLE both fail the same way: a domain that is small relative to
-how far the flow carries a parcel leaves nothing to report. The numbers
-needed to say so are the median speed and the extent, so they are
+FTLE and FSLE both fail in the same way. A domain that is small relative
+to how far the flow carries a parcel leaves nothing to report. The
+numbers needed to say so are the median speed and the extent. They are
 gathered once here.
 
 ## Usage

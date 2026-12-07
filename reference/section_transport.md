@@ -1,8 +1,8 @@
 # Volume transport across a section
 
-Integrates the component of the flow normal to a line, giving transport
-per unit depth in m^2/s. Multiply by a layer thickness for a volume
-flux.
+The component of the flow normal to a line is integrated. That gives
+transport per unit depth in m^2/s. Multiply by a layer thickness for a
+volume flux.
 
 ## Usage
 
@@ -58,50 +58,64 @@ section_transport(
 
 ## Details
 
-The units match what the moored-array literature reports, but the
-quantity does not: those estimates integrate over the full depth of a
-section, and this integrates one model level along its length. Expect
-magnitudes an order of magnitude or more apart, and read the output as
-relative variability rather than as a flux to be compared with a
-published figure.
+The units match what the moored-array literature reports, although the
+quantity does not. Those estimates integrate over the full depth of a
+section, where this integrates one model level along its length. Expect
+magnitudes an order of magnitude or more apart. Be sure to read the
+output as relative variability rather than as a flux to be compared with
+a published figure.
 
 Unlike most of this package the result is **one number per time step**,
-broadcast to every row. It describes the section, not the cell, in the
-same way a climate index describes a basin. A horizontal gradient of it
-is therefore identically zero, and
+broadcast to every row. It describes the section rather than the cell,
+in the same way a climate index describes a basin. A horizontal gradient
+of it is identically zero.
 [`horizontal_gradient()`](https://camilleross.org/derivoce/reference/horizontal_gradient.md)
-will say so.
+says so.
 
 ## Which way is positive
 
 The normal points to the **right of the direction of travel** from
 `from` to `to`. Walking the section from `from` to `to`, flow crossing
-left to right counts positive. Swap the endpoints to reverse the sign.
+from left to right counts as positive. Swapping the endpoints reverses
+the sign.
 
-Check this once against a field whose direction you know. A sign error
-here is invisible: the magnitudes stay plausible and only the
-interpretation inverts.
+A sign error here is invisible in the output. The magnitudes stay
+plausible and only the interpretation inverts. Be sure to check the sign
+once against a field whose direction you already know.
 
 ## Sampling and gaps
 
-The section is divided into equal segments and the flow is sampled at
-each midpoint, bilinearly. The default spacing is half a grid cell, so
-the section is not under-resolved relative to the data it is drawn on.
+The section is divided into equal segments and the flow is sampled
+bilinearly at each midpoint. The default spacing is half a grid cell.
+The section is then not under-resolved relative to the data it is drawn
+on.
 
 Sample points on land or outside the domain have no velocity. They are
-dropped rather than counted as zero flow, since zero would understate
-the transport while looking like a measurement. If fewer than
-`min_coverage` of the points survive, the step returns `NA`: a transport
-integrated over half a section is not that section's transport.
+dropped rather than counted as zero flow. Zero would understate the
+transport while looking like a measurement. The flow over the surviving
+points is scaled to the full length of the section. That assumes the
+missing part carries what the rest does. Where fewer than `min_coverage`
+of the points survive, the step returns `NA`. A transport integrated
+over half a section is not that section's transport.
 
-## What this is not
+## What the transport describes
 
-A surface-velocity field integrated along a line is a **proxy for**, not
-a measurement of, the depth-integrated transport that a mooring array
-gives. Baroclinic structure means the surface can flow one way while the
-deep channel flows the other, which is exactly the situation in the
-Northeast Channel. Read the output as an index of variability rather
-than as a flux.
+A surface-velocity field integrated along a line is a **proxy for** the
+depth-integrated transport that a mooring array gives rather than a
+measurement of it. Baroclinic structure means the surface can flow one
+way while the deep channel flows the other. That is exactly the
+situation in the Northeast Channel. Be sure to read the output as an
+index of variability rather than as a flux.
+
+## Experimental
+
+Sample points with no velocity are filled by scaling the observed flow
+to the whole section. That assumes the missing flow resembles the
+observed flow (`docs/audit.md`, item 1). The result is transport per
+unit depth at one level rather than a volume flux.
+
+Improvements are welcome. See
+[`experimental_functions()`](https://camilleross.org/derivoce/reference/experimental_functions.md).
 
 ## References
 

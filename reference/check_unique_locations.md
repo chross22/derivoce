@@ -1,11 +1,11 @@
 # Stop when a location appears more than once within a time step
 
 Every derivation here assumes one row per location and time step.
-Matching by location then keeps an arbitrary one of the duplicates –
+Matching by location otherwise keeps an arbitrary one of the duplicates.
 [`match()`](https://rdrr.io/r/base/match.html) keeps the first, and
-rasterizing keeps the last – so the result depends on row order and
-nothing says so. Long-format data holding several depth levels is the
-usual cause; a fetch bound to itself twice is another.
+rasterizing keeps the last. The result then depends on row order.
+Nothing in the output says so. Long-format data holding several depth
+levels is the usual cause. A fetch bound to itself twice is another.
 
 ## Usage
 

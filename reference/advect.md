@@ -1,7 +1,7 @@
 # Advect particles through a time-varying velocity field
 
-Fourth-order Runge-Kutta in lon/lat, with velocities converted from m/s
-to degrees per day at each evaluation point.
+The scheme is fourth-order Runge-Kutta in lon/lat, with velocities
+converted from m/s to degrees per day at each evaluation point.
 
 ## Usage
 
@@ -37,5 +37,6 @@ advect(positions, start_time, duration, step_days, velocity, times)
 
 ## Value
 
-two-column matrix of final lon/lat; `NA` for particles that left the
-domain or ran aground
+two-column matrix of final lon/lat, and `NA` for particles that left the
+domain, ran aground, or ran past the record. The attribute `past_record`
+is a logical vector marking the last of those.

@@ -1,9 +1,9 @@
 # Thickness of the layer between two levels, per row
 
-Each level is a number shared by every row or the name of a column of
+Each level is a number shared by every row, or the name of a column of
 per-row depths (`docs/audit.md`, item 16). Two numbers are checked by
-[`check_depths()`](https://camilleross.org/derivoce/reference/check_depths.md);
-with a column, rows with no layer between the levels are `NA` and
+[`check_depths()`](https://camilleross.org/derivoce/reference/check_depths.md).
+With a column, rows with no layer between the levels are `NA` and are
 counted in a warning.
 
 ## Usage

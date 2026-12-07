@@ -21,5 +21,5 @@ resolve_depths(env_dat, depths)
 
 ## Value
 
-list of `shallow` and `deep`, each a number or a per-row vector, and
-`per_row`, whether either came from a column
+list of `shallow` and `deep`, each a number or a per-row vector,
+together with `per_row`, which says whether either came from a column

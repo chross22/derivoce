@@ -20,4 +20,5 @@ gradient_layers(layer, per = "km")
 
 ## Value
 
-a three-layer `SpatRaster`: magnitude, eastward, northward
+a three-layer `SpatRaster` holding the magnitude, the eastward component
+and the northward component

@@ -1,7 +1,8 @@
 # Note, once per session, that a function is experimental
 
-Called first thing in each experimental function. Only the call the user
-made is announced: an experimental function used inside another, as
+The note is raised first thing in each experimental function. Only the
+call the user made is announced. An experimental function used inside
+another, as
 [`scotian_shelf_inflow()`](https://camilleross.org/derivoce/reference/scotian_shelf_inflow.md)
 uses
 [`section_transport()`](https://camilleross.org/derivoce/reference/section_transport.md),

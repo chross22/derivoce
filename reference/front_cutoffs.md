@@ -3,8 +3,8 @@
 Shared by
 [`distance_to_front()`](https://camilleross.org/derivoce/reference/distance_to_front.md)
 and
-[`front_frequency()`](https://camilleross.org/derivoce/reference/front_frequency.md),
-so a cell frontal in one is frontal in the other.
+[`front_frequency()`](https://camilleross.org/derivoce/reference/front_frequency.md).
+A cell frontal in one is frontal in the other.
 
 ## Usage
 
@@ -55,6 +55,6 @@ front the quantile alone would have reported was not
 
 With `threshold`, the cutoff is `threshold`, raised to `min_gradient` if
 that is larger. Otherwise it is the `quantile` of the gradient over the
-record or the step, raised to a floor: `min_gradient` when given, and
-otherwise `front_contrast` (1.5) times the median gradient over the same
-scope.
+record or the step, raised to a floor. That floor is `min_gradient` when
+it is given and otherwise `front_contrast` (1.5) times the median
+gradient over the same scope.

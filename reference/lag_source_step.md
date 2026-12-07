@@ -1,9 +1,9 @@
 # Which earlier step each step draws its lagged value from
 
-Returns one index per time step, or `NA` where the lag lands outside the
-record. Separating this from
+One index is returned per time step, or `NA` where the lag lands outside
+the record. Keeping this apart from
 [`lag_covariate()`](https://camilleross.org/derivoce/reference/lag_covariate.md)
-keeps the calendar arithmetic in one place and lets it be tested on the
+holds the calendar arithmetic in one place and lets it be tested on the
 step table alone.
 
 ## Usage
@@ -25,8 +25,8 @@ lag_source_step(steps, n, by)
 
 - by:
 
-  `"step"`, `"day"`, `"month"`, or `"year"`
+  one of `"hour"`, `"day"`, `"month"` and `"year"`
 
 ## Value
 
-integer vector of source step indices, `NA` where there is none
+integer vector of source step indices, and `NA` where there is none

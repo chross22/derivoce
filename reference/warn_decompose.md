@@ -12,7 +12,7 @@ warn_decompose(short, thin, total, degree)
 
 - short:
 
-  cells with fewer steps than the trend needs
+  cells with fewer values than the trend needs
 
 - thin:
 

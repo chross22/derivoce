@@ -1,8 +1,8 @@
 # Apply a raster-valued function to every time step
 
-Handles the split/rasterize/compute/join cycle that each spatial
-derivative shares, so those functions only have to say what to do to one
-raster.
+The split, rasterize, compute and join cycle that each spatial
+derivative shares is handled here. Those functions then only have to say
+what to do to one raster.
 
 ## Usage
 

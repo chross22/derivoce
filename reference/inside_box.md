@@ -20,4 +20,4 @@ inside_box(positions, box)
 
 ## Value
 
-logical vector; `FALSE` where the position is `NA`
+logical vector, and `FALSE` where the position is `NA`
