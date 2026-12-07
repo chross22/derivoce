@@ -12,7 +12,7 @@ inside_box(positions, box)
 \item{box}{a validated box}
 }
 \value{
-logical vector; \code{FALSE} where the position is \code{NA}
+logical vector, and \code{FALSE} where the position is \code{NA}
 }
 \description{
 Whether each position lies inside a box

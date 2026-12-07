@@ -18,23 +18,23 @@ buoyancy_frequency(
 as datamatch's access functions return}
 
 \item{shallow}{name of the density column for the shallower level, in kg/m^3
-or as sigma-theta; both give the same answer since only the difference
-enters, but both levels must use the same one. Levels that differ by more
-than 100 kg/m^3 anywhere are an error, since no ocean column does and a
-mixed pair would put about 1000 kg/m^3 into the difference}
+or as sigma-theta. Both give the same answer, since only the difference
+enters, but both levels must use the same convention. Levels that differ
+by more than 100 kg/m^3 anywhere are an error, since no ocean column does
+and a mixed pair would put about 1000 kg/m^3 into the difference}
 
 \item{deep}{name of the density column for the deeper level}
 
 \item{depths}{the depths of the two levels in metres, shallower first,
 positive downwards. Each is either a number shared by every row or the name
 of a numeric column giving that level's depth per row, such as the water
-depth for a bottom level: \code{c(0, 100)}, \code{c(0, "BOTTOM_DEPTH")} or
+depth for a bottom level, as in \code{c(0, 100)}, \code{c(0, "BOTTOM_DEPTH")} or
 \code{list(0, "BOTTOM_DEPTH")}. Two numbers in the wrong order are an error.
-With a column, rows where the deeper level is not below the shallower one
-(a cell shallower than a fixed upper level) are \code{NA}, with a warning giving
-their number; if every row is like that, the levels are swapped and it is
-an error. A depth column with negative values is an error, since it is
-likely an elevation}
+With a column, rows where the deeper level is not below the shallower one,
+such as a cell shallower than a fixed upper level, are \code{NA}, with a warning
+giving their number. Where every row is like that, the levels are swapped
+and it is an error. A depth column with negative values is an error, since
+it is likely an elevation}
 
 \item{frequency}{return \eqn{N} in s^-1 instead of \eqn{N^2} in s^-2. \code{N} is
 \code{NA} wherever the column is unstable, since the root of a negative number
@@ -46,67 +46,69 @@ is not a frequency}
 \code{env_dat} with a stratification column
 }
 \description{
-How strongly the water column is stratified: the frequency at which a parcel
-displaced vertically would oscillate, squared. Written \eqn{N^2}, and equal to
+The buoyancy frequency says how strongly the water column is stratified. It
+is the frequency at which a parcel displaced vertically would oscillate,
+squared, written \eqn{N^2} and equal to
 \eqn{-(g/\rho_0)\,\partial\rho/\partial z}.
 }
 \details{
-This is the quantity that decides how much work mixing has to do, and it
-governs a great deal of what plankton do. A strongly stratified column keeps a
-surface bloom in the light and cuts it off from nutrients below; a weakly
-stratified one lets both mix. \code{vertical_gradient()} approximates the same idea
-with a temperature difference, which is a reasonable proxy only where salinity
-is uniform — and in the Gulf of Maine it is not, because Scotian Shelf inflow
-is fresh enough to stratify water that is barely warmer at the surface.
+Stratification decides how much work mixing has to do. It governs a great
+deal of what plankton do. A strongly stratified column keeps a surface bloom
+in the light and cuts it off from nutrients below, while a weakly stratified
+one lets both mix. \code{vertical_gradient()} approximates the same idea with a
+temperature difference. That is a reasonable proxy only where salinity is
+uniform. In the Gulf of Maine it is not. Scotian Shelf inflow is fresh
+enough to stratify water that is barely warmer at the surface.
 }
 \section{Getting the two levels}{
 
-Two routes, depending on the source.
+There are two routes, depending on the source.
 
 \code{datamatch::accessCopernicus()} takes a \code{depth} argument and returns one
-level per call, so a second call at a different depth gives the deeper level
-and the two are joined as columns on the same points:
+level per call. A second call at a different depth gives the deeper level.
+The two are joined as columns on the same points:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{surface <- datamatch::accessCopernicus(vars = c("SST", "SSS"), depth = c(0, 1), ...)
 deep    <- datamatch::accessCopernicus(vars = c("SST", "SSS"), depth = c(90, 100), ...)
 }\if{html}{\out{</div>}}
 
 \code{accessHYCOM()} and \code{accessFVCOM()} instead serve the bottom as named
-variables, \code{BOTT} and \code{BOTS} beside \code{SST} and \code{SSS}, so one fetch carries
-both levels and the second depth is the water depth rather than a chosen
-one. That makes a surface-to-bottom \strong{density} difference available, where a
-surface-and-bottom fetch from Copernicus gives a temperature difference only:
-Copernicus serves \code{bottomT} but no bottom salinity.
+variables, \code{BOTT} and \code{BOTS} beside \code{SST} and \code{SSS}. One fetch then carries
+both levels. The second depth is the water depth rather than a chosen one.
+That makes a surface-to-bottom \strong{density} difference available. A
+surface-and-bottom fetch from Copernicus gives a temperature difference
+only. Copernicus serves \code{bottomT} but no bottom salinity.
 
-The water depth differs from cell to cell, so for a bottom level \code{depths}
-takes the name of a column holding each row's depth in metres in place of a
-number: \code{depths = c(0.494, "BOTTOM_DEPTH")}, or \code{list(0.494, "BOTTOM_DEPTH")}.
-The column is whatever water depth was joined to the points (from the model's
-own bathymetry, ideally, so it matches the level the bottom values came
-from). A single number would give every cell the same layer thickness, and
-\eqn{N^2} would be off by the ratio of the true to the assumed thickness:
-twice its value in 50 m of water against an assumed 100 m.
+The water depth differs from cell to cell. For a bottom level \code{depths} takes
+the name of a column holding each row's depth in metres in place of a
+number, as in \code{depths = c(0.494, "BOTTOM_DEPTH")} or \code{list(0.494, "BOTTOM_DEPTH")}. The column is whatever water depth was joined to the
+points, ideally from the model's own bathymetry so that it matches the level
+the bottom values came from. A single number would give every cell the same
+layer thickness. \eqn{N^2} would then be off by the ratio of the true
+thickness to the assumed one. In 50 m of water against an assumed 100 m it
+would come back at twice its value.
 
 Either way, compute a density for each level with \code{\link[=potential_density]{potential_density()}} and
 pass both here.
 }
 
-\section{What a two-level estimate is and is not}{
+\section{What a two-level estimate describes}{
 
-It is a \strong{bulk} stratification over the layer between the two depths, not a
-profile. Where a sharp pycnocline sits between the levels, the true peak
-\eqn{N^2} at that interface is far larger than the layer average reported
-here, and the depth of the peak is invisible.
+The result is a \strong{bulk} stratification over the layer between the two
+depths rather than a profile. Where a sharp pycnocline sits between the
+levels, the true peak \eqn{N^2} at that interface is far larger than the
+layer average reported here. The depth of the peak is invisible.
 
-The choice of levels therefore does much of the work, and the trap is the
-mixed layer. If the two straddle its base, \eqn{N^2} is dominated by how much
+The choice of levels does much of the work. The trap is the mixed layer.
+Where the two levels straddle its base, \eqn{N^2} is dominated by how much
 of the well-mixed layer was included rather than by the stratification
-itself, and it will vary through the season for that reason alone. Compare
-the levels against \code{MLD} before reading a seasonal cycle into the result.
+itself. That alone makes it vary through the season. Be sure to compare the
+levels against \code{MLD} before reading a seasonal cycle into the result.
 
 Negative values are returned rather than suppressed. They mean denser water
-sits above lighter, which is genuine convective instability in winter and
-otherwise usually a sign that the two levels are not what you think.
+sits above lighter water. That is genuine convective instability in winter.
+Otherwise it is usually a sign that the two levels are not the ones
+intended.
 }
 
 \examples{

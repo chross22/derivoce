@@ -15,36 +15,36 @@ constant within each time step}
 }
 \value{
 a data frame with \code{YEAR}, \code{MONTH}, \code{DAY} and one column per index,
-one row per time step, ordered by date. Not an \code{sf} object: an index has no
-location
+one row per time step, ordered by date. It is not an \code{sf} object, since an
+index has no location
 }
 \description{
 Several functions here compute \strong{one value per time step} and broadcast it
-onto every row, so the object keeps its shape and can carry on down a pipe:
-\code{\link[=box_anomaly]{box_anomaly()}}, \code{\link[=section_transport]{section_transport()}}, \code{\link[=eastern_gom_salinity]{eastern_gom_salinity()}},
+onto every row, so that the object keeps its shape and can carry on down a
+pipe. \code{\link[=box_anomaly]{box_anomaly()}}, \code{\link[=section_transport]{section_transport()}}, \code{\link[=eastern_gom_salinity]{eastern_gom_salinity()}},
 \code{\link[=northeast_channel_inflow]{northeast_channel_inflow()}} and the rest of the region-scale indices all
-behave this way. That is right for modelling, where the covariate has to line
-up with the observations, and wrong for almost everything else. Plotting a
-22-year monthly index from a broadcast column means plotting each value a few
-thousand times; writing one out means exporting a file mostly made of
-repetition.
+behave this way. That shape is right for modelling, where the covariate has
+to line up with the observations. It is wrong for almost everything else.
+Plotting a 22-year monthly index from a broadcast column means plotting each
+value a few thousand times. Writing one out means exporting a file mostly
+made of repetition.
 }
 \details{
-This collapses them back: one row per time step, in date order, as a plain
-data frame.
+\code{index_series()} collapses those columns back to one row per time step, in
+date order, as a plain data frame.
 }
 \section{What it will not do}{
 
-A column that varies within a time step is a map, not an index, and
-collapsing it would silently throw away the spatial pattern and keep an
+A column that varies within a time step is a map rather than an index.
+Collapsing it would silently throw away the spatial pattern and keep an
 arbitrary one of its values. Naming such a column is an error rather than a
-quiet mean. If a summary of a map per step is what you want, that is a
-different operation and an explicit one — take the mean yourself, or use
-\code{\link[=box_anomaly]{box_anomaly()}}, which is exactly that with a region attached.
+quiet mean. A summary of a map per step is a different operation and an
+explicit one. Take the mean yourself, or use \code{\link[=box_anomaly]{box_anomaly()}}, which is
+exactly that with a region attached.
 
-With \code{vars = NULL} the constant-within-step columns are found for you, so
-passing an object through several index functions and then calling this
-returns all of them at once.
+With \code{vars = NULL} the constant-within-step columns are found on your
+behalf. Passing an object through several index functions and then calling
+\code{index_series()} returns all of them at once.
 }
 
 \examples{

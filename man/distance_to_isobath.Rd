@@ -25,8 +25,8 @@ distance_to_isobath(
 \code{env_dat} with one distance column per isobath
 }
 \description{
-Convenience wrapper on \code{\link[=distance_to_contour]{distance_to_contour()}} for depth contours, the most
-common use.
+This is a convenience wrapper on \code{\link[=distance_to_contour]{distance_to_contour()}} for depth contours.
+Those are the most common use.
 }
 \examples{
 \dontrun{

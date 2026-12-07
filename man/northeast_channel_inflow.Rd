@@ -39,42 +39,44 @@ Transport across the Northeast Channel, between Georges Bank and Browns Bank.
 Positive values are \strong{into the Gulf of Maine}.
 }
 \details{
-A separate index from \code{\link[=scotian_shelf_inflow]{scotian_shelf_inflow()}}, not a variant of it. The
-Northeast Channel is the deep connection through which slope water enters the
-Gulf, and it is the Gulf's main source of dissolved inorganic nutrients (Ramp
-et al. 1985; Townsend et al. 2015). Scotian Shelf inflow at Cape Sable is
-shallow, fresh, and nutrient-poor. The two vary independently and episodically,
-so combining them into one number would hide the contrast worth having.
+This is a separate index from \code{\link[=scotian_shelf_inflow]{scotian_shelf_inflow()}} rather than a variant
+of it. The Northeast Channel is the deep connection through which slope
+water enters the Gulf. It is the Gulf's main source of dissolved inorganic
+nutrients (Ramp et al. 1985; Townsend et al. 2015). Scotian Shelf inflow at
+Cape Sable is shallow, fresh and nutrient-poor. The two vary independently
+and episodically. Combining them into one number would hide the contrast
+worth having.
 }
-\section{A caution specific to this section}{
+\section{Depth and this section}{
 
 Ramp et al. (1985) measured the \emph{deep} flow here, below 75 m, and found
-persistent in-channel transport. Surface velocities over the same section can
-run the other way, because the channel is strongly baroclinic. An index built
-from surface currents is therefore not comparable in sign or magnitude to the
-moored estimates, and is best read as relative variability. If depth-resolved
+persistent in-channel transport. Surface velocities over the same section
+can run the other way. The channel is strongly baroclinic. An index built
+from surface currents is not comparable in sign or magnitude to the moored
+estimates. It is best read as relative variability. Where depth-resolved
 velocities are available, fetch them at channel depth and pass them here
 instead.
 }
 
-\section{How the section was chosen, and what that means}{
+\section{How the section was chosen}{
 
 The endpoints were selected \strong{in-sample}, on the same model output their
-performance is reported on. A first line was fitted to GLORYS monthly surface
-velocities for January to April 2010, keeping only lines with net transport
-into the Gulf. It held up poorly in other winters, so the search was re-run
-over all 60 months of 2008 to 2012, scored on how squarely the flow crosses
-the line, how steadily it does so month to month, and how far the flow has
-died away at the ends. The replacement was preferred also for its larger and
-more often positive winter transport (+1,688 against +456 m^2/s; 80\% of
-winters positive against 70\%), judged over the same five years.
+performance is reported on. A first line was fitted to GLORYS monthly
+surface velocities for January to April 2010, keeping only lines with net
+transport into the Gulf. It held up poorly in other winters. The search was
+re-run over all 60 months of 2008 to 2012, scored on how squarely the flow
+crosses the line, how steadily it does so month to month, and how far the
+flow has died away at the ends. The replacement was preferred also for its
+larger and more often positive winter transport (+1,688 against +456 m^2/s;
+80\% of winters positive against 70\%), judged over the same five years.
 
-The reported capture of 0.80 over 2008 to 2012 is therefore a fitted value,
-not a validation, and the sign of the index in those winters is partly a
-consequence of the selection. No out-of-sample test and no endpoint-jitter
-sensitivity band exist: they need GLORYS extracts that were not available
-(\code{docs/audit.md}, item 9). Re-run \code{docs/section-placement-diagnostics.R} on
-the period being modelled before relying on the magnitude.
+The reported capture of 0.80 over 2008 to 2012 is a fitted value rather than
+a validation. The sign of the index in those winters is partly a consequence
+of the selection. No out-of-sample test and no endpoint-jitter sensitivity
+band exist. Both need GLORYS extracts that were not available
+(\code{docs/audit.md}, item 9). Be sure to re-run
+\code{docs/section-placement-diagnostics.R} on the period being modelled before
+relying on the magnitude.
 }
 
 \section{The inflow regime is not stationary}{
@@ -84,17 +86,18 @@ al. (2022) found interannual ring activity off the Gulf tracks bottom salinity
 in the Northeast Channel, through coastal-trapped waves excited when a ring
 meets the shelf edge.
 
-Silver et al. (2023) then showed the forcing itself changed: ring formation
-nearly doubled after 2000, from about 18 a year to 33, and salinity-maximum
-intrusions onto the Northeast Shelf quadrupled, with 72\% of observed
-intrusions coinciding with a ring offshore.
+Silver et al. (2023) then showed that the forcing itself changed. Ring
+formation nearly doubled after 2000, from about 18 a year to 33.
+Salinity-maximum intrusions onto the Northeast Shelf quadrupled, with 72\% of
+observed intrusions coinciding with a ring offshore.
 
-So a long record of this index spans two regimes rather than one, and a model
-fitted across the break may be averaging over a change in the mechanism. This
-matters most for anything interannual: check whether a relationship holds
-before and after 2000 separately, rather than assuming it is stable.
+A long record of this index spans two regimes rather than one. A model
+fitted across the break may be averaging over a change in the mechanism.
+That matters most for anything interannual. Be sure to check whether a
+relationship holds before and after 2000 separately, rather than assuming it
+is stable.
 
-It also bears on interpretation. A high value here can mean the same
+The change also bears on interpretation. A high value here can mean the same
 circulation carrying more slope water because more rings are present, rather
 than the circulation itself having strengthened.
 }
@@ -104,10 +107,10 @@ than the circulation itself having strengthened.
 The section endpoints were selected on GLORYS 2008 to 2012, in the same
 period the index is judged on, with no out-of-sample test or endpoint
 sensitivity band (\code{docs/audit.md}, item 9). The result is surface transport
-per unit depth, which in this baroclinic channel can run opposite to the
-deep inflow.
+per unit depth. In this baroclinic channel it can run opposite to the deep
+inflow.
 
-Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+Improvements are welcome. See \code{\link[=experimental_functions]{experimental_functions()}}.
 }
 
 \examples{

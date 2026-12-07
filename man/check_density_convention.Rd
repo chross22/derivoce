@@ -12,12 +12,12 @@ check_density_convention(shallow, deep, shallow_name, deep_name)
 \item{shallow_name, deep_name}{their column names, for the message}
 }
 \value{
-\code{NULL}, invisibly; stops if the conventions are mixed
+\code{NULL}, invisibly. The function stops if the conventions are mixed
 }
 \description{
 Full density sits near 1025 kg/m^3 and sigma-theta near 25. Within a real
-column the two levels differ by a few kg/m^3 at most, so a difference above
-100 means one level is on each convention. The resulting N^2 would be
-positive and some 300 times too large, which no other check would catch.
+column the two levels differ by a few kg/m^3 at most. A difference above 100
+means one level is on each convention. The resulting N^2 would be positive
+and some 300 times too large. No other check would catch it.
 }
 \keyword{internal}

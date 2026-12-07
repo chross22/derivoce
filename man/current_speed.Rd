@@ -20,20 +20,20 @@ as datamatch's access functions return}
 \code{env_dat} with a current speed column added, in the units of \code{u}/\code{v}
 }
 \description{
-The magnitude of the horizontal velocity vector, \code{sqrt(u^2 + v^2)}. Reproduces
-the \code{uv} covariate of Ross et al. (2023).
+The speed returned is the magnitude of the horizontal velocity vector,
+\code{sqrt(u^2 + v^2)}. It reproduces the \code{uv} covariate of Ross et al. (2023).
 }
 \details{
-Their \code{uv_grad} is the spatial derivative of \emph{that speed field}, not of the
-velocity components, so it is two steps:
+Their \code{uv_grad} is the spatial derivative of \emph{that speed field} rather than
+of the velocity components. It takes two steps:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{env <- current_speed(env)                    # uv
 env <- horizontal_gradient(env, "speed")     # uv_grad
 }\if{html}{\out{</div>}}
 
-The order matters. Differentiating \code{u} and \code{v} separately and combining
-afterwards gives a different quantity: speed is a non-linear function of the
-components, so the gradient of the speed is not the speed of the gradients.
+The order matters. Differentiating \code{u} and \code{v} separately and combining them
+afterwards gives a different quantity. Speed is a non-linear function of the
+components. The gradient of the speed is not the speed of the gradients.
 }
 \examples{
 \dontrun{

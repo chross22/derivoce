@@ -13,10 +13,10 @@ regular_steps(steps)
 \code{TRUE} if the spacing is regular, or there are fewer than three steps
 }
 \description{
-Evenly spaced in time, or in calendar months when every step falls on the
-same day and hour of its month: a monthly record is regular though its
-months differ in length. Every gap must equal the first: \code{\link[=is_regular]{is_regular()}}
-would not do, since it accepts a lattice with missing rows, and a missing
-step is exactly the irregularity that matters here.
+Steps count as regular when they are evenly spaced in time, or in calendar
+months when every step falls on the same day and hour of its month, so that
+a monthly record is regular although its months differ in length. Every gap
+must equal the first. \code{\link[=is_regular]{is_regular()}} would not do here. It accepts a lattice
+with missing rows. A missing step is exactly the irregularity that matters.
 }
 \keyword{internal}

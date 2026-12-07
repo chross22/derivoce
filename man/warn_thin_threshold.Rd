@@ -17,8 +17,9 @@ warn_thin_threshold(values, groups, percentile)
 invisible \code{NULL}
 }
 \description{
-Counts the values present in each group, not its rows, and warns on the
-thinnest group that has any: a cell whose later years are all \code{NA} still has
-a row for every month, but its threshold rests only on what is left.
+The values present in each group are counted rather than its rows. The
+warning is raised on the thinnest group that has any. For example, a cell
+whose later years are all \code{NA} still has a row for every month, but its
+threshold rests only on what is left.
 }
 \keyword{internal}

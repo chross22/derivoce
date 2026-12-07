@@ -24,7 +24,7 @@ as datamatch's access functions return}
 \item{var}{the covariate whose gradient defines a front}
 
 \item{threshold}{gradient magnitude at or above which a cell is frontal. When
-\code{NULL}, taken from \code{quantile}}
+it is \code{NULL}, the cutoff is taken from \code{quantile}}
 
 \item{quantile}{quantile of the gradient used as the threshold}
 
@@ -41,63 +41,67 @@ cutoff per time step}
 \item{name}{name for the new column}
 
 \item{min_gradient}{floor on the frontal cutoff, in units of \code{var} per
-\code{per}. \code{NULL} (the default) uses 1.5 times the median gradient when the
-cutoff comes from \code{quantile}; \code{0} gives the plain quantile rule}
+\code{per}. \code{NULL}, the default, uses 1.5 times the median gradient when the
+cutoff comes from \code{quantile}, and \code{0} gives the plain quantile rule}
 }
 \value{
 \code{env_dat} with a frequency column between 0 and 1
 }
 \description{
-The fraction of time steps in which a cell's own gradient was sharp enough to
-count as a front. Where \code{\link[=distance_to_front]{distance_to_front()}} asks how far the nearest front
-was at one moment, this asks how reliably a front sits in this place at all.
+The frequency returned is the fraction of time steps in which a cell's own
+gradient was sharp enough to count as a front. Where \code{\link[=distance_to_front]{distance_to_front()}}
+asks how far the nearest front was at one moment, \code{front_frequency()} asks
+how reliably a front sits in this place at all.
 }
 \details{
 The distinction matters because fronts move. A cell that is frontal in one
-step out of twenty happened to catch a passing filament; a cell that is
-frontal in fifteen sits on a persistent feature — a shelf-break front, a tidal
-mixing front, the edge of a plume — and those are the ones that aggregate
-plankton reliably enough for a predator to learn. An instantaneous distance
-cannot tell the two apart, and averaging distance over time does not either,
-because a cell can be near a different transient front every step.
+step out of twenty happened to catch a passing filament. A cell that is
+frontal in fifteen sits on a persistent feature such as a shelf-break front,
+a tidal mixing front or the edge of a plume. Those are the cells that
+aggregate plankton reliably enough for a predator to learn them. An
+instantaneous distance cannot tell the two apart. Averaging distance over
+time does not either. A cell can be near a different transient front in
+every step.
 }
 \section{Choosing the threshold}{
 
-Inherited from \code{\link[=distance_to_front]{distance_to_front()}}, and the choice matters more here. With
-\code{scope = "record"} one cutoff applies throughout, so frequency reflects both
-how often a front is present and whether this part of the domain is gradient-
-rich at all. With \code{scope = "step"} each step is cut at its own quantile, so a
-fixed fraction of cells is frontal in every step and frequency becomes purely
-about location. The second is usually what "persistence" is meant to mean.
+The threshold is inherited from \code{\link[=distance_to_front]{distance_to_front()}}. The choice matters
+more here. With \code{scope = "record"} one cutoff applies throughout. Frequency
+then reflects both how often a front is present and whether this part of the
+domain is gradient-rich at all. With \code{scope = "step"} each step is cut at
+its own quantile. A fixed fraction of cells is then frontal in every step,
+and frequency becomes purely a matter of location. The second is usually
+what persistence is meant to mean.
 
-The quantile cutoff is raised to the same floor as in \code{\link[=distance_to_front]{distance_to_front()}}:
-by default 1.5 times the median gradient over the scope, so a step whose
-field is a smooth ramp, with no gradient standing out, has no frontal cell
-rather than a fixed fraction of them. \code{min_gradient} sets an absolute floor
-instead, and \code{min_gradient = 0} gives the plain quantile rule.
+The quantile cutoff is raised to the same floor as in \code{\link[=distance_to_front]{distance_to_front()}}.
+By default that floor is 1.5 times the median gradient over the scope. A
+step whose field is a smooth ramp, with no gradient standing out from the
+background, then has no frontal cell rather than a fixed fraction of them.
+\code{min_gradient} sets an absolute floor instead. \code{min_gradient = 0} gives the
+plain quantile rule.
 }
 
 \section{The window}{
 
-\code{n = NULL}, the default, uses the whole record and gives a static map: one
+\code{n = NULL}, the default, uses the whole record and gives a static map of one
 value per cell, repeated on every step. That is a description of the domain
 rather than a covariate that varies with the observation.
 
-Giving \code{n} makes it a trailing window in the manner of \code{\link[=rolling_covariate]{rolling_covariate()}},
-so it varies through the record and can enter a model alongside conditions at
-the time. Steps where the cell's gradient is undefined — the outermost ring,
-or a missing value — are left out of the denominator rather than counted as
-not frontal.
+Giving \code{n} makes the frequency a trailing window in the manner of
+\code{\link[=rolling_covariate]{rolling_covariate()}}. It then varies through the record and can enter a
+model alongside conditions at the time. Steps where the cell's gradient is
+undefined are left out of the denominator rather than counted as not
+frontal. Those are the outermost ring and anywhere the value is missing.
 }
 
 \section{Experimental}{
 
-Shares \code{\link[=distance_to_front]{distance_to_front()}}'s plain gradient threshold, and its default
-contrast floor of 1.5 times the median gradient, a heuristic chosen on
-synthetic fields rather than calibrated against an observed front
-climatology.
+The function shares \code{\link[=distance_to_front]{distance_to_front()}}'s plain gradient threshold and its
+default contrast floor of 1.5 times the median gradient. That floor is a
+heuristic chosen on synthetic fields rather than calibrated against an
+observed front climatology.
 
-Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+Improvements are welcome. See \code{\link[=experimental_functions]{experimental_functions()}}.
 }
 
 \examples{

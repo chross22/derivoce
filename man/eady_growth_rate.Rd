@@ -31,71 +31,71 @@ span the same layer}
 \item{stratification}{name of an \eqn{N^2} column, in s^-2, as produced by
 \code{\link[=buoyancy_frequency]{buoyancy_frequency()}}}
 
-\item{per}{\code{"day"} (the default) or \code{"second"}}
+\item{per}{\code{"day"}, the default, or \code{"second"}}
 
 \item{name}{name for the new column. \code{NULL} gives \code{eady_growth} per day and
-\code{eady_growth_per_s} per second, so the name says which unit it holds and
-\code{\link[=eml_attributes]{eml_attributes()}} archives each under its own. Either name is refused for
-the other unit.}
+\code{eady_growth_per_s} per second. The name then says which unit it holds,
+and \code{\link[=eml_attributes]{eml_attributes()}} archives each one under its own. Either name is
+refused for the other unit.}
 }
 \value{
 \code{env_dat} with a growth rate column, in day^-1 or s^-1
 }
 \description{
-How fast baroclinic instability grows: the rate at which the available
-potential energy stored in tilted density surfaces is converted into eddies.
-High where a sheared, weakly stratified flow can overturn, which on this
-shelf means the shelf-break front and the edges of warm-core rings — the
-places eddies are actually generated.
+The growth rate says how fast baroclinic instability grows. That is the rate
+at which the available potential energy stored in tilted density surfaces is
+converted into eddies. It is high where a sheared, weakly stratified flow
+can overturn. On this shelf that means the shelf-break front and the edges
+of warm-core rings, the places eddies are actually generated.
 }
 \details{
-Computed in the maximum-growth-rate form of Lindzen and Farrell (1980),
-\eqn{\sigma = 0.31\,|f|\,|\partial U/\partial z| / N}, for the instability
-described by Eady (1949).
+The rate is computed in the maximum-growth-rate form of Lindzen and Farrell
+(1980), \eqn{\sigma = 0.31\,|f|\,|\partial U/\partial z| / N}, for the
+instability described by Eady (1949).
 
-\strong{Eady is a person, not a spelling of "eddy".} Eric Eady set out the model in
-1949. The collision is unlucky, because the rate named after him is precisely
-a predictor of where eddies form, so the two words look interchangeable beside
-each other and are not.
+\strong{Eady is a person rather than a spelling of "eddy".} Eric Eady set out the
+model in 1949. The collision is unlucky. The rate named after him is
+precisely a predictor of where eddies form. The two words look
+interchangeable beside each other and are not.
 }
-\section{What it needs}{
+\section{What the rate needs}{
 
-Velocities at two depths and a stratification spanning the same layer. From
-Copernicus that means two calls at different \code{depth} ranges joined as
-columns; from HYCOM it means \code{UO}/\code{VO} beside \code{UO_BOTTOM}/\code{VO_BOTTOM}, which
-arrive together. See \code{\link[=buoyancy_frequency]{buoyancy_frequency()}}, which produces the
-stratification and explains how to choose the levels.
+It needs velocities at two depths and a stratification spanning the same
+layer. From Copernicus that means two calls at different \code{depth} ranges
+joined as columns. From HYCOM it means \code{UO} and \code{VO} beside \code{UO_BOTTOM} and
+\code{VO_BOTTOM}, which arrive together. See \code{\link[=buoyancy_frequency]{buoyancy_frequency()}}, which
+produces the stratification and explains how to choose the levels.
 }
 
-\section{What it is and is not}{
+\section{What the rate describes}{
 
-An index of \strong{where and when} instability is favoured, not a prediction of
-growth. The formula assumes quasi-geostrophic scaling and uniform
-stratification through the layer, neither of which holds exactly on a shelf,
-and the 0.31 is the maximum over wavenumber rather than the rate of any
-particular disturbance. Read it as a comparative field.
+The result is an index of \strong{where and when} instability is favoured rather
+than a prediction of growth. The formula assumes quasi-geostrophic scaling
+and uniform stratification through the layer, neither of which holds exactly
+on a shelf. The 0.31 is the maximum over wavenumber rather than the rate of
+any particular disturbance. Read it as a comparative field.
 
-It is undefined where the column is not stably stratified, since \eqn{N} is
-then not a frequency. Those cells come back \code{NA} rather than as a very large
-rate, which is what dividing by a vanishing \eqn{N} would otherwise produce
-and which would look like intense instability exactly where the assumption
-has failed. A warning gives the number and share of such cells whenever there
-are any. Cells with no stratification at all (land, or missing data) are
-\code{NA} too but are not counted as unstable.
+The rate is undefined where the column is not stably stratified. \eqn{N} is
+then not a frequency. Those cells come back as \code{NA} rather than as a very
+large rate. Dividing by a vanishing \eqn{N} would otherwise produce one. It
+would look like intense instability in exactly the places where the
+assumption has failed. A warning gives the number and share of such cells
+whenever there are any. Cells with no stratification at all, which is land
+or missing data, are \code{NA} too but are not counted as unstable.
 
 The Coriolis parameter needs latitude in degrees. Points in a projected CRS
-are transformed to longitude-latitude for it, and points with no CRS are an
-error, since their second coordinate could be a northing in metres.
+are transformed to longitude-latitude for it. Points with no CRS are an
+error. Their second coordinate could be a northing in metres.
 }
 
 \section{Experimental}{
 
 Shear and stratification are bulk differences across one layer between two
-levels, so where the column is not close to two layers the rate does not
+levels. Where the column is not close to two layers the rate does not
 describe it. The quasi-geostrophic, uniform-stratification formula has not
 been checked against a resolved instability calculation on this shelf.
 
-Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+Improvements are welcome. See \code{\link[=experimental_functions]{experimental_functions()}}.
 }
 
 \examples{

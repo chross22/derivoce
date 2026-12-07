@@ -17,8 +17,10 @@ template:
 reference:
 - title: Gradients and distances
   desc: >
-    A front is where a field changes sharply, not where it is large. These
-    compute the change, and the distance to a contour or the coast.
+    The functions here measure how fast a field changes across space, through
+    depth or over time. They also measure how far each cell lies from a
+    contour or from the coast. A front is located by the size of the change
+    rather than by the value of the field. The gradient is what finds it.
   contents:
   - distance_to_contour
   - distance_to_isobath
@@ -29,8 +31,9 @@ reference:
 
 - title: Flow and density
   desc: >
-    Quantities derived from velocity and density fields by textbook formulas:
-    how fast, how deformed, how energetic, how strongly stratified.
+    Quantities are derived from velocity and density fields by textbook
+    formulas. They cover how fast the flow is, how strongly it is deformed,
+    how energetic it is and how strongly the water column is stratified.
   contents:
   - buoyancy_frequency
   - current_speed
@@ -40,8 +43,9 @@ reference:
 
 - title: Time treatments
   desc: >
-    The same field asked about over a different window: lagged by calendar
-    units, integrated, rolled, or expressed as an anomaly.
+    The functions here ask about the same field over a different window. A
+    covariate can be lagged by calendar units, integrated over a span,
+    summarised over a rolling window, or expressed as an anomaly.
   contents:
   - box_anomaly
   - cell_anomaly
@@ -51,8 +55,8 @@ reference:
 
 - title: Indices and metadata
   desc: >
-    Series assembled from the above, and the EML pieces that travel with
-    them.
+    Regional series are assembled from the covariates above. The EML pieces
+    that travel with them are built to match.
   contents:
   - derived_indices
   - eml_attributes
@@ -62,10 +66,11 @@ reference:
 
 - title: Experimental
   desc: >
-    Functions whose methods involve choices or tuning not yet validated
-    against a reference. Each help page says why under "Experimental", and
-    the first call in a session prints a note. Arguments and results may
-    change. Improvements are welcome.
+    These functions involve method choices or tuning that have not been
+    validated against a reference. Each help page gives the reason under
+    "Experimental". The first call of a function in a session prints a
+    one-line note. Arguments and results may change between releases.
+    Improvements are welcome.
   contents:
   - experimental_functions
 

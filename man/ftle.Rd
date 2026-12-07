@@ -28,43 +28,43 @@ regular lon/lat grid, containing eastward and northward velocity columns}
 \item{direction}{\code{"backward"} (attracting structures, the default) or
 \code{"forward"} (repelling structures)}
 
-\item{step_hours}{Runge-Kutta step size, in hours. Smaller is more accurate and
-slower; the default resolves a particle crossing roughly one grid cell per
-step at typical shelf speeds.}
+\item{step_hours}{Runge-Kutta step size, in hours. A smaller step is more
+accurate and slower, and the default resolves a particle crossing roughly
+one grid cell per step at typical shelf speeds.}
 
 \item{name}{name for the new column}
 }
 \value{
-\code{env_dat} with an FTLE column added, in units of 1/day. Grid-boundary
-cells and particles that leave the domain or run aground are \code{NA}. A
-particle runs aground when any of the four cells its velocity is
-interpolated from is land (\code{NA} velocity), so a single land cell is a
+\code{env_dat} with an FTLE column added, in units of 1/day.
+Grid-boundary cells and particles that leave the domain or run aground are
+\code{NA}. A particle runs aground when any of the four cells its velocity is
+interpolated from is land (\code{NA} velocity). A single land cell is a
 barrier. Steps whose window runs past either end of the record are \code{NA}
 too, which on a record of a single time step is every step.
 }
 \description{
-Measures how fast two initially neighbouring water parcels separate over an
-integration window. Ridges of high FTLE mark Lagrangian coherent structures —
-the transport barriers and convergence lines that organise surface flow.
+The exponent measures how fast two initially neighbouring water parcels
+separate over an integration window. Ridges of high FTLE mark Lagrangian
+coherent structures, the transport barriers and convergence lines that
+organise surface flow.
 }
 \details{
-The direction matters, and is the reason this takes an argument rather than
-picking one:
+The direction matters. \code{direction} is an argument rather than a fixed
+choice:
 
-\itemize{
-\item \strong{Backward} (the default) integrates into the past, so ridges are
-\emph{attracting} structures: places where water arriving from different origins
-converges. These are where buoyant particles and weak swimmers pile up, so
-this is usually the direction of interest for plankton aggregation.
-\item \strong{Forward} integrates into the future, so ridges are \emph{repelling}
-structures: barriers that neighbouring parcels straddle and are pulled
-apart by. These separate water masses rather than concentrating them.
-}
+\itemize{ \item \strong{Backward}, the default, integrates into the past. Ridges
+are then \emph{attracting} structures, the places where water arriving from
+different origins converges. These are where buoyant particles and weak
+swimmers pile up. Backward is usually the direction of interest for plankton
+aggregation. \item \strong{Forward} integrates into the future. Ridges are then
+\emph{repelling} structures, the barriers that neighbouring parcels straddle and
+are pulled apart by. These separate water masses rather than concentrating
+them. }
 
-Particles are seeded on the covariate grid at each time step, advected through
-the time-varying velocity field with a fourth-order Runge-Kutta scheme, and the
-resulting flow map is differentiated to give the Cauchy-Green strain tensor.
-The FTLE is then
+Particles are seeded on the covariate grid at each time step and advected
+through the time-varying velocity field with a fourth-order Runge-Kutta
+scheme. The resulting flow map is differentiated to give the Cauchy-Green
+strain tensor. The FTLE is then
 
 \deqn{\sigma = \frac{1}{|T|} \ln \sqrt{\lambda_{max}(C)}}
 
@@ -73,28 +73,28 @@ where \eqn{\lambda_{max}(C)} is the largest eigenvalue of the strain tensor and
 }
 \section{Values of zero}{
 
-\eqn{\lambda_{max}} is clamped to at least 1 before the logarithm, so the
-FTLE is never negative. \eqn{\lambda_{max} < 1} means a neighbourhood was
-compressed in every direction over the window, which a divergence-free flow
-cannot do but a surface flow with convergence can. That is a real result,
-but it is not an exponential separation rate, and it is reported as 0. A
-zero therefore means "no net separation", and covers both no deformation
-and net contraction. Where convergence itself is the question,
-\code{\link[=flow_deformation]{flow_deformation()}} gives the divergence directly.
+\eqn{\lambda_{max}} is clamped to at least 1 before the logarithm. The FTLE
+is never negative. \eqn{\lambda_{max} < 1} means a neighbourhood was
+compressed in every direction over the window. A divergence-free flow cannot
+do that. A surface flow with convergence can. That is a real result. It is
+not an exponential separation rate. It is reported as 0. A zero means no net
+separation. It covers both no deformation and net contraction. Where
+convergence itself is the question, \code{\link[=flow_deformation]{flow_deformation()}} gives the
+divergence directly.
 }
 
 \section{Choosing an integration time}{
 
-\code{integration_days} sets the scale of structure resolved: too short and no
-separation has accumulated, too long and the ridges blur as particles wander
-far from where they started. For mesoscale ocean features, days to a few weeks
-is the usual range.
+\code{integration_days} sets the scale of structure the result resolves. Too
+short a window accumulates no separation. Too long a window blurs the ridges
+as particles wander far from where they started. For mesoscale ocean
+features, days to a few weeks is the usual range.
 
-Note that monthly-mean velocity fields, which is what
-\code{datamatch::accessCopernicus()} returns for a \code{P1M} product, have already averaged
-away the eddies that generate the sharpest structures. FTLE computed from
-monthly means is a real diagnostic of the mean circulation, but it is not the
-same quantity as FTLE from daily or hourly fields, and its ridges are
+Note that monthly-mean velocity fields have already averaged away the eddies
+that generate the sharpest structures. Those are what
+\code{datamatch::accessCopernicus()} returns for a \code{P1M} product. FTLE computed
+from monthly means is a real diagnostic of the mean circulation. It is not
+the same quantity as FTLE from daily or hourly fields. Its ridges are
 correspondingly smoother. Prefer a daily (\code{P1D}) product where the choice
 exists.
 }
@@ -103,11 +103,12 @@ exists.
 
 Trajectories are integrated through the gridded velocity with a fixed
 \code{step_hours}, bilinear interpolation, and land and the record ends as
-barriers (\code{docs/audit.md}, items 2 and 50 to 52), and net contraction is
-reported as zero (see "Values of zero"). It is checked against an analytic
-strain field, not against a reference implementation on real data.
+barriers (\code{docs/audit.md}, items 2 and 50 to 52). Net contraction is
+reported as zero (see "Values of zero"). The method is checked against an
+analytic strain field rather than against a reference implementation on real
+data.
 
-Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+Improvements are welcome. See \code{\link[=experimental_functions]{experimental_functions()}}.
 }
 
 \examples{

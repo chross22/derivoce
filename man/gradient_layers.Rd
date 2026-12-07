@@ -12,7 +12,8 @@ gradient_layers(layer, per = "km")
 \item{per}{distance unit, \code{"km"} or \code{"m"}}
 }
 \value{
-a three-layer \code{SpatRaster}: magnitude, eastward, northward
+a three-layer \code{SpatRaster} holding the magnitude, the eastward
+component and the northward component
 }
 \description{
 Gradient magnitude and components of a single raster layer

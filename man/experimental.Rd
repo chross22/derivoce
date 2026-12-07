@@ -14,8 +14,8 @@ experimental(name)
 \code{derivoce_experimental} the first time per session
 }
 \description{
-Called first thing in each experimental function. Only the call the user
-made is announced: an experimental function used inside another, as
+The note is raised first thing in each experimental function. Only the call
+the user made is announced. An experimental function used inside another, as
 \code{\link[=scotian_shelf_inflow]{scotian_shelf_inflow()}} uses \code{\link[=section_transport]{section_transport()}}, adds nothing to the
 note its caller already gave.
 }

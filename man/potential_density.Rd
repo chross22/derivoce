@@ -30,45 +30,46 @@ absolute density}
 \code{env_dat} with a density column, in kg/m^3
 }
 \description{
-Density is what stratification, mixing and buoyancy actually depend on, and
-temperature alone is a poor stand-in for it wherever salinity varies. The
-Gulf of Maine is one of those places: Scotian Shelf inflow arrives cold \emph{and}
-fresh, and the two pull the density in opposite directions, so a cold anomaly
-can be either denser or lighter than the water it displaces depending on how
+Density is what stratification, mixing and buoyancy depend on. Temperature
+alone is a poor stand-in for it wherever salinity varies. The Gulf of Maine
+is one of those places. Scotian Shelf inflow arrives cold \emph{and} fresh. The
+two properties pull the density in opposite directions. A cold anomaly can
+be either denser or lighter than the water it displaces, depending on how
 fresh it is.
 }
 \details{
-Uses the UNESCO (1983) equation of state at one atmosphere. Copernicus
-\code{thetao} is already a potential temperature, so applying it here gives
-potential density directly, conventionally reported as sigma-theta: density
-in kg/m^3 minus 1000.
+The UNESCO (1983) equation of state at one atmosphere is used. Copernicus
+\code{thetao} is already a potential temperature. Applying that equation here
+gives potential density directly. It is conventionally reported as
+sigma-theta, which is density in kg/m^3 minus 1000.
 
-"One atmosphere" describes the \emph{pressure} the density is referenced to, not
-the depth the temperature and salinity came from. Potential density is
-exactly the quantity you want for water sampled at depth — it is what that
-water would weigh if brought to the surface, which is what makes two levels
-comparable. \code{datamatch::accessCopernicus()} takes a \code{depth} argument, so this
-applies to any level, and \code{\link[=buoyancy_frequency]{buoyancy_frequency()}} uses two of them.
+"One atmosphere" describes the \emph{pressure} the density is referenced to
+rather than the depth the temperature and salinity came from. Potential
+density is the quantity wanted for water sampled at depth. It is what that
+water would weigh if brought to the surface. That is what makes two levels
+comparable. \code{datamatch::accessCopernicus()} takes a \code{depth} argument. The
+calculation applies to any level. \code{\link[=buoyancy_frequency]{buoyancy_frequency()}} uses two of them.
 }
-\section{What it is not}{
+\section{Potential density and in-situ density}{
 
-This is the density a parcel would have if brought to the surface. It is the
-right quantity for comparing water masses and for deciding what floats over
-what, and it deliberately ignores pressure, so it is \strong{not} in-situ density
-and should not be used where the compressibility of deep water matters.
+The column returned is the density a parcel would have if brought to the
+surface. It is the right quantity for comparing water masses and for
+deciding what floats over what. It deliberately ignores pressure. It is
+\strong{not} in-situ density and should not be used where the compressibility of
+deep water matters.
 
 Applying it to a temperature that is not a potential temperature gives
-in-situ surface density instead, which is the same number at the surface and
+in-situ surface density instead. That is the same number at the surface and
 increasingly wrong with depth.
 }
 
 \section{Range}{
 
 The polynomial is fitted over roughly -2 to 40 degrees C and 0 to 42 PSU.
-Outside that it still returns a number, and that number is an extrapolation
-of a fit rather than a density, so values beyond the range are warned about.
-Fresh water from a river mouth and ice-melt surface layers are the usual
-culprits.
+Outside that range it still returns a number. That number is an
+extrapolation of a fit rather than a density. Values beyond the range are
+warned about. Fresh water from a river mouth and ice-melt surface layers are
+the usual causes.
 }
 
 \examples{

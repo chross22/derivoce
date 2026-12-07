@@ -15,23 +15,23 @@ a data frame of custom unit declarations, with no rows if every unit
 used is standard
 }
 \description{
-EML validates against a fixed dictionary, and a unit outside it must be
-declared as a \code{customUnit} or the document fails validation. Several
-quantities in this package are outside it, so this returns the declarations
-for whichever ones an attribute table actually used.
+EML validates against a fixed dictionary. A unit outside it must be declared
+as a \code{customUnit} or the document fails validation. Several quantities in
+this package are outside it. The declarations returned here are those for
+whichever units an attribute table actually used.
 }
 \details{
-Each row carries what EML requires of a custom unit: an \code{id} matching the
-\code{unit} in the attribute table, the \code{unitType} it belongs to, the SI unit it
-derives from, the multiplier to reach SI, and a description.
+Each row carries what EML requires of a custom unit. That is an \code{id}
+matching the \code{unit} in the attribute table, the \code{unitType} it belongs to,
+the SI unit it derives from, the multiplier to reach SI and a description.
 
 A derived unit composed from a source unit and a denominator, such as
 \code{metersPerSecondPerKilometer} for a velocity gradient, is declared too. Its
 \code{unitType}, \code{parentSI} and \code{multiplierToSI} are given where the quotient is
-a unit EML defines (a velocity gradient is a frequency) and are \code{NA}
+a unit EML defines, as a velocity gradient is a frequency. They are \code{NA}
 otherwise. A unit that is neither standard nor known here, such as one
-passed in \code{units} for a column of your own, is warned about, because it
-must be declared by hand.
+passed in \code{units} for a column of your own, is warned about. It must be
+declared by hand.
 }
 \examples{
 \dontrun{

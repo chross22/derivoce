@@ -12,8 +12,8 @@ resolve_depths(env_dat, depths)
 \item{depths}{a length-2 vector or list}
 }
 \value{
-list of \code{shallow} and \code{deep}, each a number or a per-row vector, and
-\code{per_row}, whether either came from a column
+list of \code{shallow} and \code{deep}, each a number or a per-row vector,
+together with \code{per_row}, which says whether either came from a column
 }
 \description{
 \code{c(0, "BOTTOM_DEPTH")} arrives as a character vector, so a level that is not

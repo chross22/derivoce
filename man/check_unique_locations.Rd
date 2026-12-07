@@ -19,9 +19,9 @@ invisibly \code{NULL}; called for the error
 }
 \description{
 Every derivation here assumes one row per location and time step. Matching
-by location then keeps an arbitrary one of the duplicates -- \code{match()} keeps
-the first, and rasterizing keeps the last -- so the result depends on row
-order and nothing says so. Long-format data holding several depth levels is
-the usual cause; a fetch bound to itself twice is another.
+by location otherwise keeps an arbitrary one of the duplicates. \code{match()}
+keeps the first, and rasterizing keeps the last. The result then depends on
+row order. Nothing in the output says so. Long-format data holding several
+depth levels is the usual cause. A fetch bound to itself twice is another.
 }
 \keyword{internal}

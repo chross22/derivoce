@@ -23,8 +23,8 @@ as datamatch's access functions return}
 \item{var}{the covariate to examine, typically sea surface temperature}
 
 \item{percentile}{threshold percentile, between 0 and 1. Hobday et al. use
-0.9 for heatwaves; the cold-spell equivalent is 0.1, which \code{direction}
-applies for you}
+0.9 for heatwaves, and the cold-spell equivalent is 0.1, which \code{direction}
+applies on your behalf}
 
 \item{min_steps}{shortest run of consecutive steps counted as an event. Use
 5 on daily data for the published definition}
@@ -49,82 +49,80 @@ years only (inclusive) and apply them to every step, e.g.
 \code{env_dat} with one column per requested measure
 }
 \description{
-Flags periods when a cell was unusually warm — or unusually cold — for the
-time of year, and measures how unusual and for how long. Follows the
-definition of Hobday et al. (2016): a threshold set by a high percentile of
-the cell's own seasonally varying climatology, an event being a run of
-consecutive steps above it, and an intensity measured from the climatology
-rather than from the threshold.
+Periods when a cell was unusually warm for the time of year are flagged, or
+unusually cold ones with \code{direction = "cold"}. How unusual they were and for
+how long is measured. The definition followed is that of Hobday et al.
+(2016). The threshold is set by a high percentile of the cell's own
+seasonally varying climatology. An event is a run of consecutive steps above
+it. The intensity is measured from the climatology rather than from the
+threshold.
 }
 \details{
-The Gulf of Maine is one of the fastest-warming shelf seas on record, so
-whether an animal was there in an ordinary summer or a heatwave summer is
+The Gulf of Maine is one of the fastest-warming shelf seas on record.
+Whether an animal was there in an ordinary summer or a heatwave summer is
 often a more useful covariate than the temperature itself.
 }
 \section{What each measure is}{
 
 \itemize{
-\item \strong{event} is \code{TRUE} where the cell is in an event that met \code{min_steps}.
-\item \strong{intensity} is the departure from the climatological mean, in the units
-of \code{var}, and is \code{NA} outside an event. Measured from the climatology, not
-from the threshold, so it is comparable between cells whose thresholds
-differ.
-\item \strong{category} is 1 to 4 — moderate, strong, severe, extreme — from how many
-multiples of the threshold's excess over the climatology the event reaches
-at its peak, as in Hobday et al. (2018). It is a property of the event,
-repeated on every row belonging to it, so a step on an event's shoulder
-carries the category of the peak.
-\item \strong{duration} is the length of the event in time steps, repeated on every
-row belonging to it.
-\item \strong{cumulative} is the summed intensity over the whole event, which
-distinguishes a long mild event from a short violent one. It has the sign
-of \code{intensity}, so it is negative for a cold spell.
+\item \strong{event} is \code{TRUE} where the cell is in an event that met \code{min_steps}. *
+\strong{intensity} is the departure from the climatological mean, in the units of
+\code{var}, and is \code{NA} outside an event. It is measured from the climatology
+rather than from the threshold. It is comparable between cells whose
+thresholds differ. * \strong{category} is 1 to 4, for moderate, strong, severe
+and extreme. It comes from how many multiples of the threshold's excess over
+the climatology the event reaches at its peak, as in Hobday et al. (2018).
+It is a property of the event, repeated on every row belonging to it. A step
+on an event's shoulder carries the category of the peak. * \strong{duration} is
+the length of the event in time steps, repeated on every row belonging to
+it. * \strong{cumulative} is the summed intensity over the whole event. It
+distinguishes a long mild event from a short violent one. It has the sign of
+\code{intensity} and is negative for a cold spell.
 }
 }
 
-\section{Time steps, not days}{
+\section{Time steps rather than days}{
 
 Hobday et al. define an event as five or more consecutive \strong{days}. This
-works in whatever step the data is in, because datamatch's access functions
-serve monthly, daily and sub-daily archives alike. On daily data
-\code{min_steps = 5} and \code{max_gap = 2} give the published event rule: runs of at
-least five exceeding days are found first, and two such runs separated by
-two days or fewer are then joined into one event, the days between included.
-Two short runs never add up to an event, however close together. The
-threshold they are applied to still differs from the published one (see
-"Departures from Hobday et al."). On monthly data these settings mean
-something else — five consecutive months is a far rarer and larger thing —
-so the defaults here are deliberately permissive and the choice is left to
+function works in whatever step the data is in. datamatch's access functions
+serve monthly, daily and sub-daily archives alike. On daily data \code{min_steps = 5} and \code{max_gap = 2} give the published event rule. Runs of at least five
+exceeding days are found first. Two such runs separated by two days or fewer
+are then joined into one event, with the days between included. Two short
+runs never add up to an event, however close together they are. The
+threshold they are applied to still differs from the published one, as
+"Departures from Hobday et al." sets out. On monthly data these settings
+mean something else. Five consecutive months is a far rarer and larger
+thing. The defaults here are deliberately permissive. The choice is left to
 you.
 
-Runs are counted in \strong{calendar time}, not in positions in the data. The
-record's step is read from the time columns -- the smallest spacing between
-its steps, in hours on a sub-daily record, days on a daily one and months on
-a monthly one -- and two steps are consecutive only when one falls exactly
-that far after the other, by the same calendar arithmetic as
+Runs are counted in \strong{calendar time} rather than in positions in the data.
+The record's step is read from the time columns as the smallest spacing
+between its steps. That is hours on a sub-daily record, days on a daily one
+and months on a monthly one. Two steps are consecutive only when one falls
+exactly that far after the other, by the same calendar arithmetic as
 \code{\link[=lag_covariate]{lag_covariate()}}.
 
-So a missing step splits an event, whether one cell lacks it or the whole
-record does: nothing shows the cell stayed warm through a step with no value.
-The pieces either side are separate events, each kept if it meets
-\code{min_steps}, and \code{max_gap} never bridges a missing step. Duration is
-therefore always a span of consecutive steps in time.
+A missing step splits an event, whether one cell lacks it or the whole
+record does. Nothing shows that the cell stayed warm through a step with no
+value. The pieces either side are separate events, each kept if it meets
+\code{min_steps}. \code{max_gap} never bridges a missing step. Duration is always a
+span of consecutive steps in time.
 }
 
-\section{Why it needs a long series}{
+\section{Why a long series is needed}{
 
-A 90th percentile taken over three values is the largest of the three, and
-every third step will then be a heatwave. The published definition uses a
-30-year baseline. This warns when the groups behind the threshold are too
-thin for the percentile to mean anything, but it cannot tell you that a
-10-year baseline is short for your purpose.
+A 90th percentile taken over three values is the largest of the three. Every
+third step will then be a heatwave. The published definition uses a 30-year
+baseline. The function warns when the groups behind the threshold are too
+thin for the percentile to mean anything. It cannot say whether a 10-year
+baseline is short for a particular purpose.
 
-By default the climatology is computed from the whole series, so a warming
-trend within it raises the threshold and later heatwaves are measured
-against a warmer baseline: events are relative to the period as a whole.
-\code{baseline} fixes the climatology and threshold to a span of years instead,
-as Hobday et al. recommend, and applies them to every step. The warning
-then counts the values in the baseline years only.
+By default the climatology is computed from the whole series. A warming
+trend within it raises the threshold, and later heatwaves are measured
+against a warmer baseline. That makes events relative to the period as a
+whole. \code{baseline} fixes the climatology and threshold to a span of years
+instead, as Hobday et al. recommend, and applies them to every step. The
+warning then counts the values in the baseline years only.
 }
 
 \section{Departures from Hobday et al.}{
@@ -134,31 +132,29 @@ then counts the values in the baseline years only.
 cell and calendar month, a step function through the year. Hobday et al.
 pool each day of the year with the days within 5 either side (an 11-day
 window) across the baseline years, and smooth the result with a 31-day
-moving average. On daily data the threshold here therefore jumps at month
-boundaries, and a step near the end of a month is judged against the
-whole month's values.
-\item \strong{Baseline length.} The published definition asks for at least 30 years.
-Nothing here requires it: a short record only warns when the percentile
-rests on too few values.
-\item \strong{Steps, not days.} \code{min_steps} and \code{max_gap} count the record's own
-step. See "Time steps, not days".
-\item \strong{Gaps.} A step missing from a cell ends its event. The reference
+moving average. On daily data the threshold here jumps at month boundaries.
+A step near the end of a month is judged against the whole month's values. *
+\strong{Baseline length.} The published definition asks for at least 30 years.
+Nothing here requires it. A short record only warns when the percentile
+rests on too few values. * \strong{Steps rather than days.} \code{min_steps} and
+\code{max_gap} count the record's own step. See "Time steps rather than days". *
+\strong{Gaps.} A step missing from a cell ends its event. The reference
 implementation interpolates short gaps in the temperature series first.
 }
 
-The event rule (minimum duration, then joining), the category at the
-event's peak, and a fixed baseline follow the published definition.
+The event rule (minimum duration, then joining), the category at the event's
+peak and a fixed baseline all follow the published definition.
 }
 
 \section{Experimental}{
 
-It departs from Hobday et al. (2016): the climatology and threshold are
-monthly step functions rather than a smoothed 11-day day-of-year window, no
-minimum baseline length is enforced, and gaps are not interpolated (see
-"Departures from Hobday et al." and \code{docs/audit.md}, item 11). It has not
-been checked against the reference implementation.
+The implementation departs from Hobday et al. (2016) in three ways. The
+climatology and threshold are monthly step functions rather than a smoothed
+11-day day-of-year window. No minimum baseline length is enforced. Gaps are
+not interpolated (see "Departures from Hobday et al." and \code{docs/audit.md},
+item 11). It has not been checked against the reference implementation.
 
-Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+Improvements are welcome. See \code{\link[=experimental_functions]{experimental_functions()}}.
 }
 
 \examples{

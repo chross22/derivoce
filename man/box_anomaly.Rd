@@ -21,13 +21,13 @@ as datamatch's access functions return}
 
 \item{box}{named list with \code{xmin}, \code{xmax}, \code{ymin}, \code{ymax}, in degrees}
 
-\item{reference}{\code{"climatology"} (the default) removes each cell's own mean
+\item{reference}{\code{"climatology"}, the default, removes each cell's own mean
 per calendar month, so only departures from the usual conditions for that
-month survive. \code{"record"} removes each cell's mean over the whole series,
-leaving the seasonal cycle in. \code{"none"} returns the box mean of the values
-themselves, which does move with coverage. A climatology needs several
-years: a cell's calendar month seen only once is its own mean, so its
-anomaly is exactly zero and the function warns.}
+month survive. \code{"record"} removes each cell's mean over the whole series
+and leaves the seasonal cycle in. \code{"none"} returns the box mean of the
+values themselves, which does move with coverage. A climatology needs
+several years. A cell's calendar month seen only once is its own mean. Its
+anomaly is then exactly zero. The function warns.}
 
 \item{name}{name for the new column}
 
@@ -39,31 +39,33 @@ Below it the step is \code{NA}. A step with no cells at all is always \code{NA}}
 \code{env_dat} with an anomaly column added, in the units of \code{var}
 }
 \description{
-Takes each cell's departure from its own reference, then averages those
-departures over a lon/lat box in each time step. The result is \strong{one number
-per time step}, broadcast to every row, so it behaves like a climate index
-rather than a map.
+Each cell's departure from its own reference is taken. Those departures are
+then averaged over a lon/lat box in each time step. The result is \strong{one
+number per time step}, broadcast to every row. It behaves like a climate
+index rather than a map.
 }
 \details{
 The order matters when cells come and go. Averaging the values first and
 subtracting afterwards turns a change in which cells were observed into a
-change in the index: a box of a 30 PSU cell and a 34 PSU cell reads fresh in
-any month the 34 cell is missing. Averaging departures does not, because a
-missing cell removes its anomaly from the mean, not its level. Steps where
-too few cells were observed to stand for the box are \code{NA}; see
-\code{min_coverage}.
+change in the index. For example, a box of a 30 PSU cell and a 34 PSU cell
+reads fresh in any month the 34 cell is missing. Averaging departures does
+not. A missing cell removes its anomaly from the mean rather than its level.
+Steps where too few cells were observed to stand for the box are \code{NA}, as
+\code{min_coverage} sets out.
 
-This is the simplest of the region-scale indices and often the most robust.
-It asks whether conditions in a place were unusual, without needing velocities
-or endmembers, so it survives on products where the other methods cannot run.
+\code{box_anomaly()} is the simplest of the region-scale indices and often the
+most robust. It asks whether conditions in a place were unusual, without
+needing velocities or endmembers. It survives on products where the other
+methods cannot run.
 }
-\section{What it cannot tell you}{
+\section{Limitations}{
 
-A box mean says conditions changed, not that water moved. A fresh anomaly in
-the eastern Gulf of Maine is consistent with more Scotian Shelf inflow, and
-also with local runoff, rainfall, or ice melt. Where a transport across a
-section measures the crossing directly, this measures its most visible
-consequence and asks you to supply the interpretation.
+A box mean says that conditions changed rather than that water moved. A
+fresh anomaly in the eastern Gulf of Maine is consistent with more Scotian
+Shelf inflow. It is equally consistent with local runoff, rainfall or ice
+melt. Where a transport across a section measures the crossing directly, a
+box anomaly measures its most visible consequence and leaves the
+interpretation to you.
 }
 
 \examples{

@@ -8,12 +8,13 @@ time_columns <- function() c("YEAR", "MONTH", "DAY", "HOUR")
 
 #' Numeric time of each step, in days, including the hour when there is one
 #'
-#' `HOUR` arrives with sub-daily fetches -- `accessCCMP(frequency = "6hourly")`
-#' and `accessHYCOM(frequency = "3hourly")` -- and is absent otherwise. Every
-#' place that turns the time columns into a number goes through here, so that
-#' hourly steps are distinct instants rather than duplicates of their day:
-#' duplicate times would collapse steps, and in the Lagrangian functions they
-#' would corrupt the interpolation between velocity fields.
+#' `HOUR` arrives with sub-daily fetches, such as `accessCCMP(frequency =
+#' "6hourly")` and `accessHYCOM(frequency = "3hourly")`. It is absent
+#' otherwise. Every place that turns the time columns into a number goes
+#' through here, so that hourly steps are distinct instants rather than
+#' duplicates of their day. Duplicate times would collapse steps. In the
+#' Lagrangian functions they would corrupt the interpolation between velocity
+#' fields.
 #'
 #' @param tbl a data frame carrying the time columns
 #' @return numeric days, with an hour fraction when `HOUR` is present
@@ -25,23 +26,23 @@ step_time_days <- function(tbl) {
 
 #' Covariate column names in an environmental data object
 #'
-#' Deliberately internal, and a deliberate duplicate of
-#' `datamatch::covariate_columns()`, which is identical. Exporting it would mask
-#' datamatch's whenever both packages are attached, for no gain: callers who want
-#' it have it from datamatch already. It is not imported from there because
-#' datamatch is a suggested rather than a hard dependency — everything in this
-#' package operates on the *shape* datamatch's access functions return, not on
-#' datamatch itself, so an object of that shape from any source works. That
-#' shape is common to all of them -- `accessCopernicus()`, `accessHYCOM()`,
-#' `accessCCMP()`, `accessFVCOM()` and `accessERDDAP()` -- and to anything else
+#' This function is deliberately internal and a deliberate duplicate of
+#' `datamatch::covariate_columns()`, which is identical. Exporting it would
+#' mask datamatch's whenever both packages are attached, for no gain. Callers
+#' who want it have it from datamatch already. It is not imported from there
+#' because datamatch is a suggested rather than a hard dependency. Everything
+#' in this package operates on the *shape* datamatch's access functions return
+#' rather than on datamatch itself. An object of that shape from any source
+#' works. That shape is common to `accessCopernicus()`, `accessHYCOM()`,
+#' `accessCCMP()`, `accessFVCOM()` and `accessERDDAP()`, and to anything else
 #' that produces one row per location and time step.
 #'
 #' `<var>_source` is included and `<var>_depth` is not, matching
 #' `datamatch::covariate_columns()`. A source tag travels with the variable it
-#' describes and survives resampling as a categorical; a depth is the model
-#' level a derived bottom value was taken from, and the mean of two of those is
-#' not the depth any value came from. `.datamatch_source` is datamatch's
-#' internal per-row tag and is never data.
+#' describes and survives resampling as a categorical. A depth is the model
+#' level a derived bottom value was taken from. The mean of two of those is not
+#' the depth any value came from. `.datamatch_source` is datamatch's internal
+#' per-row tag and is never data.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
@@ -55,9 +56,10 @@ covariate_columns <- function(env_dat) {
 
 #' Columns that are bookkeeping rather than data
 #'
-#' Kept identical to `datamatch::is_bookkeeping_column()`. Duplicated rather
-#' than imported for the same reason `covariate_columns()` is: this package
-#' works on the shape datamatch returns, not on datamatch.
+#' This function is kept identical to `datamatch::is_bookkeeping_column()`. It
+#' is duplicated rather than imported for the same reason `covariate_columns()`
+#' is. This package works on the shape datamatch returns rather than on
+#' datamatch.
 #'
 #' @param names <char> column names to inspect
 #' @return <logical> one per name
@@ -68,12 +70,13 @@ is_bookkeeping_column <- function(names) {
 
 #' Every column a deposited table should describe
 #'
-#' Wider than [covariate_columns()], and deliberately so. `<var>_depth` must not
-#' be derived from or resampled as though it were a measurement, but an archive
-#' still has to say what it is - `datamatch::write_eml()` documents it, with
-#' metres as its unit, rather than leaving a column in the deposited table with
-#' nothing describing it. Only datamatch's internal per-row tag is left out,
-#' since it does not survive `matchData()` to reach a deposit at all.
+#' This set is wider than [covariate_columns()], and deliberately so.
+#' `<var>_depth` must not be derived from or resampled as though it were a
+#' measurement. An archive still has to say what it is.
+#' `datamatch::write_eml()` documents it with metres as its unit rather than
+#' leaving a column in the deposited table with nothing describing it. Only
+#' datamatch's internal per-row tag is left out. It does not survive
+#' `matchData()` to reach a deposit at all.
 #'
 #' @param env_dat an `sf` POINT object
 #' @return character vector of column names
@@ -86,7 +89,7 @@ documented_columns <- function(env_dat) {
 
 #' Split environmental data into its time steps
 #'
-#' Rows with `NA` in any time column never form a step; see [undated_rows()].
+#' Rows with `NA` in any time column never form a step. See [undated_rows()].
 #'
 #' @param env_dat an `sf` POINT object with `YEAR`/`MONTH`/`DAY` columns
 #' @return a data frame of unique time steps, ordered chronologically
@@ -115,26 +118,27 @@ step_rows <- function(env_dat, step) {
 
 #' Rasterize one time step's points onto their own grid
 #'
-#' Spatial derivatives are only defined on a grid, so the points have to be put
-#' back onto one. Gridded ocean products come as a regular lon/lat lattice, and
+#' Spatial derivatives are only defined on a grid. The points have to be put
+#' back onto one. Gridded ocean products come as a regular lon/lat lattice.
 #' datamatch's access functions flatten that lattice to points without moving
-#' them, so the grid can be recovered exactly from the unique coordinates.
+#' them. The grid can be recovered exactly from the unique coordinates.
 #' Copernicus, HYCOM, CCMP and most ERDDAP grids are of that kind.
 #'
 #' An unstructured mesh is not. `datamatch::accessFVCOM()` returns one row per
-#' mesh node, and those nodes are irregularly spaced by design, which is the
-#' point of a mesh: resolution follows the coastline rather than a lattice.
+#' mesh node. Those nodes are irregularly spaced by design. That is the point
+#' of a mesh, since resolution follows the coastline rather than a lattice.
 #'
 #' Irregular points are rejected rather than interpolated, whether they come
 #' from a mesh or from scattered observations. Silently gridding them would
 #' produce a gradient field that looks plausible and is mostly interpolation
-#' artifact. The derivations that need no lattice -- every temporal one, plus
-#' [distance_to_shore()] and [box_anomaly()] -- work on a mesh unchanged.
+#' artifact. The derivations that need no lattice work on a mesh unchanged.
+#' Those are every temporal one, together with [distance_to_shore()] and
+#' [box_anomaly()].
 #'
-#' A lattice missing whole columns or rows in a step -- a land mask, a cropped
-#' fetch -- is still a lattice: the missing cells are left `NA`. See
-#' [lattice_axis()]. Points with no CRS, and a location appearing twice in the
-#' step, are errors.
+#' A lattice missing whole columns or rows in a step, as a land mask or a
+#' cropped fetch leaves it, is still a lattice. The missing cells are left
+#' `NA`. See [lattice_axis()]. Points with no CRS are an error. So is a
+#' location appearing twice in the step.
 #'
 #' @param points an `sf` POINT object for a single time step
 #' @param vars covariate columns to include as layers
@@ -207,18 +211,18 @@ rasterize_step <- function(points, vars) {
 #'
 #' The tolerance has to clear the quantisation in the coordinates themselves.
 #' Copernicus stores longitude and latitude as **float32**, whose spacing near
-#' 67 degrees resolves to about 8e-6, so a nominally uniform 1/12-degree grid
-#' arrives with spacings varying by around 1e-4 of a cell. That is a property of
-#' the file format, not of the grid, and a tolerance tight enough to reject it
-#' rejects every real Copernicus download.
+#' 67 degrees resolves to about 8e-6. A nominally uniform 1/12-degree grid
+#' arrives with spacings varying by around 1e-4 of a cell. That is a property
+#' of the file format rather than of the grid. A tolerance tight enough to
+#' reject it rejects every real Copernicus download.
 #'
-#' 1e-3 of a cell is loose enough for that and still far tighter than any
-#' genuine irregularity: scattered observations and mesh nodes sit at positions
-#' that are off a whole number of cells by order one.
+#' A tolerance of 1e-3 of a cell is loose enough for that and still far tighter
+#' than any genuine irregularity. Scattered observations and mesh nodes sit at
+#' positions that are off a whole number of cells by order one.
 #'
 #' A lattice with a missing row or column is still a lattice. The values only
-#' have to sit on whole multiples of one spacing, not at every multiple, so a
-#' gap of two or three cells is accepted and its cells are left `NA` by
+#' have to sit on whole multiples of one spacing rather than at every multiple.
+#' A gap of two or three cells is accepted. Its cells are left `NA` by
 #' [rasterize_step()]. A gap that is not a whole number of cells is rejected.
 #'
 #' @param values sorted unique coordinate values
@@ -234,15 +238,15 @@ is_regular <- function(values, tolerance = 1e-3) {
 #' The spacing is first estimated from the smallest positive gap, which on a
 #' lattice with missing columns is still one cell, as the median of the gaps
 #' within half a cell of it. It is then refined to the full extent divided by
-#' the whole number of cells it spans, so float32 noise in single gaps does not
-#' set the spacing for all of them. Each value must then sit within `tolerance`
-#' of a whole number of cells from the first.
+#' the whole number of cells it spans. float32 noise in single gaps then does
+#' not set the spacing for all of them. Each value must then sit within
+#' `tolerance` of a whole number of cells from the first.
 #'
 #' @param values sorted unique coordinate values
 #' @param tolerance tolerance, as a fraction of one cell
-#' @return `NULL` if the values are not on a lattice; otherwise a list with the
-#'   cell `spacing`, the number of cells `n` from first to last value inclusive,
-#'   and each value's 0-based `position` along the axis
+#' @return `NULL` if the values are not on a lattice, and otherwise a list with
+#'   the cell `spacing`, the number of cells `n` from first to last value
+#'   inclusive, and each value's 0-based `position` along the axis
 #' @keywords internal
 lattice_axis <- function(values, tolerance = 1e-3) {
   if (length(values) < 2) return(NULL)
@@ -265,8 +269,9 @@ lattice_axis <- function(values, tolerance = 1e-3) {
 
 #' Apply a raster-valued function to every time step
 #'
-#' Handles the split/rasterize/compute/join cycle that each spatial derivative
-#' shares, so those functions only have to say what to do to one raster.
+#' The split, rasterize, compute and join cycle that each spatial derivative
+#' shares is handled here. Those functions then only have to say what to do to
+#' one raster.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
@@ -306,27 +311,28 @@ per_time_step <- function(env_dat, vars, fun) {
 
 #' Check that requested covariates exist and can be operated on
 #'
-#' Three checks, deliberately of different severities:
+#' There are three checks, deliberately of different severities.
 #'
-#' A **missing** column is an error: nothing can be done.
+#' A **missing** column is an error. Nothing can be done with it.
 #'
-#' A **non-numeric** column is an error when named explicitly — a factor cannot be
-#' differentiated or summed, so the request cannot be honoured — but is skipped
+#' A **non-numeric** column is an error when named explicitly. A factor cannot
+#' be differentiated or summed. The request cannot be honoured. It is skipped
 #' silently when `vars = NULL` swept it up. A caller who did not name
-#' `CHL_source` did not mean it, and failing the whole call over a column they
-#' never asked for would make the `NULL` default unusable on any object that has
-#' been through `datamatch::fill_satellite_gaps()`.
+#' `CHL_source` did not mean it. Failing the whole call over a column they
+#' never asked for would make the `NULL` default unusable on any object that
+#' has been through `datamatch::fill_satellite_gaps()`.
 #'
-#' A **degenerate** column — static where the operation is temporal, spatially
-#' uniform where it is spatial — is only a warning, because the computation is
-#' well defined and the caller may have meant it. See [warn_degenerate()].
+#' A **degenerate** column raises only a warning. Such a column is static where
+#' the operation is temporal, or spatially uniform where it is spatial. The
+#' computation is well defined. The caller may have meant it. See
+#' [warn_degenerate()].
 #'
 #' @param env_dat an `sf` POINT object
 #' @param vars requested covariate names, or `NULL` for all of them
-#' @param kind the kind of operation the caller is about to perform, so the
-#'   degeneracy relevant to it can be checked: `"temporal"`, `"spatial"`, or
-#'   `"any"` (the default) for operations that are neither, such as a column-wise
-#'   difference
+#' @param kind the kind of operation the caller is about to perform, so that the
+#'   degeneracy relevant to it can be checked. It is `"temporal"`, `"spatial"`,
+#'   or `"any"`, the default, for operations that are neither, such as a
+#'   column-wise difference
 #' @return the resolved covariate names
 #' @keywords internal
 resolve_vars <- function(env_dat, vars, kind = c("any", "spatial", "temporal")) {

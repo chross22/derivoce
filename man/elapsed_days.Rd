@@ -13,7 +13,7 @@ elapsed_days(env_dat)
 numeric vector of days, one per row
 }
 \description{
-Real dates rather than step positions, so a gap in the record leaves a gap in
-the trend rather than compressing it.
+Real dates are used rather than step positions. A gap in the record then
+leaves a gap in the trend rather than compressing it.
 }
 \keyword{internal}

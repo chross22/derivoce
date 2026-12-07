@@ -20,8 +20,8 @@ as datamatch's access functions return}
 
 \item{bottom}{name of the deeper temperature column}
 
-\item{depth}{optional depth column name; when given, the difference is divided
-by depth to give a per-metre rate rather than a total difference.
+\item{depth}{optional depth column name. When it is given, the difference is
+divided by depth to give a per-metre rate rather than a total difference.
 \code{datamatch::attach_bathymetry()} supplies a \code{DEPTH} column.}
 
 \item{name}{name for the new column}
@@ -30,30 +30,29 @@ by depth to give a per-metre rate rather than a total difference.
 \code{env_dat} with the vertical gradient column added
 }
 \description{
-The difference between surface and bottom temperature in each cell: a
-stratification index, large where a warm surface layer sits over cold deep
-water and near zero where the column is well mixed.
+The difference between surface and bottom temperature in each cell serves as
+a stratification index. It is large where a warm surface layer sits over cold
+deep water and near zero where the column is well mixed.
 }
 \details{
-Both defaults come from the same Copernicus physics dataset (\code{SST} and \code{BOTT}
-in the \code{datamatch} catalog, \code{thetao} and \code{bottomT} as Copernicus codes), so
-the usual case needs no extra fetch — it is a difference between two columns
-already present.
+Both defaults come from the same Copernicus physics dataset, as \code{SST} and
+\code{BOTT} in the \code{datamatch} catalog and \code{thetao} and \code{bottomT} as Copernicus
+codes. The usual case needs no extra fetch and is a difference between two
+columns already present.
 }
 \section{Other levels, and a better measure}{
 
-The two columns are arguments, not fixed, so this is not restricted to the
-surface and the sea floor. \code{datamatch::accessCopernicus()} takes a \code{depth}
-argument and returns one level per call, so a second fetch at a chosen depth
-gives a temperature at that level, and the difference between any two levels
-can be taken the same way.
+The two columns are arguments rather than fixed values. The calculation is
+not restricted to the surface and the sea floor.
+\code{datamatch::accessCopernicus()} takes a \code{depth} argument and returns one
+level per call. A second fetch at a chosen depth gives a temperature at that
+level. The difference between any two levels can be taken the same way.
 
 Where the two levels are known, \code{\link[=buoyancy_frequency]{buoyancy_frequency()}} is the better
-quantity. This is a temperature difference, which stands in for
-stratification only where salinity is uniform — and in the Gulf of Maine it
-is not, since Scotian Shelf inflow is fresh enough to stratify water barely
-warmer at the surface. \eqn{N^2} counts both contributions with the weights
-the equation of state gives them.
+quantity. A temperature difference stands in for stratification only where
+salinity is uniform. In the Gulf of Maine it is not. Scotian Shelf inflow is
+fresh enough to stratify water barely warmer at the surface. \eqn{N^2}
+counts both contributions with the weights the equation of state gives them.
 }
 
 \examples{

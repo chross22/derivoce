@@ -20,12 +20,12 @@ advect(positions, start_time, duration, step_days, velocity, times)
 \item{times}{numeric time of each raster, in days}
 }
 \value{
-two-column matrix of final lon/lat; \code{NA} for particles that left the
-domain, ran aground, or ran past the record. Attribute \code{past_record} is a
-logical vector marking the last of those.
+two-column matrix of final lon/lat, and \code{NA} for particles that left
+the domain, ran aground, or ran past the record. The attribute
+\code{past_record} is a logical vector marking the last of those.
 }
 \description{
-Fourth-order Runge-Kutta in lon/lat, with velocities converted from m/s to
-degrees per day at each evaluation point.
+The scheme is fourth-order Runge-Kutta in lon/lat, with velocities converted
+from m/s to degrees per day at each evaluation point.
 }
 \keyword{internal}

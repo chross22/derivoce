@@ -1,68 +1,72 @@
 #' Finite-Size Lyapunov Exponent
 #'
-#' Measures how *quickly* neighbouring water parcels reach a chosen separation,
-#' rather than how far apart they get in a chosen time. Where [ftle()] fixes the
-#' clock and measures distance, FSLE fixes the distance and measures the clock:
+#' The exponent measures how *quickly* neighbouring water parcels reach a
+#' chosen separation, rather than how far apart they get in a chosen time. Where
+#' [ftle()] fixes the clock and measures distance, FSLE fixes the distance and
+#' measures the clock:
 #'
 #' \deqn{\lambda = \frac{\ln(\delta_f / \delta_0)}{\tau}}
 #'
 #' with \eqn{\delta_0} the starting separation, \eqn{\delta_f} the target, and
 #' \eqn{\tau} the time taken to reach it. Units are 1/day.
 #'
-#' @section Why choose this over FTLE:
-#' The difference is **scale selectivity**, and it matters most in a domain whose
-#' flow speed varies a lot from place to place.
+#' @section Choosing FSLE over FTLE:
+#' The difference between them is **scale selectivity**. It matters most in a
+#' domain whose flow speed varies a lot from place to place.
 #'
 #' An FTLE map with a fixed integration time resolves fine structure where the
-#' flow is fast and only coarse structure where it is slow. Across a shelf with an
-#' energetic break current and a sluggish interior, ridge intensity then partly
-#' encodes background current speed rather than frontal activity, and a model
-#' cannot tell the two apart.
+#' flow is fast and only coarse structure where it is slow. Across a shelf with
+#' an energetic break current and a sluggish interior, ridge intensity then
+#' partly encodes background current speed rather than frontal activity. A
+#' model cannot tell the two apart.
 #'
-#' FSLE asks the same question everywhere — "how long to separate by
-#' \eqn{\delta_f}?" — so results are comparable between energetic and quiet
-#' regions, and \eqn{\delta_f} can be set to a scale that means something
-#' biologically: a patch size, a predator's search radius, a survey's resolution.
+#' FSLE asks the same question everywhere, namely how long a pair takes to
+#' separate by \eqn{\delta_f}. Results are comparable between energetic and
+#' quiet regions. \eqn{\delta_f} can also be set to a scale that means
+#' something biologically, such as a patch size, a predator's search radius or
+#' a survey's resolution.
 #'
-#' The cost is that FSLE has no natural place to encode a biologically meaningful
-#' *timescale*. When the relevant duration is known — a retention time, a cohort's
-#' accumulation window — [ftle()] with that integration time is the better tool.
+#' The cost is that FSLE has no natural place to encode a biologically
+#' meaningful *timescale*. Where the relevant duration is known, such as a
+#' retention time or a cohort's accumulation window, [ftle()] with that
+#' integration time is the better tool.
 #'
 #' @section How it is computed:
-#' Each grid point is seeded with two companion particles, offset east and north
-#' by `initial_separation`. All three are advected together, and the separation of
-#' each pair is checked after every step. \eqn{\tau} is the first time either pair
-#' reaches `final_separation`. The target is generally crossed partway through a
-#' step, so \eqn{\tau} is placed within the step by linear interpolation of the
-#' log of the separation between the two checks that bracket the crossing,
-#' which is exact for exponential growth. Counting the whole step instead would
-#' bias \eqn{\tau} high and the exponent low, by as much as one step in
-#' \eqn{\tau}: about 3 percent at 9 days and 25 percent at 1 day with the
-#' default 6-hour step.
+#' Each grid point is seeded with two companion particles, offset east and
+#' north by `initial_separation`. All three are advected together. The
+#' separation of each pair is checked after every step. \eqn{\tau} is the first
+#' time either pair reaches `final_separation`. The target is generally crossed
+#' partway through a step. \eqn{\tau} is placed within the step by linear
+#' interpolation of the log of the separation between the two checks that
+#' bracket the crossing. That is exact for exponential growth. Counting the
+#' whole step instead would bias \eqn{\tau} high and the exponent low, by as
+#' much as one step in \eqn{\tau}. With the default 6-hour step that is about 3
+#' percent at 9 days and 25 percent at 1 day.
 #'
-#' Parcels that never separate that far within `max_days` return `NA`: the
-#' question "how long to reach this separation" simply has no answer for them, and
-#' substituting `max_days` would report a slow separation rate where there was
-#' none at all.
+#' Parcels that never separate that far within `max_days` are returned as `NA`.
+#' The question of how long a pair takes to reach this separation has no answer
+#' for them. Substituting `max_days` would report a slow separation rate where
+#' there was none at all.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return, on a
 #'   regular lon/lat grid, containing eastward and northward velocity columns
 #' @param u name of the eastward velocity column, in m/s
 #' @param v name of the northward velocity column, in m/s
-#' @param final_separation target separation \eqn{\delta_f}, in km. This is the
-#'   scale-selectivity knob: it sets the size of structure resolved.
+#' @param final_separation target separation \eqn{\delta_f}, in km. It sets the
+#'   size of structure the result resolves, and is the scale-selectivity
+#'   control.
 #' @param initial_separation starting separation \eqn{\delta_0}, in km; defaults
 #'   to roughly one grid cell
-#' @param max_days give up after this long. Must exceed the time a typical parcel
-#'   pair needs, or most of the field returns `NA`.
+#' @param max_days give up after this long. It must exceed the time a typical
+#'   parcel pair needs, or most of the field is returned as `NA`.
 #' @param direction `"backward"` (attracting structures, the default) or
 #'   `"forward"` (repelling structures)
 #' @param step_hours Runge-Kutta step size, in hours. Positive and no longer
 #'   than `max_days`
 #' @param name name for the new column
-#' @return `env_dat` with an FSLE column added, in 1/day. Parcels that never reach
-#'   `final_separation` within `max_days` are `NA`.
+#' @return `env_dat` with an FSLE column added, in 1/day. Parcels that never
+#'   reach `final_separation` within `max_days` are `NA`.
 #' @examples
 #' \dontrun{
 #' # Structures at the 50 km scale, comparable across the whole shelf
@@ -78,13 +82,13 @@
 #' *Geophysical Research Letters*, 31(17).
 #' @seealso [ftle()], and `docs/methods.md` for when to prefer which
 #' @section Experimental:
-#' Trajectories share [ftle()]'s scheme: a fixed `step_hours`, bilinear
-#' interpolation, and land as a barrier. The crossing time is interpolated
-#' within a step on the assumption of exponential growth between checks. It is
-#' checked against an analytic strain field, not against a reference
-#' implementation on real data.
+#' Trajectories share [ftle()]'s scheme. That is a fixed `step_hours`, bilinear
+#' interpolation and land as a barrier. The crossing time is interpolated
+#' within a step on the assumption of exponential growth between checks. The
+#' method is checked against an analytic strain field rather than against a
+#' reference implementation on real data.
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 fsle <- function(env_dat, u = "UO", v = "VO", final_separation = 50,
                  initial_separation = NULL, max_days = 60,
@@ -188,7 +192,8 @@ fsle <- function(env_dat, u = "UO", v = "VO", final_separation = 50,
 
 #' Default initial separation for a seeded grid
 #'
-#' One grid cell, in km, measured at the grid's mean latitude.
+#' The default separation is one grid cell, in km, measured at the grid's mean
+#' latitude.
 #'
 #' @param seeds two-column matrix of lon/lat
 #' @return separation in km
@@ -206,8 +211,8 @@ default_separation <- function(seeds) {
 
 #' Time for a parcel pair to reach a target separation
 #'
-#' Advects each seed together with an eastward and a northward companion,
-#' checking after every step whether either pair has separated far enough.
+#' Each seed is advected together with an eastward and a northward companion.
+#' After every step either pair is checked for having separated far enough.
 #'
 #' @param seeds two-column matrix of lon/lat
 #' @param delta_0 initial separation, in km
@@ -218,9 +223,9 @@ default_separation <- function(seeds) {
 #' @param step_days step size in days
 #' @param velocity list of two-layer `SpatRaster`s
 #' @param times numeric time of each raster, in days
-#' @return numeric vector of times in days; `NA` where the target was never met.
-#'   Attributes count the pairs lost to the domain, the pairs that ran past the
-#'   end of the record, and the pairs still unseparated.
+#' @return numeric vector of times in days, and `NA` where the target was never
+#'   met. Attributes count the pairs lost to the domain, the pairs that ran past
+#'   the end of the record, and the pairs still unseparated.
 #' @keywords internal
 separation_time <- function(seeds, delta_0, delta_f, start_time, sign, max_days,
                             step_days, velocity, times) {
@@ -311,8 +316,9 @@ rk4_step <- function(positions, time, dt, velocity, times) {
 
 #' Distance between paired positions, in km
 #'
-#' Equirectangular about a reference latitude, which is accurate for the small
-#' separations FSLE deals with and consistent with the metric used elsewhere here.
+#' The distance is equirectangular about a reference latitude. That is accurate
+#' for the small separations FSLE deals with and consistent with the metric
+#' used elsewhere here.
 #'
 #' @param a,b two-column matrices of lon/lat
 #' @param reference_lat latitude to evaluate the longitude scaling at

@@ -1,68 +1,71 @@
 #' Describe derived columns as EML metadata
 #'
-#' Builds the attribute table that Ecological Metadata Language wants, for the
-#' columns this package added. Derived covariates are the hardest part of a
-#' dataset to document, because their meaning lives in how they were computed
-#' rather than in what was measured: `SST_grad` is degrees per kilometre by
-#' central differences on a lon/lat lattice, and nothing about the column name
-#' or its numbers says so. That knowledge is already in this package, so it may
-#' as well be emitted in the form an archive can read.
+#' The attribute table that Ecological Metadata Language expects is built for
+#' the columns this package added. Derived covariates are the hardest part of a
+#' dataset to document. Their meaning lives in how they were computed rather
+#' than in what was measured. For example, `SST_grad` is degrees per kilometre
+#' by central differences on a longitude-latitude lattice. Nothing about the
+#' column name or its numbers says so. That knowledge is already in this
+#' package. It may as well be emitted in the form an archive can read.
 #'
 #' The result is a data frame in the shape `EML::set_attributes()` consumes.
-#' derivoce does not depend on the `EML` package and does not write XML — it
-#' hands over the table, and the EML package turns it into a document:
+#' The derivoce package does not depend on the `EML` package and does not write
+#' XML. The table is handed over. The EML package turns it into a document:
 #'
 #' ```r
 #' attributes <- eml_attributes(env)
 #' EML::set_attributes(attributes, col_classes = eml_col_classes(env))
 #' ```
 #'
-#' @section Units it cannot know:
-#' A derived unit is usually a function of the source unit — a gradient of
-#' temperature is degrees per kilometre, a gradient of chlorophyll is mg/m^3 per
-#' kilometre — so the source unit has to be known before the derived one can be.
+#' @section Units that cannot be known:
+#' A derived unit is usually a function of the source unit. A gradient of
+#' temperature is degrees per kilometre, and a gradient of chlorophyll is
+#' mg/m^3 per kilometre. The source unit has to be known before the derived one
+#' can be.
 #'
-#' The variables `datamatch` serves are known already: the Copernicus physics
-#' and biogeochemistry variables, the seafloor terrain from
-#' `attach_bathymetry()`, and the climate indices from
-#' `attach_climate_index()`. A workflow built on those needs no `units`
-#' argument. Pass one for anything else, or to override a default.
+#' The variables `datamatch` serves are known already. Those are the Copernicus
+#' physics and biogeochemistry variables, the seafloor terrain from
+#' `attach_bathymetry()` and the climate indices from `attach_climate_index()`.
+#' A workflow built on those needs no `units` argument. Pass one for anything
+#' else, or to override a default.
 #'
 #' Anything still unresolved comes back with `unit = NA` and an
-#' `attributeDefinition` that names the gap, rather than a plausible guess: an
-#' archived dataset with confidently wrong units is worse than one with an
-#' obvious hole in it.
+#' `attributeDefinition` that names the gap, rather than with a plausible
+#' guess. An archived dataset with confidently wrong units is worse than one
+#' with an obvious hole in it.
 #'
-#' Source columns that this package did not create are described as
-#' `"not derived by derivoce"` for the same reason. They are yours to document.
+#' Source columns that this package did not create are described as `"not
+#' derived by derivoce"` for the same reason. They are left for you to
+#' document.
 #'
 #' A unit given in `units` under a column's own name is used for that column
 #' before anything this package would say. Some derivoce names, such as
-#' `speed`, `N`, `radius` and `density`, are common words, and a column of
-#' yours under one of them is otherwise described as derivoce's.
+#' `speed`, `N`, `radius` and `density`, are common words. A column of your own
+#' under one of them is otherwise described as derivoce's.
 #'
 #' A temporal gradient (`<var>_tgrad`) is a rate per hour, day, month or year,
-#' set by `per` in [temporal_gradient()], and the column name does not record
-#' which. Its unit is `NA` until given, for example
-#' `units = c(SST_tgrad = "celsiusPerMonth")`.
+#' set by `per` in [temporal_gradient()]. The column name does not record
+#' which. Its unit is `NA` until given, for example `units = c(SST_tgrad =
+#' "celsiusPerMonth")`.
 #'
 #' @section Measurement scale:
-#' A quantity is `"ratio"` unless its zero is arbitrary, when it is
-#' `"interval"`: a temperature in Celsius or Fahrenheit, sea surface height,
-#' aspect, sigma-theta, and lags and trailing means, minima, maxima, medians
-#' and sums of these. A difference, rate or spread of any of them (an anomaly,
-#' a gradient, a standard deviation) has a true zero and is ratio. Flags and
-#' labels (`in_eddy`, `polarity`, `mhw_event`, logical columns) are
-#' `"nominal"` and `mhw_category` is `"ordinal"`; these carry a `textDomain`
-#' and no unit, since EML gives a unit only to a quantity.
+#' A quantity is `"ratio"` unless its zero is arbitrary, in which case it is
+#' `"interval"`. The interval cases are a temperature in Celsius or Fahrenheit,
+#' sea surface height, aspect, sigma-theta, and lags and trailing means,
+#' minima, maxima, medians and sums of these. A difference, rate or spread of
+#' any of them, such as an anomaly, a gradient or a standard deviation, has a
+#' true zero and is ratio. The flags and labels are `in_eddy`, `polarity`,
+#' `mhw_event` and logical columns. Those are `"nominal"`, and `mhw_category`
+#' is `"ordinal"`. They carry a `textDomain` and no unit. EML gives a unit only
+#' to a quantity.
 #'
 #' @section Custom units:
-#' EML validates units against a standard dictionary of 195 entries, and several
-#' of the quantities here are not in it — per second, per second squared, per
-#' day, and metres squared per second squared among them. Those must be declared
-#' alongside the attributes or the document will not validate.
+#' EML validates units against a standard dictionary of 195 entries. Several of
+#' the quantities here are not in it, among them per second, per second
+#' squared, per day and metres squared per second squared. Those must be
+#' declared alongside the attributes or the document will not validate.
 #' [eml_custom_units()] returns exactly the declarations the attribute table
-#' needs, and returns none if every unit used happened to be standard.
+#' needs. It returns none if every unit used happened to be standard.
 #'
 #' @param env_dat an `sf` POINT object that has been through this package
 #' @param vars columns to describe, or `NULL` for every covariate column
@@ -105,22 +108,22 @@ eml_attributes <- function(env_dat, vars = NULL, units = NULL) {
 
 #' Declarations for the units EML does not know
 #'
-#' EML validates against a fixed dictionary, and a unit outside it must be
-#' declared as a `customUnit` or the document fails validation. Several
-#' quantities in this package are outside it, so this returns the declarations
-#' for whichever ones an attribute table actually used.
+#' EML validates against a fixed dictionary. A unit outside it must be declared
+#' as a `customUnit` or the document fails validation. Several quantities in
+#' this package are outside it. The declarations returned here are those for
+#' whichever units an attribute table actually used.
 #'
-#' Each row carries what EML requires of a custom unit: an `id` matching the
-#' `unit` in the attribute table, the `unitType` it belongs to, the SI unit it
-#' derives from, the multiplier to reach SI, and a description.
+#' Each row carries what EML requires of a custom unit. That is an `id`
+#' matching the `unit` in the attribute table, the `unitType` it belongs to,
+#' the SI unit it derives from, the multiplier to reach SI and a description.
 #'
 #' A derived unit composed from a source unit and a denominator, such as
 #' `metersPerSecondPerKilometer` for a velocity gradient, is declared too. Its
 #' `unitType`, `parentSI` and `multiplierToSI` are given where the quotient is
-#' a unit EML defines (a velocity gradient is a frequency) and are `NA`
+#' a unit EML defines, as a velocity gradient is a frequency. They are `NA`
 #' otherwise. A unit that is neither standard nor known here, such as one
-#' passed in `units` for a column of your own, is warned about, because it
-#' must be declared by hand.
+#' passed in `units` for a column of your own, is warned about. It must be
+#' declared by hand.
 #'
 #' @param attributes a table from [eml_attributes()], or a character vector of
 #'   unit names
@@ -159,13 +162,13 @@ eml_custom_units <- function(attributes) {
 
 #' Column classes for EML, in the order the attributes are given
 #'
-#' `EML::set_attributes()` wants a `col_classes` vector alongside the table, one
-#' entry per attribute, drawn from "numeric", "character", "factor" and "Date".
+#' `EML::set_attributes()` expects a `col_classes` vector alongside the table,
+#' one entry per attribute, drawn from "numeric", "character", "factor" and
+#' "Date".
 #'
 #' A flag or category stored as a number, such as `in_eddy` or `mhw_category`,
-#' and a logical column, are labels rather than quantities, so they are
-#' "character" here to agree with their nominal or ordinal scale in
-#' [eml_attributes()].
+#' and a logical column are labels rather than quantities. They are "character"
+#' here, to agree with their nominal or ordinal scale in [eml_attributes()].
 #'
 #' @param env_dat an `sf` POINT object
 #' @param vars columns, or `NULL` for every covariate column
@@ -228,12 +231,12 @@ is_label <- function(scale) {
 
 #' The measurement scale of a quantity on its own level
 #'
-#' Interval where the zero is arbitrary: a temperature in Celsius or
-#' Fahrenheit, sea surface height above a chosen datum, and aspect, a compass
-#' bearing whose zero is north by convention. Ratio otherwise. A difference of
-#' any of these, such as an anomaly or a gradient, has a true zero and is ratio,
-#' so this applies only to the column itself and to derivations that keep its
-#' level, such as a lag.
+#' The scale is interval where the zero is arbitrary, as it is for a
+#' temperature in Celsius or Fahrenheit, for sea surface height above a chosen
+#' datum, and for aspect, a compass bearing whose zero is north by convention.
+#' It is ratio otherwise. A difference of any of these, such as an anomaly or a
+#' gradient, has a true zero and is ratio. The rule applies only to the column
+#' itself and to derivations that keep its level, such as a lag.
 #'
 #' @param name the column name
 #' @param unit its EML unit, or `NA`
@@ -247,15 +250,15 @@ level_scale <- function(name, unit) {
 
 #' Match a column name against what this package produces
 #'
-#' Derived columns are named by convention rather than registered, so the name
-#' is what identifies them. Fixed names are matched outright and suffixes are
-#' matched against the stem, which also yields the source column whose unit the
-#' derived unit is built from.
+#' Derived columns are named by convention rather than registered. The name is
+#' what identifies them. Fixed names are matched outright. Suffixes are matched
+#' against the stem, which also yields the source column whose unit the derived
+#' unit is built from.
 #'
 #' A unit given in `units` under the column's own name is used before anything
 #' the registry says. Fixed names such as `speed`, `N`, `radius` and `density`
-#' are common words, and a column of the caller's own under one of them must
-#' not take derivoce's unit over the one the caller gave.
+#' are common words. A column of the caller's own under one of them must not
+#' take derivoce's unit over the one the caller gave.
 #'
 #' @param name the column name
 #' @param units named vector of source units
@@ -331,9 +334,8 @@ source_unit <- function(name, units) {
 
 #' A derived unit built from a source unit
 #'
-#' Returns `NA` when the source unit is unknown, rather than guessing. A unit is
-#' the one piece of metadata that is worse to state confidently and wrongly than
-#' to leave blank.
+#' `NA` is returned when the source unit is unknown, rather than a guess. A
+#' unit stated confidently and wrongly is worse than a unit left blank.
 #'
 #' @param source the source column name
 #' @param units named vector of source units

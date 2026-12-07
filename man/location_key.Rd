@@ -15,7 +15,7 @@ location_key(env_dat, digits = 6)
 character vector, one per row
 }
 \description{
-Rounded so that coordinates written and re-read at different precisions still
-match across time steps.
+The key is rounded so that coordinates written and re-read at different
+precisions still match across time steps.
 }
 \keyword{internal}

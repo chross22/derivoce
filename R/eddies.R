@@ -1,79 +1,80 @@
-#' Find eddies as objects, not just as a field
+#' Find eddies as objects rather than as a field
 #'
 #' [flow_deformation()] returns the Okubo-Weiss parameter as a number per cell.
-#' This takes the next step: it groups the connected cells where rotation beats
-#' strain into individual eddies, and describes each one. A cell then carries
-#' not "how eddy-like is the flow here" but "you are inside an eddy, it turns
-#' this way, and it is this big".
+#' `detect_eddies()` takes the next step. The connected cells where rotation
+#' beats strain are grouped into individual eddies. Each one is described. A
+#' cell then carries not "how eddy-like is the flow here" but "this point is
+#' inside an eddy, it turns this way, and it is this big".
 #'
-#' That distinction matters ecologically, because the two polarities do opposite
+#' That distinction matters ecologically. The two polarities do opposite
 #' things. A cyclonic eddy upwells at its core, lifting nutrients and often
-#' concentrating plankton; an anticyclonic one downwells, and its core is
-#' typically poorer. A covariate that only says "eddy" averages the two together
-#' and can easily find nothing.
+#' concentrating plankton. An anticyclonic one downwells. Its core is typically
+#' poorer. A covariate that only says "eddy" averages the two together and can
+#' easily find nothing.
 #'
 #' @section How eddies are identified:
-#' The Okubo-Weiss criterion of Isern-Fontanet et al. (2003): a cell belongs to
-#' an eddy where \eqn{W < -\alpha\sigma_W}, with \eqn{\sigma_W} the standard
-#' deviation of \eqn{W} over that time step and \eqn{\alpha} the `threshold`
-#' argument. The published value is 0.2, which is the default. It is a
-#' *relative* threshold, recomputed per step, so a quiet month still yields
-#' eddies — the criterion asks which parts of this flow are most rotational, not
-#' whether the flow is energetic in absolute terms.
+#' The criterion is the Okubo-Weiss criterion of Isern-Fontanet et al. (2003).
+#' A cell belongs to an eddy where \eqn{W < -\alpha\sigma_W}, with
+#' \eqn{\sigma_W} the standard deviation of \eqn{W} over that time step and
+#' \eqn{\alpha} the `threshold` argument. The published value is 0.2. It is the
+#' default here. The threshold is a *relative* one, recomputed per step. A
+#' quiet month still yields eddies. The criterion asks which parts of this flow
+#' are most rotational rather than whether the flow is energetic in absolute
+#' terms.
 #'
 #' Connected regions are then labelled, and those smaller than `min_cells` are
 #' discarded as noise. On a 1/12-degree product an eddy of oceanographic
-#' interest spans many cells; a two-cell patch is more likely to be a numerical
+#' interest spans many cells. A two-cell patch is more likely to be a numerical
 #' artefact of the differencing than a feature.
 #'
 #' @section What each measure is:
-#' * **in_eddy** is 1 inside an identified eddy and 0 outside.
-#' * **polarity** is +1 for cyclonic rotation and -1 for anticyclonic, from the
-#'   sign of the eddy's mean of vorticity times the sign of latitude. Cyclonic
-#'   is counter-clockwise in the northern hemisphere and clockwise in the
-#'   southern, and in both it upwells at the core. A cell on the equator
-#'   contributes nothing to the mean, since rotation there has no cyclonic
-#'   sense.
-#' * **radius** is the equivalent radius of the eddy, \eqn{\sqrt{A/\pi}} for its
-#'   area \eqn{A}, in `per` units. Real eddies are not discs, so this is a size,
-#'   not a shape. See below for what it does and does not measure.
+#' * **in_eddy** is 1 inside an identified eddy and 0 outside. * **polarity**
+#' is +1 for cyclonic rotation and -1 for anticyclonic, from the sign of the
+#' eddy's mean of vorticity times the sign of latitude. Cyclonic is
+#' counter-clockwise in the northern hemisphere and clockwise in the southern.
+#' In both it upwells at the core. A cell on the equator contributes nothing to
+#' the mean. Rotation there has no cyclonic sense. * **radius** is the
+#' equivalent radius of the eddy, \eqn{\sqrt{A/\pi}} for its area \eqn{A}, in
+#' `per` units. Real eddies are not discs. This is a size rather than a shape.
+#' See below for what it does and does not measure.
 #'
-#' Cells outside any eddy get 0 for `in_eddy` and `NA` for the others, because
-#' they have no eddy to describe. Cells where there was nothing to judge get
-#' `NA` for all three: the outermost ring, where the central difference has no
-#' neighbours, and anywhere the velocity itself is missing, which over a masked
-#' product is land. Those are not the same as being outside an eddy, and
-#' `in_eddy` does not report them as 0 -- a fabricated zero over land is
-#' indistinguishable from a measured one, and would be used as though it were.
+#' Cells outside any eddy are given 0 for `in_eddy` and `NA` for the others.
+#' They have no eddy to describe. Cells where there was nothing to judge are
+#' given `NA` for all three. Those are the outermost ring, where the central
+#' difference has no neighbours, and anywhere the velocity itself is missing.
+#' Over a masked product that is land. Having nothing to judge is not the same
+#' as being outside an eddy. `in_eddy` does not report those cells as 0. A
+#' fabricated zero over land is indistinguishable from a measured one. It would
+#' be used as though it were measured.
 #'
-#' @section Radius measures the patch, not the eddy:
-#' The threshold is a multiple of \eqn{\sigma_W} for the whole time step, so it
-#' is one absolute level applied to every eddy in the field at once. A strong
-#' eddy has \eqn{|W|} far below that level over nearly its whole core and loses
-#' almost nothing to it; a weak one only dips below it near its centre, and the
-#' patch that survives is a fraction of the feature. Two eddies of the same
-#' physical size can therefore report very different radii if one is spinning
-#' faster than the other.
+#' @section What the radius measures:
+#' The threshold is a multiple of \eqn{\sigma_W} for the whole time step. It is
+#' one absolute level applied to every eddy in the field at once. A strong eddy
+#' has \eqn{|W|} far below that level over nearly its whole core and loses
+#' almost nothing to it. A weak one only dips below it near its centre. The
+#' patch that survives is then a fraction of the feature. Two eddies of the
+#' same physical size can report very different radii if one is spinning faster
+#' than the other.
 #'
 #' On a field of Gaussian vortices with cores of 25 to 60 km, raising
 #' `threshold` from 0.05 to 1.5 moves the reported radius of the strongest eddy
 #' by 3 percent and that of the weakest by more than half. `radius` is
-#' comparable between eddies of similar strength, and between time steps only
-#' where \eqn{\sigma_W} is stable. Where the question is size as such, treat it
-#' as an index rather than a measurement, and hold `threshold` fixed across
-#' everything being compared.
+#' comparable between eddies of similar strength. Between time steps it is
+#' comparable only where \eqn{\sigma_W} is stable. Where the question is size
+#' as such, read it as an index rather than as a measurement. Be sure to hold
+#' `threshold` fixed across everything being compared.
 #'
-#' @section What this is not:
-#' Detection per time step, with no identity between steps. Nothing here tracks
-#' an eddy through its life, so there is no age, no lifespan and no propagation
-#' speed, and the same physical eddy carries unrelated labels in consecutive
-#' steps. `eddy_id` is therefore deliberately not returned: it would invite
+#' @section Detection and identity:
+#' Detection runs per time step, with no identity carried between steps.
+#' Nothing here tracks an eddy through its life. There is no age, no lifespan
+#' and no propagation speed. The same physical eddy carries unrelated labels in
+#' consecutive steps. `eddy_id` is deliberately not returned. It would invite
 #' exactly that mistake.
 #'
-#' The Okubo-Weiss criterion is also known to be permissive in strongly strained
-#' flow and sensitive to the smoothness of the velocity field. It finds
-#' rotation-dominated regions, which is a good working definition of an eddy and
-#' not the same thing as a closed-contour eddy from altimetry.
+#' The Okubo-Weiss criterion is also known to be permissive in strongly
+#' strained flow and sensitive to the smoothness of the velocity field. It
+#' finds rotation-dominated regions. That is a good working definition of an
+#' eddy. It is not the same thing as a closed-contour eddy from altimetry.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
@@ -102,12 +103,12 @@
 #' }
 #' @seealso [flow_deformation()], [distance_to_eddy()], [eke()]
 #' @section Experimental:
-#' The Okubo-Weiss threshold follows Isern-Fontanet et al. (2003), but the
-#' patch labelling and the radius are this package's own construction, and are
+#' The Okubo-Weiss threshold follows Isern-Fontanet et al. (2003). The patch
+#' labelling and the radius are this package's own construction. They are
 #' checked against synthetic Gaussian vortices rather than against a reference
 #' eddy atlas.
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 detect_eddies <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
                           min_cells = 4L,
@@ -145,15 +146,16 @@ detect_eddies <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
 
 #' Distance to the nearest eddy
 #'
-#' The sibling of [distance_to_front()] and [distance_to_isobath()]. Being
-#' outside an eddy but close to one is a different place from being far from
-#' any, and a binary inside/outside flag cannot express it: a station 5 km from
-#' a rotating core and one 300 km away both score zero.
+#' `distance_to_eddy()` is the sibling of [distance_to_front()] and
+#' [distance_to_isobath()]. Being outside an eddy but close to one is a
+#' different place from being far from any. A binary inside-or-outside flag
+#' cannot express that. For example, a station 5 km from a rotating core and
+#' one 300 km away both score zero.
 #'
-#' `polarity` narrows it to one kind. Because cyclonic and anticyclonic eddies
-#' do opposite things to the water column, distance to the nearest *cyclonic*
-#' eddy is often the covariate that carries a signal where distance to the
-#' nearest eddy of any sort does not.
+#' `polarity` narrows the search to one kind of eddy. Because cyclonic and
+#' anticyclonic eddies do opposite things to the water column, distance to the
+#' nearest *cyclonic* eddy is often the covariate that carries a signal where
+#' distance to the nearest eddy of any sort does not.
 #'
 #' @inheritParams detect_eddies
 #' @param polarity `"any"`, `"cyclonic"`, or `"anticyclonic"`
@@ -163,9 +165,9 @@ detect_eddies <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
 #' @return `env_dat` with a distance column, in `per` units. A cell inside a
 #'   qualifying eddy has a distance of 0. A step containing no qualifying eddy
 #'   returns `NA` rather than a distance to nothing. Cells where there was
-#'   nothing to judge are `NA`, as for `in_eddy` in [detect_eddies()]: the
-#'   outermost ring and anywhere the velocity is missing, which over a masked
-#'   product is land
+#'   nothing to judge are `NA`, as `in_eddy` is in [detect_eddies()]. Those are
+#'   the outermost ring and anywhere the velocity is missing, which over a
+#'   masked product is land
 #' @examples
 #' \dontrun{
 #' env <- distance_to_eddy(env, polarity = "cyclonic")
@@ -176,7 +178,7 @@ detect_eddies <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
 #' package's own construction and is checked against synthetic Gaussian
 #' vortices rather than against a reference eddy atlas.
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 distance_to_eddy <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
                              min_cells = 4L,
@@ -232,9 +234,9 @@ distance_to_eddy <- function(env_dat, u = "UO", v = "VO", threshold = 0.2,
 #' @param threshold multiple of sd(W) below which a cell is rotational
 #' @param min_cells smallest patch kept
 #' @param per `"km"` or `"m"`, for the radius
-#' @return a list of `SpatRaster`s: `patches`, `polarity`, `radius`, and
-#'   `defined`, which is 1 where Okubo-Weiss has a value and `NA` where it does
-#'   not
+#' @return a list of `SpatRaster`s holding `patches`, `polarity`, `radius` and
+#'   `defined`, the last of which is 1 where Okubo-Weiss has a value and `NA`
+#'   where it does not
 #' @keywords internal
 eddy_patches <- function(rast, u, v, threshold, min_cells, per = "km") {
   du <- gradient_layers(rast[[u]], per = "m")
@@ -293,8 +295,8 @@ eddy_patches <- function(rast, u, v, threshold, min_cells, per = "km") {
 
 #' Latitude of every cell of a raster
 #'
-#' Read directly on a lon/lat grid. A projected grid's cell centres are
-#' transformed to lon/lat, since the hemisphere is not otherwise known.
+#' Latitude is read directly on a lon/lat grid. A projected grid's cell centres
+#' are transformed to lon/lat. The hemisphere is not otherwise known.
 #'
 #' @param rast a `SpatRaster`, used for its geometry only
 #' @return a one-layer `SpatRaster` of latitude, in degrees

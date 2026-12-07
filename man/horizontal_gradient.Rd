@@ -16,40 +16,40 @@ horizontal_gradient(
 \item{env_dat}{an \code{sf} POINT object with one row per location and time step,
 as datamatch's access functions return}
 
-\item{vars}{covariate columns to differentiate; \code{NULL} does all of them}
+\item{vars}{covariate columns to differentiate, or \code{NULL} for all of them}
 
-\item{per}{distance unit for the result: \code{"km"} (default) or \code{"m"}}
+\item{per}{distance unit for the result, \code{"km"} by default or \code{"m"}}
 
 \item{components}{also add the eastward and northward components, as
 \verb{<var>_grad_x} and \verb{<var>_grad_y}}
 
-\item{suffix}{suffix for the magnitude column. \code{NULL} gives \verb{_grad} per km and
-\verb{_grad_per_m} per metre, so the name says which unit it holds and
-\code{\link[=eml_attributes]{eml_attributes()}} archives each under its own. Either default is refused
-for the other unit.}
+\item{suffix}{suffix for the magnitude column. \code{NULL} gives \verb{_grad} per km
+and \verb{_grad_per_m} per metre. The name then says which unit it holds, and
+\code{\link[=eml_attributes]{eml_attributes()}} archives each one under its own. Either default is
+refused for the other unit.}
 }
 \value{
 \code{env_dat} with a \verb{<var>_grad} (or \verb{<var>_grad_per_m}) column per
 covariate, in covariate units per \code{per}
 }
 \description{
-Adds the magnitude of each covariate's horizontal gradient — how fast it
-changes with distance — which is what picks out fronts, the convergence zones
-where plankton aggregate.
+The magnitude of each covariate's horizontal gradient is added. That is how
+fast the covariate changes with distance. That is what picks out fronts, the
+convergence zones where plankton aggregate.
 }
 \details{
-Computed by central differences on the covariate's own grid, in real distance
-units rather than degrees. That distinction matters: a degree of longitude is
-about 83 km at 42 degrees N but 111 km at the equator, so a gradient left in
-per-degree units is stretched by latitude and not comparable across a study
-area.
+The gradient is computed by central differences on the covariate's own grid,
+in real distance units rather than degrees. For example, a degree of
+longitude is about 83 km at 42 degrees N but 111 km at the equator. A
+gradient left in per-degree units is stretched by latitude and is not
+comparable across a study area.
 
-This is a deliberate departure from \code{raster::terrain()}, which the original
-pipeline of Ross et al. (2023) used for \code{sst_grad} and \code{uv_grad}.
-\code{terrain()} treats its input as an
-elevation in the same units as the coordinates and returns a slope angle, which
-is dimensionally meaningless for a field measured in degrees Celsius. The
-magnitude here is a real rate of change with a real unit.
+The unit is a deliberate departure from \code{raster::terrain()}, which the
+original pipeline of Ross et al. (2023) used for \code{sst_grad} and \code{uv_grad}.
+\code{terrain()} treats its input as an elevation in the same units as the
+coordinates and returns a slope angle. That is dimensionally meaningless for
+a field measured in degrees Celsius. The magnitude here is a rate of change
+with a real unit.
 }
 \examples{
 \dontrun{

@@ -41,21 +41,22 @@ per metre; the km name is refused with \code{per = "m"} and the reverse}
 \code{env_dat} with a distance column, in \code{per} units. A cell inside a
 qualifying eddy has a distance of 0. A step containing no qualifying eddy
 returns \code{NA} rather than a distance to nothing. Cells where there was
-nothing to judge are \code{NA}, as for \code{in_eddy} in \code{\link[=detect_eddies]{detect_eddies()}}: the
-outermost ring and anywhere the velocity is missing, which over a masked
-product is land
+nothing to judge are \code{NA}, as \code{in_eddy} is in \code{\link[=detect_eddies]{detect_eddies()}}. Those are
+the outermost ring and anywhere the velocity is missing, which over a
+masked product is land
 }
 \description{
-The sibling of \code{\link[=distance_to_front]{distance_to_front()}} and \code{\link[=distance_to_isobath]{distance_to_isobath()}}. Being
-outside an eddy but close to one is a different place from being far from
-any, and a binary inside/outside flag cannot express it: a station 5 km from
-a rotating core and one 300 km away both score zero.
+\code{distance_to_eddy()} is the sibling of \code{\link[=distance_to_front]{distance_to_front()}} and
+\code{\link[=distance_to_isobath]{distance_to_isobath()}}. Being outside an eddy but close to one is a
+different place from being far from any. A binary inside-or-outside flag
+cannot express that. For example, a station 5 km from a rotating core and
+one 300 km away both score zero.
 }
 \details{
-\code{polarity} narrows it to one kind. Because cyclonic and anticyclonic eddies
-do opposite things to the water column, distance to the nearest \emph{cyclonic}
-eddy is often the covariate that carries a signal where distance to the
-nearest eddy of any sort does not.
+\code{polarity} narrows the search to one kind of eddy. Because cyclonic and
+anticyclonic eddies do opposite things to the water column, distance to the
+nearest \emph{cyclonic} eddy is often the covariate that carries a signal where
+distance to the nearest eddy of any sort does not.
 }
 \section{Experimental}{
 
@@ -63,7 +64,7 @@ Eddies are found by \code{\link[=detect_eddies]{detect_eddies()}}, whose patch l
 package's own construction and is checked against synthetic Gaussian
 vortices rather than against a reference eddy atlas.
 
-Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+Improvements are welcome. See \code{\link[=experimental_functions]{experimental_functions()}}.
 }
 
 \examples{

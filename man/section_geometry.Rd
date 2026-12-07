@@ -2,7 +2,7 @@
 % Please edit documentation in R/transport.R
 \name{section_geometry}
 \alias{section_geometry}
-\title{Sample points, unit normal, and segment length for a section}
+\title{Sample points, unit normal and segment length for a section}
 \usage{
 section_geometry(env_dat, from, to, spacing = NULL)
 }
@@ -14,12 +14,13 @@ section_geometry(env_dat, from, to, spacing = NULL)
 \item{spacing}{sample spacing in km, or \code{NULL} for half a grid cell}
 }
 \value{
-list with \code{points} (matrix of lon/lat), \code{normal} (unit vector), and
-\code{ds} (segment length in metres)
+list with \code{points}, a matrix of lon/lat, \code{normal}, a unit vector, and
+\code{ds}, the segment length in metres
 }
 \description{
-Geometry is done on an equirectangular plane about the section's mean
-latitude, the same metric the Lagrangian code uses, so a degree of longitude
-and a degree of latitude are comparable lengths before any normal is taken.
+The geometry is computed on an equirectangular plane about the section's
+mean latitude. That is the same metric the Lagrangian code uses. A degree of
+longitude and a degree of latitude are comparable lengths before any normal
+is taken.
 }
 \keyword{internal}

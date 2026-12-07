@@ -35,68 +35,68 @@ the step to return a value}
 Gulf of Maine
 }
 \description{
-Transport of the Nova Scotia Current across a line off Cape Sable, where cold
-fresh Scotian Shelf Water rounds the cape and enters the Gulf of Maine.
-Positive values are \strong{into the Gulf}. Informally this is the "Scotian Shelf
-crossover": the partition of shelf water between entering the Gulf and
-continuing past it.
+The index is the transport of the Nova Scotia Current across a line off Cape
+Sable, where cold fresh Scotian Shelf Water rounds the cape and enters the
+Gulf of Maine. Positive values are \strong{into the Gulf}. Informally it is the
+"Scotian Shelf crossover", the partition of shelf water between entering the
+Gulf and continuing past it.
 }
 \details{
-Scotian Shelf Water supplies more than half of the Gulf of Maine's freshwater
-budget, and its inflow drives Gulf salinity at seasonal and interannual scales
-(Feng et al. 2016; Wang et al. 2022). The inflow is also the fresh, cold,
-nutrient-poor counterpart to the slope water entering through the Northeast
-Channel, and the two alternate episodically (Townsend et al. 2015), which is
-why \code{\link[=northeast_channel_inflow]{northeast_channel_inflow()}} is a separate index rather than a variant of
-this one.
+Scotian Shelf Water supplies more than half of the Gulf of Maine's
+freshwater budget. Its inflow drives Gulf salinity at seasonal and
+interannual scales (Feng et al. 2016; Wang et al. 2022). The inflow is also
+the fresh, cold, nutrient-poor counterpart to the slope water entering
+through the Northeast Channel. The two alternate episodically (Townsend et
+al. 2015). \code{\link[=northeast_channel_inflow]{northeast_channel_inflow()}} is a separate index rather than a
+variant of this one.
 }
 \section{Why the section is fixed}{
 
-An index named for a place is defined by that place. A "crossover" computed
-somewhere else is a different quantity that happens to share a function, so
-the endpoints are not an argument. Use \code{\link[=section_transport]{section_transport()}} for any other
-line, and \code{\link[=scotian_shelf_inflow_section]{scotian_shelf_inflow_section()}} to see or plot the geometry used
-here.
+An index named for a place is defined by that place. A crossover computed
+somewhere else is a different quantity that happens to share a function. The
+endpoints are not an argument. Use \code{\link[=section_transport]{section_transport()}} for any other line.
+Use \code{\link[=scotian_shelf_inflow_section]{scotian_shelf_inflow_section()}} to see or plot the geometry used here.
 
-The line runs nearly north to south at about 66 W, from the Nova Scotia shore
-off Cape Sable across the passage between the cape and Browns Bank. It was
-chosen to cut the current where it rounds the cape rather than to reproduce
-a particular published section, and no published index is being replicated
-here.
+The line runs nearly north to south at about 66 W, from the Nova Scotia
+shore off Cape Sable across the passage between the cape and Browns Bank. It
+was chosen to cut the current where it rounds the cape rather than to
+reproduce a particular published section. No published index is being
+replicated here.
 }
 
-\section{How the section was chosen, and what that means}{
+\section{How the section was chosen}{
 
 The endpoints were selected \strong{in-sample}, on the same model output their
 performance is reported on. They were searched for on GLORYS monthly surface
 velocities for January to April 2010, scored on how squarely the mean flow
-crosses the line and how far the flow has died away at its ends, and the
-search kept only lines with net transport into the Gulf. On a re-check over
-2008 to 2012 a line scoring higher on capture was found and rejected because
-its mean winter transport fell from about +1,400 to +160 m^2/s, with 45\% of
+crosses the line and how far the flow has died away at its ends. The search
+kept only lines with net transport into the Gulf. On a re-check over 2008 to
+2012 a line scoring higher on capture was found and rejected because its
+mean winter transport fell from about +1,400 to +160 m^2/s, with 45\% of
 winters positive against 75\%. That choice was made on the index's own values
 over the same five years.
 
-Two things follow. The index is, by construction, mostly positive in the
-winters of 2008 to 2012, so its sign there is not evidence of anything. And
-the comparison above, also in-sample, shows that a modest change of
-orientation moves the winter mean about nine-fold, so the magnitude depends
+Two things follow from the selection. The index is, by construction, mostly
+positive in the winters of 2008 to 2012. Its sign there is not evidence of
+anything. The comparison above, also in-sample, shows that a modest change
+of orientation moves the winter mean about nine-fold. The magnitude depends
 on the exact line. No out-of-sample test and no endpoint-jitter sensitivity
-band exist: they need GLORYS extracts that were not available (\code{docs/audit.md},
-item 9). Read the index as relative variability along this one line, and
-re-run \code{docs/section-placement-diagnostics.R} on the period being modelled.
+band exist. Both need GLORYS extracts that were not available
+(\code{docs/audit.md}, item 9). Be sure to read the index as relative variability
+along this one line. Re-run \code{docs/section-placement-diagnostics.R} on the
+period being modelled.
 }
 
 \section{Experimental}{
 
 The section endpoints were selected on GLORYS 2010 and 2008 to 2012 with
 positive net inflow as a criterion, in the same period the index is judged
-on. There is no out-of-sample test or endpoint sensitivity band, and a
-modest rotation of the line changes the winter mean about nine-fold
+on. There is no out-of-sample test or endpoint sensitivity band. A modest
+rotation of the line changes the winter mean about nine-fold
 (\code{docs/audit.md}, item 9). The result is surface transport per unit depth,
 not a volume flux.
 
-Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+Improvements are welcome. See \code{\link[=experimental_functions]{experimental_functions()}}.
 }
 
 \examples{

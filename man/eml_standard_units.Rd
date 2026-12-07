@@ -10,9 +10,10 @@ eml_standard_units()
 a character vector of unit ids
 }
 \description{
-The 195 unit ids of the EML 2.1.1 standard dictionary. A unit outside this
-list must be declared as a custom unit or the document does not validate.
-Hardcoded so that \code{\link[=eml_custom_units]{eml_custom_units()}} needs no suggested package at run
-time; a test checks it against the dictionary shipped with \code{emld}.
+These are the 195 unit ids of the EML 2.1.1 standard dictionary. A unit
+outside this list must be declared as a custom unit or the document does not
+validate. The list is hardcoded so that \code{\link[=eml_custom_units]{eml_custom_units()}} needs no
+suggested package at run time. A test checks it against the dictionary
+shipped with \code{emld}.
 }
 \keyword{internal}

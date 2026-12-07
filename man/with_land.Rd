@@ -10,11 +10,11 @@ with_land(field)
 \item{field}{a two-layer velocity \code{SpatRaster}}
 }
 \value{
-\code{field} with a third layer, \code{land}, of 1 on land and 0 on water;
-unchanged if it already has one
+\code{field} with a third layer, \code{land}, of 1 on land and 0 on water, or
+\code{field} unchanged if it already has one
 }
 \description{
-Land is wherever either velocity component is \code{NA}, which over a masked
-product is the coast, and over any product is a gap in the lattice.
+Land is wherever either velocity component is \code{NA}. Over a masked product
+that is the coast. Over any product it is a gap in the lattice.
 }
 \keyword{internal}

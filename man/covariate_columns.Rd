@@ -14,23 +14,23 @@ as datamatch's access functions return}
 character vector of covariate column names
 }
 \description{
-Deliberately internal, and a deliberate duplicate of
-\code{datamatch::covariate_columns()}, which is identical. Exporting it would mask
-datamatch's whenever both packages are attached, for no gain: callers who want
-it have it from datamatch already. It is not imported from there because
-datamatch is a suggested rather than a hard dependency — everything in this
-package operates on the \emph{shape} datamatch's access functions return, not on
-datamatch itself, so an object of that shape from any source works. That
-shape is common to all of them -- \code{accessCopernicus()}, \code{accessHYCOM()},
-\code{accessCCMP()}, \code{accessFVCOM()} and \code{accessERDDAP()} -- and to anything else
+This function is deliberately internal and a deliberate duplicate of
+\code{datamatch::covariate_columns()}, which is identical. Exporting it would
+mask datamatch's whenever both packages are attached, for no gain. Callers
+who want it have it from datamatch already. It is not imported from there
+because datamatch is a suggested rather than a hard dependency. Everything
+in this package operates on the \emph{shape} datamatch's access functions return
+rather than on datamatch itself. An object of that shape from any source
+works. That shape is common to \code{accessCopernicus()}, \code{accessHYCOM()},
+\code{accessCCMP()}, \code{accessFVCOM()} and \code{accessERDDAP()}, and to anything else
 that produces one row per location and time step.
 }
 \details{
 \verb{<var>_source} is included and \verb{<var>_depth} is not, matching
 \code{datamatch::covariate_columns()}. A source tag travels with the variable it
-describes and survives resampling as a categorical; a depth is the model
-level a derived bottom value was taken from, and the mean of two of those is
-not the depth any value came from. \code{.datamatch_source} is datamatch's
-internal per-row tag and is never data.
+describes and survives resampling as a categorical. A depth is the model
+level a derived bottom value was taken from. The mean of two of those is not
+the depth any value came from. \code{.datamatch_source} is datamatch's internal
+per-row tag and is never data.
 }
 \keyword{internal}

@@ -32,14 +32,14 @@ where the default floor raised the cutoff above every gradient, so that a
 front the quantile alone would have reported was not
 }
 \description{
-Shared by \code{\link[=distance_to_front]{distance_to_front()}} and \code{\link[=front_frequency]{front_frequency()}}, so a cell frontal
-in one is frontal in the other.
+Shared by \code{\link[=distance_to_front]{distance_to_front()}} and \code{\link[=front_frequency]{front_frequency()}}. A cell frontal in
+one is frontal in the other.
 }
 \details{
 With \code{threshold}, the cutoff is \code{threshold}, raised to \code{min_gradient} if
 that is larger. Otherwise it is the \code{quantile} of the gradient over the
-record or the step, raised to a floor: \code{min_gradient} when given, and
-otherwise \code{front_contrast} (1.5) times the median gradient over the same
-scope.
+record or the step, raised to a floor. That floor is \code{min_gradient} when it
+is given and otherwise \code{front_contrast} (1.5) times the median gradient over
+the same scope.
 }
 \keyword{internal}

@@ -11,14 +11,14 @@ a named list of \code{definition}, \code{unit}, and optionally \code{number} and
 \code{scale}
 }
 \description{
-Columns this package creates under a name of its own, rather than by
-suffixing a source column. Kept beside the suffix registry so that adding a
-derivation and forgetting to describe it is one obvious omission rather than
-a silent one.
+These are the columns this package creates under a name of its own, rather
+than by suffixing a source column. The registry is kept beside the suffix
+registry so that adding a derivation and forgetting to describe it is one
+obvious omission rather than a silent one.
 }
 \details{
-An entry may also carry \code{scale}, the EML measurement scale, where it is not
-\code{"ratio"}: \code{"nominal"} for a flag or label, \code{"ordinal"} for a ranked
-category, \code{"interval"} for a quantity with an arbitrary zero.
+An entry may also carry \code{scale}, the EML measurement scale, where that is
+not \code{"ratio"}. It is \code{"nominal"} for a flag or label, \code{"ordinal"} for a
+ranked category and \code{"interval"} for a quantity with an arbitrary zero.
 }
 \keyword{internal}

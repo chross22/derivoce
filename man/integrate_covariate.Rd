@@ -16,7 +16,7 @@ integrate_covariate(
 \item{env_dat}{an \code{sf} POINT object with one row per location and time step,
 as datamatch's access functions return}
 
-\item{vars}{covariate columns to integrate; \code{NULL} does all of them}
+\item{vars}{covariate columns to integrate, or \code{NULL} for all of them}
 
 \item{window}{\code{"year"} to accumulate from the start of each calendar year,
 \code{"all"} to accumulate over the whole record, or a single whole number of
@@ -26,38 +26,40 @@ window is an error.}
 \item{suffix}{suffix for the new columns}
 
 \item{min_coverage}{the fraction of a window's time steps a location must
-have a value for, greater than 0 and at most 1. Below it the result is
-\code{NA}; at or above it, the values present are scaled up to the whole
-window. The default, 1, requires every step}
+have a value for, greater than 0 and at most 1. Below that fraction the
+result is \code{NA}, and at or above it the values present are scaled up to the
+whole window. The default, 1, requires every step}
 }
 \value{
 \code{env_dat} with an integrated column per covariate
 }
 \description{
-Accumulates a covariate over preceding time steps at each location. A survey
-does not sample the food available that instant so much as the food that has
-built up since the season began, which is what the original pipeline's
-\code{int_chl} captured for chlorophyll.
+A covariate is accumulated over preceding time steps at each location. A
+survey does not sample the food available at that instant so much as the
+food that has built up since the season began. That is what the original
+pipeline's \code{int_chl} captured for chlorophyll.
 }
 \details{
-The default \code{window = "year"} reproduces \code{int_chl} of Ross et al. (2023),
-which integrated chlorophyll from January: a running sum from January
-of each year, reset at the year boundary. A numeric window instead sums over
-that many trailing time steps, giving a rolling total that does not reset.
+The default \code{window = "year"} reproduces \code{int_chl} of Ross et al. (2023).
+That integrated chlorophyll from January as a running sum from January of
+each year, reset at the year boundary. A numeric window instead sums over
+that many trailing time steps. That gives a rolling total which does not
+reset.
 }
 \section{Missing values}{
 
-A location with no value at some step of its window has not been
-integrated over that window, and a sum of what is left reads as a low total
-rather than a gap. By default (\code{min_coverage = 1}) such a location is \code{NA}
-until the window holds a value for every step: for \code{window = "year"}, until
-the next January. With a lower \code{min_coverage}, a window holding at least
-that fraction of its steps is filled in as the mean of the values present
-times the number of steps in the window; below it, the result is \code{NA}.
+A location with no value at some step of its window has not been integrated
+over that window. A sum of what is left reads as a low total rather than as
+a gap. With \code{min_coverage = 1}, the default, such a location is \code{NA} until
+the window holds a value for every step. For \code{window = "year"} that means
+until the next January. With a lower \code{min_coverage}, a window holding at
+least that fraction of its steps is filled in as the mean of the values
+present times the number of steps in the window. Below that fraction the
+result is \code{NA}.
 
 The window is made of the record's own time steps. A record that starts in
-June integrates \code{window = "year"} from June, and a step missing from the
-whole record is not in any window, so neither is reported as missing.
+June integrates \code{window = "year"} from June. A step missing from the whole
+record is not in any window. Neither case is reported as missing.
 }
 
 \examples{

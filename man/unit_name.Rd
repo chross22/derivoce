@@ -19,9 +19,9 @@ unit_name(name, per, defaults, what = "name")
 the name to use
 }
 \description{
-The EML registry describes a derived column by its name, so a column holding
+The EML registry describes a derived column by its name. A column holding
 metres under the name that means kilometres would be archived wrongly by a
-factor of 1000. Each unit therefore has its own default name, and a name the
-registry holds for the other unit is refused.
+factor of 1000. Each unit has its own default name. A name the registry
+holds for the other unit is refused.
 }
 \keyword{internal}

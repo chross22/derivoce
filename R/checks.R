@@ -1,8 +1,9 @@
 #' Typical flow speed and domain size, for diagnosing empty Lagrangian output
 #'
-#' FTLE and FSLE both fail the same way: a domain that is small relative to how
-#' far the flow carries a parcel leaves nothing to report. The numbers needed to
-#' say so are the median speed and the extent, so they are gathered once here.
+#' FTLE and FSLE both fail in the same way. A domain that is small relative to
+#' how far the flow carries a parcel leaves nothing to report. The numbers
+#' needed to say so are the median speed and the extent. They are gathered once
+#' here.
 #'
 #' @param env_dat an `sf` POINT object
 #' @param u,v velocity column names, in m/s
@@ -33,16 +34,16 @@ displacement_km <- function(speed, days) speed * 86400 * days / 1000
 #' Warn when a Lagrangian diagnostic returns too little
 #'
 #' A field that is mostly `NA` is the expected result of asking for a longer
-#' trajectory than the domain can hold, and every individual `NA` is correct.
-#' What is not acceptable is returning that silently: the caller sees a sparse
-#' column and cannot tell an unsuitable domain from a broken function.
+#' trajectory than the domain can hold. Every individual `NA` is correct.
+#' Returning that silently is not acceptable. The caller sees a sparse column
+#' and cannot tell an unsuitable domain from a broken function.
 #'
 #' The warning is given when fewer than half the points have a value. Losing a
-#' margin to the domain edge is normal and does not need saying every time; on
+#' margin to the domain edge is normal and does not need saying every time. On
 #' a grid of ordinary size that margin is well under half. Below half, the
-#' result describes a minority of the domain, which is worth knowing before it
-#' enters a model. The message states the usable fraction, so the caller can
-#' judge it rather than only learn that a threshold was crossed.
+#' result describes a minority of the domain rather than the domain. The
+#' message states the usable fraction. The caller can then judge the result
+#' rather than only learn that a threshold was crossed.
 #'
 #' @param fn name of the calling function, for the message
 #' @param na_fraction fraction of the output that is `NA`
@@ -69,14 +70,15 @@ warn_lagrangian <- function(fn, na_fraction, detail, advice, threshold = 0.5) {
 
 #' Is a column constant within every group?
 #'
-#' The shared test behind both degeneracy warnings: group by location and a
-#' constant column is static through time, group by time step and it is uniform
+#' One test lies behind both degeneracy warnings. Grouped by location, a
+#' constant column is static through time. Grouped by time step it is uniform
 #' across space.
 #'
-#' Implemented by counting distinct (group, value) pairs rather than by splitting
-#' and looping, so it stays O(n) on the full point table. Comparison is exact:
-#' two values differing in the last bit count as different, so this only fires on
-#' columns that really are constant, never on a nearly-flat field.
+#' The test is implemented by counting distinct (group, value) pairs rather
+#' than by splitting and looping. It stays O(n) on the full point table.
+#' Comparison is exact, so that two values differing in the last bit count as
+#' different. The check fires only on columns that really are constant, never
+#' on a nearly-flat field.
 #'
 #' @param values a covariate column
 #' @param group grouping vector of the same length
@@ -92,15 +94,15 @@ constant_within <- function(values, group) {
 #' Warn about covariates a given operation cannot say anything about
 #'
 #' These are the cases that run to completion and return a column of perfectly
-#' valid numbers carrying no information: the lag of a static covariate is the
-#' covariate, the horizontal gradient of a basin-wide index is zero. Nothing
-#' downstream can tell such a column from a real one, and a model handed it will
-#' happily report it as uninformative rather than as a mistake — so the warning
-#' is at the point where the intent is still visible.
+#' valid numbers carrying no information. For example, the lag of a static
+#' covariate is the covariate, and the horizontal gradient of a basin-wide
+#' index is zero. Nothing downstream can tell such a column from a real one. A
+#' model handed it will report it as uninformative rather than as a mistake.
+#' The warning is raised at the point where the intent is still visible.
 #'
-#' A warning rather than an error because the computation is well defined and the
-#' caller may have meant it. `vars = NULL` expanding over an enriched object is
-#' the case this is really aimed at.
+#' A warning is raised rather than an error. The computation is well defined.
+#' The caller may have meant it. `vars = NULL` expanding over an enriched
+#' object is the case the check is really aimed at.
 #'
 #' @param env_dat an `sf` POINT object
 #' @param vars resolved covariate names
@@ -153,12 +155,12 @@ warn_degenerate <- function(env_dat, vars, kind) {
 
 #' Rows whose time stamp is incomplete
 #'
-#' A row with `NA` in `YEAR`, `MONTH`, `DAY`, or `HOUR` where present has no
-#' time step. [time_steps()] leaves such rows out of the step table and
-#' [match_step_index()] gives them no step, so every derived column is `NA` for
-#' them. Before that policy, an undated row formed a step of its own and was
-#' lagged against itself, which returned its own value as its lag and a temporal
-#' gradient of exactly zero.
+#' A row with `NA` in `YEAR`, `MONTH`, `DAY`, or `HOUR` where that column is
+#' present has no time step. [time_steps()] leaves such rows out of the step
+#' table, and [match_step_index()] gives them no step. Every derived column is
+#' `NA` for them. Before that policy, an undated row formed a step of its own
+#' and was lagged against itself. That returned its own value as its lag and a
+#' temporal gradient of exactly zero.
 #'
 #' @param env_dat a data frame or `sf` object carrying the time columns
 #' @return logical, one per row; `TRUE` where any present time column is `NA`
@@ -172,11 +174,12 @@ undated_rows <- function(env_dat) {
 
 #' Warn once that undated rows will get `NA`
 #'
-#' Called from [resolve_vars()] for temporal and spatial operations, which is
-#' where each user-facing call announces itself once. A function that calls
-#' another internally resolves its own variables with `kind = "any"`, as the
-#' degeneracy warnings already require, so the warning is not repeated. The
-#' warning has class `derivoce_undated` so a caller can handle it specifically.
+#' The warning is raised from [resolve_vars()] for temporal and spatial
+#' operations. That is where each user-facing call announces itself once. A
+#' function that calls another internally resolves its own variables with `kind
+#' = "any"`, as the degeneracy warnings already require. The warning is not
+#' repeated. It carries the class `derivoce_undated`, so that a caller can
+#' handle it specifically.
 #'
 #' @param env_dat an `sf` POINT object
 #' @return invisibly, the number of undated rows
@@ -200,10 +203,10 @@ warn_undated <- function(env_dat) {
 #' Stop when a location appears more than once within a time step
 #'
 #' Every derivation here assumes one row per location and time step. Matching
-#' by location then keeps an arbitrary one of the duplicates -- `match()` keeps
-#' the first, and rasterizing keeps the last -- so the result depends on row
-#' order and nothing says so. Long-format data holding several depth levels is
-#' the usual cause; a fetch bound to itself twice is another.
+#' by location otherwise keeps an arbitrary one of the duplicates. `match()`
+#' keeps the first, and rasterizing keeps the last. The result then depends on
+#' row order. Nothing in the output says so. Long-format data holding several
+#' depth levels is the usual cause. A fetch bound to itself twice is another.
 #'
 #' @param env_dat an `sf` POINT object
 #' @param step_index each row's time step, from [match_step_index()]; `NA` rows
@@ -236,9 +239,9 @@ check_unique_locations <- function(env_dat, step_index = NULL, location = NULL) 
 
 #' Stop when points carry no coordinate reference system
 #'
-#' Gridded derivatives convert cell spacing to distance, which needs to know
-#' whether the coordinates are degrees or metres. With no CRS terra cannot say,
-#' and the failure surfaced as "missing value where TRUE/FALSE needed".
+#' Gridded derivatives convert cell spacing to distance. That needs to know
+#' whether the coordinates are degrees or metres. With no CRS, terra cannot
+#' tell. The failure surfaced as "missing value where TRUE/FALSE needed".
 #'
 #' @param env_dat an `sf` object
 #' @return invisibly `NULL`; called for the error
@@ -255,10 +258,10 @@ check_crs <- function(env_dat) {
 
 #' Default name for a column whose unit depends on `per`
 #'
-#' The EML registry describes a derived column by its name, so a column holding
+#' The EML registry describes a derived column by its name. A column holding
 #' metres under the name that means kilometres would be archived wrongly by a
-#' factor of 1000. Each unit therefore has its own default name, and a name the
-#' registry holds for the other unit is refused.
+#' factor of 1000. Each unit has its own default name. A name the registry
+#' holds for the other unit is refused.
 #'
 #' @param name the name the caller gave, or `NULL` for the default
 #' @param per the unit in use, one of `names(defaults)`
@@ -281,10 +284,11 @@ unit_name <- function(name, per, defaults, what = "name") {
 #' Warn when velocities look like they are not in m/s
 #'
 #' Every flow function assumes m/s. Ocean currents rarely exceed 2.5 m/s, even
-#' in the Gulf Stream core, so a field whose 99th percentile speed is above
-#' 5 m/s is almost certainly in another unit: cm/s, as some ADCP and drifter
-#' products serve, would make every rate and distance 100 times too large. The
-#' percentile rather than the maximum keeps one bad cell from triggering it.
+#' in the Gulf Stream core. A field whose 99th percentile speed is above 5 m/s
+#' is almost certainly in another unit. For example, cm/s, as some ADCP and
+#' drifter products serve, would make every rate and distance 100 times too
+#' large. A percentile is used rather than the maximum so that one bad cell
+#' does not trigger the warning.
 #'
 #' @param env_dat the input
 #' @param u,v the velocity columns

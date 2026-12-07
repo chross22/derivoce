@@ -14,10 +14,10 @@ velocity_fields(env_dat, steps, u, v)
 \item{u, v}{names of the velocity columns}
 }
 \value{
-list of three-layer \code{SpatRaster}s: \code{u}, \code{v}, and \code{land}
+list of three-layer \code{SpatRaster}s holding \code{u}, \code{v} and \code{land}
 }
 \description{
-Built once per call rather than per Runge-Kutta stage, which samples them
-thousands of times.
+The fields are built once per call rather than per Runge-Kutta stage. A
+stage samples them thousands of times.
 }
 \keyword{internal}

@@ -1,32 +1,32 @@
 #' Horizontal spatial gradient of a covariate
 #'
-#' Adds the magnitude of each covariate's horizontal gradient — how fast it
-#' changes with distance — which is what picks out fronts, the convergence zones
-#' where plankton aggregate.
+#' The magnitude of each covariate's horizontal gradient is added. That is how
+#' fast the covariate changes with distance. That is what picks out fronts, the
+#' convergence zones where plankton aggregate.
 #'
-#' Computed by central differences on the covariate's own grid, in real distance
-#' units rather than degrees. That distinction matters: a degree of longitude is
-#' about 83 km at 42 degrees N but 111 km at the equator, so a gradient left in
-#' per-degree units is stretched by latitude and not comparable across a study
-#' area.
+#' The gradient is computed by central differences on the covariate's own grid,
+#' in real distance units rather than degrees. For example, a degree of
+#' longitude is about 83 km at 42 degrees N but 111 km at the equator. A
+#' gradient left in per-degree units is stretched by latitude and is not
+#' comparable across a study area.
 #'
-#' This is a deliberate departure from `raster::terrain()`, which the original
-#' pipeline of Ross et al. (2023) used for `sst_grad` and `uv_grad`.
-#' `terrain()` treats its input as an
-#' elevation in the same units as the coordinates and returns a slope angle, which
-#' is dimensionally meaningless for a field measured in degrees Celsius. The
-#' magnitude here is a real rate of change with a real unit.
+#' The unit is a deliberate departure from `raster::terrain()`, which the
+#' original pipeline of Ross et al. (2023) used for `sst_grad` and `uv_grad`.
+#' `terrain()` treats its input as an elevation in the same units as the
+#' coordinates and returns a slope angle. That is dimensionally meaningless for
+#' a field measured in degrees Celsius. The magnitude here is a rate of change
+#' with a real unit.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
-#' @param vars covariate columns to differentiate; `NULL` does all of them
-#' @param per distance unit for the result: `"km"` (default) or `"m"`
+#' @param vars covariate columns to differentiate, or `NULL` for all of them
+#' @param per distance unit for the result, `"km"` by default or `"m"`
 #' @param components also add the eastward and northward components, as
 #'   `<var>_grad_x` and `<var>_grad_y`
-#' @param suffix suffix for the magnitude column. `NULL` gives `_grad` per km and
-#'   `_grad_per_m` per metre, so the name says which unit it holds and
-#'   [eml_attributes()] archives each under its own. Either default is refused
-#'   for the other unit.
+#' @param suffix suffix for the magnitude column. `NULL` gives `_grad` per km
+#'   and `_grad_per_m` per metre. The name then says which unit it holds, and
+#'   [eml_attributes()] archives each one under its own. Either default is
+#'   refused for the other unit.
 #' @return `env_dat` with a `<var>_grad` (or `<var>_grad_per_m`) column per
 #'   covariate, in covariate units per `per`
 #' @references
@@ -65,7 +65,8 @@ horizontal_gradient <- function(env_dat, vars = NULL, per = c("km", "m"),
 #'
 #' @param layer a one-layer `SpatRaster`
 #' @param per distance unit, `"km"` or `"m"`
-#' @return a three-layer `SpatRaster`: magnitude, eastward, northward
+#' @return a three-layer `SpatRaster` holding the magnitude, the eastward
+#'   component and the northward component
 #' @keywords internal
 gradient_layers <- function(layer, per = "km") {
   spacing <- cell_size(layer, per = per)
@@ -90,12 +91,12 @@ gradient_layers <- function(layer, per = "km") {
 
 #' Cell size in real distance units
 #'
-#' Converts a lon/lat grid's degree spacing into distance. Longitude spacing
-#' shrinks with the cosine of latitude, so it is computed per row rather than
-#' once for the whole grid — at 45 degrees the error from ignoring that is about
-#' 30 percent.
+#' A lon/lat grid's degree spacing is converted into distance. Longitude
+#' spacing shrinks with the cosine of latitude. It is computed per row rather
+#' than once for the whole grid. At 45 degrees the error from ignoring that is
+#' about 30 percent.
 #'
-#' A projected raster is already in linear units, so its resolution is used
+#' A projected raster is already in linear units. Its resolution is used
 #' directly.
 #'
 #' @param layer a `SpatRaster`
@@ -129,35 +130,34 @@ cell_size <- function(layer, per = "km") {
 
 #' Vertical temperature gradient
 #'
-#' The difference between surface and bottom temperature in each cell: a
-#' stratification index, large where a warm surface layer sits over cold deep
-#' water and near zero where the column is well mixed.
+#' The difference between surface and bottom temperature in each cell serves as
+#' a stratification index. It is large where a warm surface layer sits over cold
+#' deep water and near zero where the column is well mixed.
 #'
-#' Both defaults come from the same Copernicus physics dataset (`SST` and `BOTT`
-#' in the `datamatch` catalog, `thetao` and `bottomT` as Copernicus codes), so
-#' the usual case needs no extra fetch — it is a difference between two columns
-#' already present.
+#' Both defaults come from the same Copernicus physics dataset, as `SST` and
+#' `BOTT` in the `datamatch` catalog and `thetao` and `bottomT` as Copernicus
+#' codes. The usual case needs no extra fetch and is a difference between two
+#' columns already present.
 #'
 #' @section Other levels, and a better measure:
-#' The two columns are arguments, not fixed, so this is not restricted to the
-#' surface and the sea floor. `datamatch::accessCopernicus()` takes a `depth`
-#' argument and returns one level per call, so a second fetch at a chosen depth
-#' gives a temperature at that level, and the difference between any two levels
-#' can be taken the same way.
+#' The two columns are arguments rather than fixed values. The calculation is
+#' not restricted to the surface and the sea floor.
+#' `datamatch::accessCopernicus()` takes a `depth` argument and returns one
+#' level per call. A second fetch at a chosen depth gives a temperature at that
+#' level. The difference between any two levels can be taken the same way.
 #'
 #' Where the two levels are known, [buoyancy_frequency()] is the better
-#' quantity. This is a temperature difference, which stands in for
-#' stratification only where salinity is uniform — and in the Gulf of Maine it
-#' is not, since Scotian Shelf inflow is fresh enough to stratify water barely
-#' warmer at the surface. \eqn{N^2} counts both contributions with the weights
-#' the equation of state gives them.
+#' quantity. A temperature difference stands in for stratification only where
+#' salinity is uniform. In the Gulf of Maine it is not. Scotian Shelf inflow is
+#' fresh enough to stratify water barely warmer at the surface. \eqn{N^2}
+#' counts both contributions with the weights the equation of state gives them.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
 #' @param surface name of the shallower temperature column
 #' @param bottom name of the deeper temperature column
-#' @param depth optional depth column name; when given, the difference is divided
-#'   by depth to give a per-metre rate rather than a total difference.
+#' @param depth optional depth column name. When it is given, the difference is
+#'   divided by depth to give a per-metre rate rather than a total difference.
 #'   `datamatch::attach_bathymetry()` supplies a `DEPTH` column.
 #' @param name name for the new column
 #' @return `env_dat` with the vertical gradient column added
@@ -198,27 +198,27 @@ vertical_gradient <- function(env_dat, surface = "SST", bottom = "BOTT",
 
 #' Temporal gradient of a covariate
 #'
-#' Rate of change since the previous calendar `by`, at each location: how fast
-#' conditions are shifting, as distinct from what they currently are. A water
-#' mass warming rapidly is a different habitat from one sitting at the same
-#' temperature.
+#' The rate of change since the previous calendar `by` is computed at each
+#' location. That says how fast conditions are shifting, as distinct from what
+#' they currently are. A water mass warming rapidly is a different habitat from
+#' one sitting at the same temperature.
 #'
-#' The "previous" step is the one stamped exactly one `by` earlier, as in
-#' [lag_covariate()], so a gap gives `NA` and not a rate that quietly spans two
-#' months. A step with no such predecessor, including the first, is `NA`.
+#' The previous step is the one stamped exactly one `by` earlier, as in
+#' [lag_covariate()]. A gap gives `NA` rather than a rate that quietly spans
+#' two months. A step with no such predecessor, including the first, is `NA`.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
-#' @param vars covariate columns to differentiate; `NULL` does all of them
-#' @param by the calendar unit to look back by: `"hour"`, `"day"`, `"month"` or
-#'   `"year"`. Required, with no default, for the reasons given in
-#'   [lag_covariate()].
-#' @param per time unit the rate is expressed in: `"hour"`, `"day"`, `"month"`
-#'   or `"year"`. Defaults to `by`, so a monthly lag gives the change per month
-#'   exactly. Between months and years the conversion is by whole months, so
-#'   `by = "month", per = "year"` multiplies the monthly change by exactly 12.
-#'   Any other pair divides by the actual elapsed days, using a mean month of
-#'   30.4375 days and a year of 365.25.
+#' @param vars covariate columns to differentiate, or `NULL` for all of them
+#' @param by the calendar unit to look back by, one of `"hour"`, `"day"`,
+#'   `"month"` and `"year"`. It is required, with no default, for the reasons
+#'   given in [lag_covariate()].
+#' @param per time unit the rate is expressed in, one of `"hour"`, `"day"`,
+#'   `"month"` and `"year"`. It defaults to `by`. A monthly lag gives the
+#'   change per month exactly. Between months and years the conversion is by
+#'   whole months. `by = "month", per = "year"` multiplies the monthly change
+#'   by exactly 12. Any other pair divides by the actual elapsed days, using a
+#'   mean month of 30.4375 days and a year of 365.25.
 #' @param suffix suffix for the new columns
 #' @return `env_dat` with a `<var>_tgrad` column per covariate
 #' @examples
@@ -253,9 +253,9 @@ temporal_gradient <- function(env_dat, vars = NULL, by, per = by,
 #' @param steps a time-step table from `time_steps()`
 #' @param by the calendar unit one step looks back by
 #' @param per the unit the elapsed time is expressed in
-#' @return numeric vector, one per step; `NA` where there is no such step. It is
-#'   exactly 1 when `per` equals `by`, and exactly 12 or 1/12 between months
-#'   and years.
+#' @return numeric vector, one per step, and `NA` where there is no such step.
+#'   It is exactly 1 when `per` equals `by`, and exactly 12 or 1/12 between
+#'   months and years.
 #' @keywords internal
 elapsed_per <- function(steps, by, per) {
   source <- lag_source_step(steps, 1, by)
@@ -278,12 +278,12 @@ elapsed_per <- function(steps, by, per) {
 
 #' Index of each row's time step within the ordered step table
 #'
-#' Rows with an `NA` time stamp get no step, so they are `NA` here and in every
-#' column derived from them. See [undated_rows()].
+#' Rows with an `NA` time stamp are given no step. They are `NA` here and in
+#' every column derived from them. See [undated_rows()].
 #'
 #' @param env_dat an `sf` POINT object
 #' @param steps a time-step table from `time_steps()`
-#' @return integer vector, one per row of `env_dat`; `NA` for undated rows
+#' @return integer vector, one per row of `env_dat`, and `NA` for undated rows
 #' @keywords internal
 match_step_index <- function(env_dat, steps) {
   key_cols <- intersect(time_columns(), names(steps))

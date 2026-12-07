@@ -16,7 +16,7 @@ an integer vector, 1 to 4
 }
 \description{
 The categories are multiples of the threshold's own excess over the
-climatology, so a place with little variability reaches a high category on a
+climatology. A place with little variability reaches a high category on a
 smaller absolute departure than a variable one.
 }
 \keyword{internal}

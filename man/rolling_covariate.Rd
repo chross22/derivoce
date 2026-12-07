@@ -22,8 +22,8 @@ as datamatch's access functions return}
 
 \item{n}{length of the window, in \code{by} units, including the current step}
 
-\item{by}{what \code{n} counts: \code{"hour"}, \code{"day"}, \code{"month"} or \code{"year"}.
-Required.}
+\item{by}{what \code{n} counts, one of \code{"hour"}, \code{"day"}, \code{"month"} and
+\code{"year"}. It is required.}
 
 \item{stat}{one or more of \code{"mean"}, \code{"sd"}, \code{"min"}, \code{"max"}, \code{"sum"},
 \code{"median"}, \code{"range"}}
@@ -36,37 +36,39 @@ Required.}
 \code{env_dat} with one column per covariate per statistic
 }
 \description{
-Summarises each location's recent history: the mean of the last three months,
-the variability of the last year, the coldest step in the last six. Where
-\code{\link[=integrate_covariate]{integrate_covariate()}} accumulates a total, this describes the distribution
-the total came from, which is often the more useful covariate — a mean and a
-standard deviation say different things about a place than their sum does.
+Each location's recent history is summarised, as the mean of the last three
+months, the variability of the last year, or the coldest step in the last
+six. Where \code{\link[=integrate_covariate]{integrate_covariate()}} accumulates a total,
+\code{rolling_covariate()} describes the distribution the total came from. That
+is often the more useful covariate. A mean and a standard deviation say
+different things about a place than their sum does.
 }
 \details{
-The window is \strong{trailing and inclusive}: it ends at the current step and
+The window is \strong{trailing and inclusive}. It ends at the current step and
 includes it. A three-month mean at March covers January, February and March.
 On a record finer than monthly, \code{"month"} and \code{"year"} windows reach back by
-calendar month but stop at the current step, so a daily record's monthly
-maximum on the 10th covers the 1st to the 10th, never the days after it.
+calendar month but stop at the current step. A daily record's monthly
+maximum on the 10th covers the 1st to the 10th and never the days after it.
 }
 \section{Calendar time}{
 
-\code{by} is required and says what \code{n} counts: \code{"hour"}, \code{"day"}, \code{"month"} or
-\code{"year"}, as in \code{\link[=lag_covariate]{lag_covariate()}}. There is no option to count positions in the record and
-no default unit. On a monthly series missing April, a three-\emph{step} window at
-June would cover March, May and June and call it three months. A calendar
-window covers April, May and June and finds only two of them, which \code{min_obs}
-can then reject.
+\code{by} is required and says what \code{n} counts, as \code{"hour"}, \code{"day"}, \code{"month"}
+or \code{"year"}, in the same way as in \code{\link[=lag_covariate]{lag_covariate()}}. There is no option to
+count positions in the record and no default unit. For example, on a monthly
+series missing April, a three-\emph{step} window at June would cover March, May
+and June and call it three months. A calendar window covers April, May and
+June and finds only two of them. \code{min_obs} can then reject it.
 }
 
 \section{Windows that are not full}{
 
-Early steps have less history behind them than the window asks for, and a
-location can be absent from some of the steps in it. \code{min_obs} sets how many
-values a window must actually contain before it is summarised; below that the
-result is \code{NA} rather than a mean of whatever happened to be there. The
-default of 1 is permissive, so the first steps of a record get a summary of a
-short window rather than nothing. Raise it if a partial window would mislead.
+Early steps have less history behind them than the window asks for. A
+location can also be absent from some of the steps in it. \code{min_obs} sets how
+many values a window must actually contain before it is summarised. Below
+that the result is \code{NA} rather than a mean of whatever happened to be there.
+The default of 1 is permissive. The first steps of a record are given a
+summary of a short window rather than nothing. Raise it where a partial
+window would mislead.
 }
 
 \examples{

@@ -15,15 +15,15 @@ match_derived(name, units)
 a list with \code{definition}, \code{unit}, \code{number} and \code{scale}
 }
 \description{
-Derived columns are named by convention rather than registered, so the name
-is what identifies them. Fixed names are matched outright and suffixes are
-matched against the stem, which also yields the source column whose unit the
-derived unit is built from.
+Derived columns are named by convention rather than registered. The name is
+what identifies them. Fixed names are matched outright. Suffixes are matched
+against the stem, which also yields the source column whose unit the derived
+unit is built from.
 }
 \details{
 A unit given in \code{units} under the column's own name is used before anything
 the registry says. Fixed names such as \code{speed}, \code{N}, \code{radius} and \code{density}
-are common words, and a column of the caller's own under one of them must
-not take derivoce's unit over the one the caller gave.
+are common words. A column of the caller's own under one of them must not
+take derivoce's unit over the one the caller gave.
 }
 \keyword{internal}

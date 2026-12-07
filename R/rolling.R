@@ -1,39 +1,41 @@
 #' Rolling summary of a covariate over a trailing window
 #'
-#' Summarises each location's recent history: the mean of the last three months,
-#' the variability of the last year, the coldest step in the last six. Where
-#' [integrate_covariate()] accumulates a total, this describes the distribution
-#' the total came from, which is often the more useful covariate — a mean and a
-#' standard deviation say different things about a place than their sum does.
+#' Each location's recent history is summarised, as the mean of the last three
+#' months, the variability of the last year, or the coldest step in the last
+#' six. Where [integrate_covariate()] accumulates a total,
+#' `rolling_covariate()` describes the distribution the total came from. That
+#' is often the more useful covariate. A mean and a standard deviation say
+#' different things about a place than their sum does.
 #'
-#' The window is **trailing and inclusive**: it ends at the current step and
+#' The window is **trailing and inclusive**. It ends at the current step and
 #' includes it. A three-month mean at March covers January, February and March.
 #' On a record finer than monthly, `"month"` and `"year"` windows reach back by
-#' calendar month but stop at the current step, so a daily record's monthly
-#' maximum on the 10th covers the 1st to the 10th, never the days after it.
+#' calendar month but stop at the current step. A daily record's monthly
+#' maximum on the 10th covers the 1st to the 10th and never the days after it.
 #'
 #' @section Calendar time:
-#' `by` is required and says what `n` counts: `"hour"`, `"day"`, `"month"` or
-#' `"year"`, as in [lag_covariate()]. There is no option to count positions in the record and
-#' no default unit. On a monthly series missing April, a three-*step* window at
-#' June would cover March, May and June and call it three months. A calendar
-#' window covers April, May and June and finds only two of them, which `min_obs`
-#' can then reject.
+#' `by` is required and says what `n` counts, as `"hour"`, `"day"`, `"month"`
+#' or `"year"`, in the same way as in [lag_covariate()]. There is no option to
+#' count positions in the record and no default unit. For example, on a monthly
+#' series missing April, a three-*step* window at June would cover March, May
+#' and June and call it three months. A calendar window covers April, May and
+#' June and finds only two of them. `min_obs` can then reject it.
 #'
 #' @section Windows that are not full:
-#' Early steps have less history behind them than the window asks for, and a
-#' location can be absent from some of the steps in it. `min_obs` sets how many
-#' values a window must actually contain before it is summarised; below that the
-#' result is `NA` rather than a mean of whatever happened to be there. The
-#' default of 1 is permissive, so the first steps of a record get a summary of a
-#' short window rather than nothing. Raise it if a partial window would mislead.
+#' Early steps have less history behind them than the window asks for. A
+#' location can also be absent from some of the steps in it. `min_obs` sets how
+#' many values a window must actually contain before it is summarised. Below
+#' that the result is `NA` rather than a mean of whatever happened to be there.
+#' The default of 1 is permissive. The first steps of a record are given a
+#' summary of a short window rather than nothing. Raise it where a partial
+#' window would mislead.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
 #' @param vars covariate columns, or `NULL` for all numeric ones
 #' @param n length of the window, in `by` units, including the current step
-#' @param by what `n` counts: `"hour"`, `"day"`, `"month"` or `"year"`.
-#'   Required.
+#' @param by what `n` counts, one of `"hour"`, `"day"`, `"month"` and
+#'   `"year"`. It is required.
 #' @param stat one or more of `"mean"`, `"sd"`, `"min"`, `"max"`, `"sum"`,
 #'   `"median"`, `"range"`
 #' @param min_obs fewest non-missing values a window must hold to be summarised
@@ -105,8 +107,8 @@ rolling_covariate <- function(env_dat, vars = NULL, n = 3, by,
 #' Apply one summary to a window, ignoring missing values
 #'
 #' `min()` and `max()` of an all-missing window would be `Inf` with a warning
-#' rather than `NA`, and `sd()` of a single value is `NA` already, so the empty
-#' case is handled once here.
+#' rather than `NA`. `sd()` of a single value is `NA` already. The empty case
+#' is handled once here.
 #'
 #' @param z the values in the window
 #' @param stat the statistic to apply
@@ -129,13 +131,14 @@ summarise_window <- function(z, stat) {
 
 #' Which steps fall in the trailing window ending at a given step
 #'
-#' The calendar cases are done on the same month counter as [lag_source_step()],
-#' so that a window and a lag of the same size agree about what a month is.
+#' The calendar cases are computed on the same month counter as
+#' [lag_source_step()]. A window and a lag of the same size then agree about
+#' what a month is.
 #'
 #' @param steps a time-step table from [time_steps()]
 #' @param i the step the window ends at
 #' @param n window length in `by` units, including step `i`
-#' @param by `"hour"`, `"day"`, `"month"`, or `"year"`
+#' @param by one of `"hour"`, `"day"`, `"month"` and `"year"`
 #' @return the indices of the contributing steps
 #' @keywords internal
 window_steps <- function(steps, i, n, by) {

@@ -25,16 +25,17 @@ Points where the covariate itself is \code{NA} still get a distance, since the
 contour's position is known even where the field is not.
 }
 \description{
-Distance from every point to the nearest place where a covariate crosses a
-given value. Position relative to a contour is often what matters rather than
-the value itself — plankton distributions track the shelf break, and "20 km
-inshore of the 100 m isobath" locates that far better than "depth = 85 m" does.
+The distance is measured from every point to the nearest place where a
+covariate crosses a given value. Position relative to a contour is often
+what matters rather than the value itself. For example, plankton
+distributions track the shelf break. "20 km inshore of the 100 m isobath"
+locates that far better than "depth = 85 m" does.
 }
 \details{
 The contour is the line along which the field, interpolated linearly between
-neighbouring cell centres, equals \code{level} (marching squares), so it is found
-even though no cell sits exactly on it, and distances are measured to that
-line rather than to the nearest cell it passes through. Distances are
+neighbouring cell centres, equals \code{level} (marching squares). It is found
+even though no cell sits exactly on it. Distances are measured to that line
+rather than to the nearest cell it passes through. Distances are
 great-circle, from each point's own position. A level equal to the field's
 minimum or maximum is located at the cells that take that value.
 }

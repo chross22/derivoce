@@ -10,18 +10,18 @@ temporal_gradient(env_dat, vars = NULL, by, per = by, suffix = "_tgrad")
 \item{env_dat}{an \code{sf} POINT object with one row per location and time step,
 as datamatch's access functions return}
 
-\item{vars}{covariate columns to differentiate; \code{NULL} does all of them}
+\item{vars}{covariate columns to differentiate, or \code{NULL} for all of them}
 
-\item{by}{the calendar unit to look back by: \code{"hour"}, \code{"day"}, \code{"month"} or
-\code{"year"}. Required, with no default, for the reasons given in
-\code{\link[=lag_covariate]{lag_covariate()}}.}
+\item{by}{the calendar unit to look back by, one of \code{"hour"}, \code{"day"},
+\code{"month"} and \code{"year"}. It is required, with no default, for the reasons
+given in \code{\link[=lag_covariate]{lag_covariate()}}.}
 
-\item{per}{time unit the rate is expressed in: \code{"hour"}, \code{"day"}, \code{"month"}
-or \code{"year"}. Defaults to \code{by}, so a monthly lag gives the change per month
-exactly. Between months and years the conversion is by whole months, so
-\verb{by = "month", per = "year"} multiplies the monthly change by exactly 12.
-Any other pair divides by the actual elapsed days, using a mean month of
-30.4375 days and a year of 365.25.}
+\item{per}{time unit the rate is expressed in, one of \code{"hour"}, \code{"day"},
+\code{"month"} and \code{"year"}. It defaults to \code{by}. A monthly lag gives the
+change per month exactly. Between months and years the conversion is by
+whole months. \verb{by = "month", per = "year"} multiplies the monthly change
+by exactly 12. Any other pair divides by the actual elapsed days, using a
+mean month of 30.4375 days and a year of 365.25.}
 
 \item{suffix}{suffix for the new columns}
 }
@@ -29,15 +29,15 @@ Any other pair divides by the actual elapsed days, using a mean month of
 \code{env_dat} with a \verb{<var>_tgrad} column per covariate
 }
 \description{
-Rate of change since the previous calendar \code{by}, at each location: how fast
-conditions are shifting, as distinct from what they currently are. A water
-mass warming rapidly is a different habitat from one sitting at the same
-temperature.
+The rate of change since the previous calendar \code{by} is computed at each
+location. That says how fast conditions are shifting, as distinct from what
+they currently are. A water mass warming rapidly is a different habitat from
+one sitting at the same temperature.
 }
 \details{
-The "previous" step is the one stamped exactly one \code{by} earlier, as in
-\code{\link[=lag_covariate]{lag_covariate()}}, so a gap gives \code{NA} and not a rate that quietly spans two
-months. A step with no such predecessor, including the first, is \code{NA}.
+The previous step is the one stamped exactly one \code{by} earlier, as in
+\code{\link[=lag_covariate]{lag_covariate()}}. A gap gives \code{NA} rather than a rate that quietly spans
+two months. A step with no such predecessor, including the first, is \code{NA}.
 }
 \examples{
 \dontrun{

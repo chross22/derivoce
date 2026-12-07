@@ -13,11 +13,12 @@ documented_columns(env_dat)
 character vector of column names
 }
 \description{
-Wider than \code{\link[=covariate_columns]{covariate_columns()}}, and deliberately so. \verb{<var>_depth} must not
-be derived from or resampled as though it were a measurement, but an archive
-still has to say what it is - \code{datamatch::write_eml()} documents it, with
-metres as its unit, rather than leaving a column in the deposited table with
-nothing describing it. Only datamatch's internal per-row tag is left out,
-since it does not survive \code{matchData()} to reach a deposit at all.
+This set is wider than \code{\link[=covariate_columns]{covariate_columns()}}, and deliberately so.
+\verb{<var>_depth} must not be derived from or resampled as though it were a
+measurement. An archive still has to say what it is.
+\code{datamatch::write_eml()} documents it with metres as its unit rather than
+leaving a column in the deposited table with nothing describing it. Only
+datamatch's internal per-row tag is left out. It does not survive
+\code{matchData()} to reach a deposit at all.
 }
 \keyword{internal}

@@ -19,8 +19,9 @@ velocity_at(positions, time, velocity, times)
 two-column matrix of dlon/dt and dlat/dt, in degrees per day
 }
 \description{
-Bilinear in space, linear in time between the two bracketing fields. Sampling
-the two bracketing rasters at the particle positions and blending the values is
-equivalent to blending the rasters first, and much cheaper.
+Interpolation is bilinear in space and linear in time between the two
+bracketing fields. Sampling the two bracketing rasters at the particle
+positions and blending the values is equivalent to blending the rasters
+first. It is also much cheaper.
 }
 \keyword{internal}

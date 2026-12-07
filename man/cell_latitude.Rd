@@ -13,7 +13,7 @@ cell_latitude(rast)
 a one-layer \code{SpatRaster} of latitude, in degrees
 }
 \description{
-Read directly on a lon/lat grid. A projected grid's cell centres are
-transformed to lon/lat, since the hemisphere is not otherwise known.
+Latitude is read directly on a lon/lat grid. A projected grid's cell centres
+are transformed to lon/lat. The hemisphere is not otherwise known.
 }
 \keyword{internal}

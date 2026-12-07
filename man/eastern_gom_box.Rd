@@ -10,15 +10,16 @@ eastern_gom_box()
 a named list with \code{xmin}, \code{xmax}, \code{ymin}, \code{ymax}
 }
 \description{
-Exposed so the region behind \code{\link[=eastern_gom_salinity]{eastern_gom_salinity()}} can be inspected or
-plotted. Approximate, and not the exact footprint of any published index.
+The box is exposed so that the region behind \code{\link[=eastern_gom_salinity]{eastern_gom_salinity()}} can be
+inspected or plotted. It is approximate. It is not the exact footprint of
+any published index.
 }
 \section{Experimental}{
 
 The box approximates the region of Grodsky et al. (2025) and has not been
 checked against their published series.
 
-Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+Improvements are welcome. See \code{\link[=experimental_functions]{experimental_functions()}}.
 }
 
 \examples{

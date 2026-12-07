@@ -15,9 +15,9 @@ layer_thickness(env_dat, depths)
 the layer thickness in metres, one per row
 }
 \description{
-Each level is a number shared by every row or the name of a column of
+Each level is a number shared by every row, or the name of a column of
 per-row depths (\code{docs/audit.md}, item 16). Two numbers are checked by
-\code{\link[=check_depths]{check_depths()}}; with a column, rows with no layer between the levels are
-\code{NA} and counted in a warning.
+\code{\link[=check_depths]{check_depths()}}. With a column, rows with no layer between the levels are
+\code{NA} and are counted in a warning.
 }
 \keyword{internal}

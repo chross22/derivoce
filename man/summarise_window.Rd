@@ -16,7 +16,7 @@ a single number
 }
 \description{
 \code{min()} and \code{max()} of an all-missing window would be \code{Inf} with a warning
-rather than \code{NA}, and \code{sd()} of a single value is \code{NA} already, so the empty
-case is handled once here.
+rather than \code{NA}. \code{sd()} of a single value is \code{NA} already. The empty case
+is handled once here.
 }
 \keyword{internal}

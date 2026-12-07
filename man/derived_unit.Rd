@@ -17,8 +17,7 @@ derived_unit(source, units, per = NULL)
 an EML unit name, or \code{NA}
 }
 \description{
-Returns \code{NA} when the source unit is unknown, rather than guessing. A unit is
-the one piece of metadata that is worse to state confidently and wrongly than
-to leave blank.
+\code{NA} is returned when the source unit is unknown, rather than a guess. A
+unit stated confidently and wrongly is worse than a unit left blank.
 }
 \keyword{internal}

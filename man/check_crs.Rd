@@ -13,8 +13,8 @@ check_crs(env_dat)
 invisibly \code{NULL}; called for the error
 }
 \description{
-Gridded derivatives convert cell spacing to distance, which needs to know
-whether the coordinates are degrees or metres. With no CRS terra cannot say,
-and the failure surfaced as "missing value where TRUE/FALSE needed".
+Gridded derivatives convert cell spacing to distance. That needs to know
+whether the coordinates are degrees or metres. With no CRS, terra cannot
+tell. The failure surfaced as "missing value where TRUE/FALSE needed".
 }
 \keyword{internal}

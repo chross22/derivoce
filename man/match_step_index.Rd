@@ -12,10 +12,10 @@ match_step_index(env_dat, steps)
 \item{steps}{a time-step table from \code{time_steps()}}
 }
 \value{
-integer vector, one per row of \code{env_dat}; \code{NA} for undated rows
+integer vector, one per row of \code{env_dat}, and \code{NA} for undated rows
 }
 \description{
-Rows with an \code{NA} time stamp get no step, so they are \code{NA} here and in every
-column derived from them. See \code{\link[=undated_rows]{undated_rows()}}.
+Rows with an \code{NA} time stamp are given no step. They are \code{NA} here and in
+every column derived from them. See \code{\link[=undated_rows]{undated_rows()}}.
 }
 \keyword{internal}

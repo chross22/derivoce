@@ -20,7 +20,7 @@ two-column matrix of eastward and northward velocity, in m/s
 }
 \description{
 Times outside the record return \code{NA} rather than the nearest field held
-steady, so a particle that runs past either end is lost. A record of one time
-step has no extent at all, so only its own instant can be sampled.
+steady. A particle that runs past either end is lost. A record of one time
+step has no extent at all. Only its own instant can be sampled.
 }
 \keyword{internal}

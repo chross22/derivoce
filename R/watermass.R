@@ -1,45 +1,48 @@
 #' Water-mass fraction from two endmembers
 #'
-#' Estimates what fraction of each cell is the first of two named water masses,
-#' by projecting its temperature and salinity onto the mixing line between the
-#' two endmembers in T-S space.
+#' The fraction of each cell that is the first of two named water masses is
+#' estimated by projecting its temperature and salinity onto the mixing line
+#' between the two endmembers in T-S space.
 #'
-#' The Gulf of Maine is the standard setting for this. Its deep water is a
-#' mixture of Warm Slope Water and Labrador Slope Water in proportions that vary
-#' episodically, and the proportion sets the nutrient supply: Labrador Slope
-#' Water is colder, fresher, and nutrient-poor, Warm Slope Water warmer, saltier,
-#' and nutrient-rich (Townsend et al. 2015). Surface water is instead a mixture
-#' of Scotian Shelf Water with slope water, which is the same calculation with
-#' different endmembers.
+#' The Gulf of Maine is the standard setting for this calculation. Its deep
+#' water is a mixture of Warm Slope Water and Labrador Slope Water in
+#' proportions that vary episodically. The proportion sets the nutrient supply.
+#' Labrador Slope Water is colder, fresher and nutrient-poor, while Warm Slope
+#' Water is warmer, saltier and nutrient-rich (Townsend et al. 2015). Surface
+#' water is instead a mixture of Scotian Shelf Water with slope water. That is
+#' the same calculation with different endmembers.
 #'
 #' @section How the fraction is computed:
-#' A cell's `(T, S)` is projected onto the line joining the two endmembers, and
-#' the fraction is where it lands: 1 at the first endmember, 0 at the second.
+#' A cell's `(T, S)` is projected onto the line joining the two endmembers. The
+#' fraction is where it lands. It is 1 at the first endmember and 0 at the
+#' second.
 #'
-#' Temperature and salinity are on different scales, so each axis is normalised
-#' by the endmember separation in that variable before projecting. Without that
-#' the axis with the larger numerical spread would dominate the answer for
+#' Temperature and salinity are on different scales. Each axis is normalised by
+#' the endmember separation in that variable before projecting. Without that
+#' step the axis with the larger numerical spread would dominate the answer for
 #' reasons of units rather than of oceanography.
 #'
 #' Values are clamped to `[0, 1]`. A cell beyond an endmember is either a third
-#' water mass or an endmember choice that does not bracket the data, and reporting
+#' water mass or an endmember choice that does not bracket the data. Reporting
 #' a fraction of 1.4 would dress up that problem as a measurement. Clamping is
-#' not silent: a warning gives the number and share of cells it changed.
+#' not silent. A warning gives the number and share of cells it changed.
 #'
-#' @section Check the residual:
-#' Projection always returns a fraction, even for water that is not a mixture of
-#' these two masses at all. `residual = TRUE` adds the distance from the mixing
-#' line in the same normalised units, which is the number that says whether the
-#' fraction means anything: near zero, the cell sits on the line and the mixture
-#' is a good description; large, and it does not.
+#' @section Checking the residual:
+#' Projection always returns a fraction, even for water that is not a mixture
+#' of these two masses at all. `residual = TRUE` adds the distance from the
+#' mixing line in the same normalised units. That is the number that says
+#' whether the fraction means anything. Near zero, the cell sits on the line
+#' and the mixture is a good description. Where the distance is large it is
+#' not.
 #'
 #' Whether or not the column is asked for, a warning gives the number and share
 #' of cells farther from the mixing line than the two endmembers are from each
-#' other (a residual above \eqn{\sqrt{2}}, the line's own length in these
-#' units). Those cells are not a mixture of the two masses in any useful sense.
+#' other. That is a residual above \eqn{\sqrt{2}}, the line's own length in
+#' these units. Those cells are not a mixture of the two masses in any useful
+#' sense.
 #'
-#' This is why the endmembers are an argument with no default. They vary by
-#' region, season, and year, and a wrong pair produces confident nonsense.
+#' That is why the endmembers are an argument with no default. They vary by
+#' region, season and year. A wrong pair produces confident nonsense.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
@@ -80,9 +83,10 @@
 #' The two-endmember mixing line, with each axis normalised by the endmember
 #' separation, is this package's own construction and has not been checked
 #' against a published decomposition. The example endmembers are illustrative
-#' values, not taken from a cited characterisation (`docs/audit.md`, item 17).
+#' values rather than values taken from a cited characterisation
+#' (`docs/audit.md`, item 17).
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 water_mass_fraction <- function(env_dat, endmembers, temperature = "SST",
                                 salinity = "SSS", residual = FALSE,
@@ -123,10 +127,10 @@ water_mass_fraction <- function(env_dat, endmembers, temperature = "SST",
 
 #' Warn about cells the two endmembers do not describe
 #'
-#' Two counts, each reported whenever it is non-zero: cells whose fraction was
-#' clamped to 0 or 1, and cells farther from the mixing line than the
-#' endmembers are from each other. In the normalised units the line has length
-#' \eqn{\sqrt{2}}, so that is the threshold.
+#' Two counts are reported, each whenever it is non-zero. The first is the
+#' cells whose fraction was clamped to 0 or 1. The second is the cells farther
+#' from the mixing line than the endmembers are from each other. In the
+#' normalised units the line has length \eqn{\sqrt{2}}. That is the threshold.
 #'
 #' @param projection unclamped fraction
 #' @param distance distance from the mixing line, normalised
@@ -165,15 +169,16 @@ warn_water_mass_fit <- function(projection, distance, labels) {
 
 #' Validate a pair of T-S endmembers
 #'
-#' Values named `temperature`/`salinity`, or after the two columns, are put in
-#' `c(temperature, salinity)` order by name; read by position, a pair written
-#' salinity first gave a confident wrong fraction (`docs/audit.md`, item 17).
+#' Values named `temperature` and `salinity`, or named after the two columns,
+#' are put in `c(temperature, salinity)` order by name. Read by position, a pair
+#' written salinity first gave a confident wrong fraction (`docs/audit.md`,
+#' item 17).
 #'
 #' @param endmembers a candidate list of two named numeric pairs
 #' @param temperature,salinity the column names, which the values may also be
 #'   named after
 #' @return the endmembers, each `c(temperature, salinity)`, with list names
-#'   filled in if absent
+#'   filled in where they are absent
 #' @keywords internal
 check_endmembers <- function(endmembers, temperature = "temperature",
                              salinity = "salinity") {

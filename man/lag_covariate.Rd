@@ -10,13 +10,13 @@ lag_covariate(env_dat, vars = NULL, n = 1, by, suffix = NULL)
 \item{env_dat}{an \code{sf} POINT object with one row per location and time step,
 as datamatch's access functions return}
 
-\item{vars}{covariate columns to lag; \code{NULL} does all of them}
+\item{vars}{covariate columns to lag, or \code{NULL} for all of them}
 
 \item{n}{how far to look back, counted in \code{by} units. A vector adds one
 column per lag.}
 
-\item{by}{what \code{n} counts: \code{"hour"}, \code{"day"}, \code{"month"} or \code{"year"}.
-Required.}
+\item{by}{what \code{n} counts, one of \code{"hour"}, \code{"day"}, \code{"month"} and \code{"year"}.
+It is required.}
 
 \item{suffix}{suffix for the new columns. The default names both \code{n} and the
 unit, as in \code{SST_lag1month}. Supply one entry per lag when \code{n} has several.}
@@ -26,33 +26,34 @@ unit, as in \code{SST_lag1month}. Supply one entry per lag when \code{n} has sev
 predecessor are \code{NA}.
 }
 \description{
-Adds each covariate's value from \code{n} units earlier at the same location.
+Each covariate's value from \code{n} units earlier at the same location is added.
 Populations respond to conditions with a delay. A bloom feeds the animals
-sampled a month later, not the ones sampled during it, so the lagged value can
-carry more signal than the concurrent one.
+sampled a month later rather than the ones sampled during it. The lagged
+value can carry more signal than the concurrent one.
 }
 \section{Lag by calendar units}{
 
-\code{by} is required and says what \code{n} counts: \code{"hour"}, \code{"day"}, \code{"month"} or
-\code{"year"}. \code{n = 3} with \code{by = "month"} finds the step stamped exactly three calendar
-months earlier, and returns \code{NA} if there is no such step.
+\code{by} is required and says what \code{n} counts, as \code{"hour"}, \code{"day"}, \code{"month"}
+or \code{"year"}. For example, \code{n = 3} with \code{by = "month"} finds the step stamped
+exactly three calendar months earlier. It returns \code{NA} if there is no such
+step.
 
 There is no default and no option to count positions in the series. "Three
-months ago" is a statement about the organism; "three steps ago" is a
-statement about how the data happened to be fetched, and the two stop agreeing
+months ago" is a statement about the organism. "Three steps ago" is a
+statement about how the data happened to be fetched. The two stop agreeing
 the moment a month is missing. In a monthly series missing April, a position
-count would treat March as May's predecessor and quietly turn a one-month lag
-into a two-month one. A calendar lag returns \code{NA} for May instead, because
-April genuinely is not there. With no default, the unit is chosen on purpose:
-a guess would be right for a daily record and wrong for a monthly one.
+count would treat March as May's predecessor and quietly turn a one-month
+lag into a two-month one. A calendar lag returns \code{NA} for May instead. April
+genuinely is not there. With no default, the unit is chosen on purpose. A
+guess would be right for a daily record and wrong for a monthly one.
 
-Calendar lags are matched on the exact \code{YEAR}/\code{MONTH}/\code{DAY} stamp. For monthly
-products, whose day is always 1, that is exact. For daily products,
-\code{by = "month"} from the 31st looks for a 31st, and months that have no 31st
-return \code{NA} rather than silently sliding to the 30th.
+Calendar lags are matched on the exact \code{YEAR}, \code{MONTH} and \code{DAY} stamp. For
+monthly products, whose day is always 1, the match is exact. For daily
+products, \code{by = "month"} from the 31st looks for a 31st. Months that have no
+31st return \code{NA} rather than silently sliding to the 30th.
 
-Locations are matched by coordinate, so this assumes a fixed grid across time
-steps, which is what gridded products give.
+Locations are matched by coordinate. The function assumes a fixed grid
+across time steps. That is what gridded products give.
 }
 
 \section{Reproducing the published lag}{
@@ -65,16 +66,16 @@ Ross et al. (2023) used a \strong{one-month} lag of sea surface temperature:
 
 \section{Several lags at once}{
 
-\code{n} may be a vector, which adds one column per lag. This is what an
-autoregressive design needs: a covariate's own past at a series of offsets,
-entered together as predictors.
+\code{n} may be a vector, which adds one column per lag. That is what an
+autoregressive design needs. It enters a covariate's own past at a series of
+offsets together as predictors.
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{lag_covariate(env, "SST", n = 1:3, by = "year")
 # adds SST_lag1year, SST_lag2year, SST_lag3year
 }\if{html}{\out{</div>}}
 
-With \code{by = "year"} this gives the same calendar month in each preceding year,
-so the seasonal cycle is held fixed and what remains is the interannual
+With \code{by = "year"} the result is the same calendar month in each preceding
+year. The seasonal cycle is held fixed, and what remains is the interannual
 signal.
 }
 

@@ -13,8 +13,9 @@ is_bookkeeping_column(names)
 \if{html}{\out{<logical>}} one per name
 }
 \description{
-Kept identical to \code{datamatch::is_bookkeeping_column()}. Duplicated rather
-than imported for the same reason \code{covariate_columns()} is: this package
-works on the shape datamatch returns, not on datamatch.
+This function is kept identical to \code{datamatch::is_bookkeeping_column()}. It
+is duplicated rather than imported for the same reason \code{covariate_columns()}
+is. This package works on the shape datamatch returns rather than on
+datamatch.
 }
 \keyword{internal}

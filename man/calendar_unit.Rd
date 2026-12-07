@@ -16,8 +16,8 @@ calendar_unit(by, fn)
 }
 \description{
 Every function that looks back in time counts in calendar units, never in
-positions in the series, and none has a default unit. Positions are what a gap
-silently corrupts, and a default unit would be right for one cadence and wrong
-for another, so the caller must say which.
+positions in the series. None of them has a default unit. Positions are what
+a gap silently corrupts. A default unit would be right for one cadence and
+wrong for another. The caller has to say which.
 }
 \keyword{internal}

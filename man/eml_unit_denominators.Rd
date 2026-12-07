@@ -12,7 +12,7 @@ a data frame of \code{suffix}, \code{word}, \code{dimension} and \code{factor}
 \description{
 A derived unit is the source unit with one of these appended, as \code{celsius}
 and \code{PerKilometer} make \code{celsiusPerKilometer}. \code{factor} converts the
-denominator to its SI unit (metre or second), and is \code{NA} for a calendar
+denominator to its SI unit, a metre or a second. It is \code{NA} for a calendar
 month or year, whose length varies.
 }
 \keyword{internal}

@@ -18,11 +18,12 @@ named after}
 }
 \value{
 the endmembers, each \code{c(temperature, salinity)}, with list names
-filled in if absent
+filled in where they are absent
 }
 \description{
-Values named \code{temperature}/\code{salinity}, or after the two columns, are put in
-\code{c(temperature, salinity)} order by name; read by position, a pair written
-salinity first gave a confident wrong fraction (\code{docs/audit.md}, item 17).
+Values named \code{temperature} and \code{salinity}, or named after the two columns,
+are put in \code{c(temperature, salinity)} order by name. Read by position, a pair
+written salinity first gave a confident wrong fraction (\code{docs/audit.md},
+item 17).
 }
 \keyword{internal}

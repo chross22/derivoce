@@ -13,13 +13,14 @@ window_steps(steps, i, n, by)
 
 \item{n}{window length in \code{by} units, including step \code{i}}
 
-\item{by}{\code{"hour"}, \code{"day"}, \code{"month"}, or \code{"year"}}
+\item{by}{one of \code{"hour"}, \code{"day"}, \code{"month"} and \code{"year"}}
 }
 \value{
 the indices of the contributing steps
 }
 \description{
-The calendar cases are done on the same month counter as \code{\link[=lag_source_step]{lag_source_step()}},
-so that a window and a lag of the same size agree about what a month is.
+The calendar cases are computed on the same month counter as
+\code{\link[=lag_source_step]{lag_source_step()}}. A window and a lag of the same size then agree about
+what a month is.
 }
 \keyword{internal}

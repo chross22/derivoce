@@ -2,7 +2,7 @@
 % Please edit documentation in R/decompose.R
 \name{decompose_covariate}
 \alias{decompose_covariate}
-\title{Split a covariate into trend, seasonal cycle, and what is left}
+\title{Split a covariate into trend, seasonal cycle and what is left}
 \usage{
 decompose_covariate(
   env_dat,
@@ -29,88 +29,86 @@ as datamatch's access functions return}
 \code{env_dat} with one column per covariate per component
 }
 \description{
-Separates each cell's series into the parts it is made of: a long-term trend,
-a repeating seasonal cycle, and the residual departure from both. The pieces
-are additive, so
-\code{value = mean + trend + seasonal + residual} to numerical precision, and any
-of them can be used on its own.
+Each cell's series is separated into the parts it is made of: a long-term
+trend, a repeating seasonal cycle and the residual departure from both. The
+pieces are additive, so that \code{value = mean + trend + seasonal + residual} to
+numerical precision. Any one of them can be used on its own.
 }
 \details{
 The separation is worth making because the parts answer different questions
 and are easy to confuse. In a warming shelf sea, a raw temperature anomaly
-that still contains the trend largely encodes \emph{which year it is}: a model
+that still contains the trend largely encodes \emph{which year it is}. A model
 given it will fit the trend and appear to have learned something about
 temperature. The residual is the part that says whether this month was warm
-\emph{for its year and season}, which is usually the ecological question.
+\emph{for its year and season}. That is usually the ecological question.
 }
 \section{What each part is}{
 
 \itemize{
 \item \strong{trend} is the fitted long-term component, centred on zero, in the units
-of the covariate. \code{degree = 1} is a straight line; raise it where the trend
-curves, and be aware that a high degree will start absorbing variability
-that is not a trend.
-\item \strong{seasonal} is the average departure for each calendar month, taken after
-the trend is removed and centred on zero. It repeats every year by
-construction, so it cannot represent a seasonal cycle that is itself
-changing.
-\item \strong{residual} is everything else, which is what \code{\link[=cell_anomaly]{cell_anomaly()}} with
-\code{detrend = TRUE} returns.
-\item \strong{slope} is the rate of change per year, one number per cell, repeated on
-its rows. Only defined for \code{degree = 1}, where the trend is a line and a
-single rate describes it.
-\item \strong{slope_se} is the standard error of \code{slope}, per year, from the same
-least-squares fit. It assumes independent residuals; monthly ocean
-anomalies are usually autocorrelated, which makes it too small, so read it
-as a lower bound. It does show a slope from three years as less certain
-than one from thirty, which \code{slope} alone does not.
+of the covariate. \code{degree = 1} is a straight line. A higher degree follows a
+trend that curves. A high degree starts absorbing variability that is not a
+trend. * \strong{seasonal} is the average departure for each calendar month,
+taken after the trend is removed and centred on zero. It repeats every year
+by construction. It cannot represent a seasonal cycle that is itself
+changing. * \strong{residual} is everything else. It is what \code{\link[=cell_anomaly]{cell_anomaly()}}
+with \code{detrend = TRUE} returns. * \strong{slope} is the rate of change per year,
+one number per cell, repeated on its rows. Only defined for \code{degree = 1},
+where the trend is a line and a single rate describes it. * \strong{slope_se} is
+the standard error of \code{slope}, per year, from the same least-squares fit. It
+assumes independent residuals. Monthly ocean anomalies are usually
+autocorrelated, which makes it too small. Be sure to read it as a lower
+bound. It does show a slope from three years as less certain than one from
+thirty. \code{slope} alone does not.
 }
 }
 
-\section{What it needs, and what it does when it does not have it}{
+\section{What the fit needs}{
 
 Fitting a trend of \code{degree} needs at least \code{degree + 2} values for that
-cell: one more than the trend has parameters, so that something is left to
-judge the fit by. A cell with too little history gets \code{NA} throughout rather
-than a line through two points with a residual of exactly zero, and the
-function warns.
+cell, one more value than the trend has parameters, so that something is
+left to judge the fit by. A cell with too little history is given \code{NA}
+throughout rather than a line through two points with a residual of exactly
+zero. The function warns.
 
 The trend and the seasonal cycle are estimated \strong{together}, in one fit,
-rather than one being removed before the other is measured. Doing it in sequence
-lets whichever goes first absorb part of the other, in both directions.
+rather than one being removed before the other is measured. Taken in
+sequence, whichever goes first absorbs part of the other. That happens in
+both directions.
 
-A trend removed first picks up part of the seasonal cycle, because the trend
-is fitted against elapsed days and calendar months are of unequal length: a
+A trend removed first picks up part of the seasonal cycle. The trend is
+fitted against elapsed days, and calendar months are of unequal length. A
 twelve-month cycle sampled on the first of each month is not orthogonal to a
-straight line in days, and a series containing nothing but a seasonal cycle
+straight line in days. A series containing nothing but a seasonal cycle
 comes out with a spurious trend worth a few percent of its amplitude. A
 seasonal cycle removed first picks up part of the trend whenever the record
-does not contain whole years — with a series starting in July and warming
-throughout, the later months carry more warm years than the earlier ones, and
-the "cycle" acquires a step that is really the trend.
+does not contain whole years. For example, in a series starting in July and
+warming throughout, the later months carry more warm years than the earlier
+ones. The "cycle" then acquires a step that is really the trend.
 
-Fitting both at once removes each conditional on the other, so neither
-failure occurs. The cost is that the seasonal term needs enough observations
-to afford a parameter per calendar month. It is fitted only when, after it,
-at least as many residual degrees of freedom remain as it has parameters:
-with twelve months and a straight line, two full years. A seasonal term on
-one or two residual degrees of freedom passes almost exactly through the data
-and leaves the slope to chase noise. Where it cannot be afforded, it is
-reported as zero rather than estimated badly, and the function warns.
+Fitting both at once removes each one conditional on the other. Neither
+failure then occurs. The cost is that the seasonal term needs enough
+observations to afford a parameter per calendar month. It is fitted only
+when at least as many residual degrees of freedom remain after it as it has
+parameters. With twelve months and a straight line that means two full
+years. A seasonal term on one or two residual degrees of freedom passes
+almost exactly through the data and leaves the slope to chase noise. Where
+it cannot be afforded, it is reported as zero rather than estimated badly.
+The function warns.
 
-A calendar month with no values in a cell has no seasonal term to estimate,
-so \code{seasonal} and \code{residual} are \code{NA} on its rows; \code{trend} is still defined
+A calendar month with no values in a cell has no seasonal term to estimate.
+\code{seasonal} and \code{residual} are \code{NA} on its rows. \code{trend} is still defined
 there, being a function of time alone.
 }
 
 \section{Experimental}{
 
-The seasonal cycle is a fixed monthly step function, the trend a polynomial
-in elapsed days, and \code{slope_se} assumes independent residuals, so it
+The seasonal cycle is a fixed monthly step function, and the trend a
+polynomial in elapsed days. \code{slope_se} assumes independent residuals. It
 understates the uncertainty of a trend in autocorrelated data. The method
 has not been validated against an established decomposition such as STL.
 
-Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+Improvements are welcome. See \code{\link[=experimental_functions]{experimental_functions()}}.
 }
 
 \examples{

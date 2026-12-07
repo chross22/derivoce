@@ -1,46 +1,50 @@
 #' Volume transport across a section
 #'
-#' Integrates the component of the flow normal to a line, giving transport per
-#' unit depth in m^2/s. Multiply by a layer thickness for a volume flux.
+#' The component of the flow normal to a line is integrated. That gives
+#' transport per unit depth in m^2/s. Multiply by a layer thickness for a
+#' volume flux.
 #'
-#' The units match what the moored-array literature reports, but the quantity
-#' does not: those estimates integrate over the full depth of a section, and this
-#' integrates one model level along its length. Expect magnitudes an order of
-#' magnitude or more apart, and read the output as relative variability rather
-#' than as a flux to be compared with a published figure.
+#' The units match what the moored-array literature reports, although the
+#' quantity does not. Those estimates integrate over the full depth of a
+#' section, where this integrates one model level along its length. Expect
+#' magnitudes an order of magnitude or more apart. Be sure to read the output
+#' as relative variability rather than as a flux to be compared with a
+#' published figure.
 #'
 #' Unlike most of this package the result is **one number per time step**,
-#' broadcast to every row. It describes the section, not the cell, in the same
-#' way a climate index describes a basin. A horizontal gradient of it is
-#' therefore identically zero, and [horizontal_gradient()] will say so.
+#' broadcast to every row. It describes the section rather than the cell, in
+#' the same way a climate index describes a basin. A horizontal gradient of it
+#' is identically zero. [horizontal_gradient()] says so.
 #'
 #' @section Which way is positive:
 #' The normal points to the **right of the direction of travel** from `from` to
-#' `to`. Walking the section from `from` to `to`, flow crossing left to right
-#' counts positive. Swap the endpoints to reverse the sign.
+#' `to`. Walking the section from `from` to `to`, flow crossing from left to
+#' right counts as positive. Swapping the endpoints reverses the sign.
 #'
-#' Check this once against a field whose direction you know. A sign error here is
-#' invisible: the magnitudes stay plausible and only the interpretation inverts.
+#' A sign error here is invisible in the output. The magnitudes stay plausible
+#' and only the interpretation inverts. Be sure to check the sign once against
+#' a field whose direction you already know.
 #'
 #' @section Sampling and gaps:
-#' The section is divided into equal segments and the flow is sampled at each
-#' midpoint, bilinearly. The default spacing is half a grid cell, so the section
-#' is not under-resolved relative to the data it is drawn on.
+#' The section is divided into equal segments and the flow is sampled
+#' bilinearly at each midpoint. The default spacing is half a grid cell. The
+#' section is then not under-resolved relative to the data it is drawn on.
 #'
 #' Sample points on land or outside the domain have no velocity. They are
-#' dropped rather than counted as zero flow, since zero would understate the
-#' transport while looking like a measurement. The flow over the surviving points
-#' is scaled to the full length of the section, which assumes the missing part
-#' carries what the rest does. If fewer than `min_coverage` of the points
-#' survive, the step returns `NA`: a transport integrated over half a section is
-#' not that section's transport.
+#' dropped rather than counted as zero flow. Zero would understate the
+#' transport while looking like a measurement. The flow over the surviving
+#' points is scaled to the full length of the section. That assumes the missing
+#' part carries what the rest does. Where fewer than `min_coverage` of the
+#' points survive, the step returns `NA`. A transport integrated over half a
+#' section is not that section's transport.
 #'
-#' @section What this is not:
-#' A surface-velocity field integrated along a line is a **proxy for**, not a
-#' measurement of, the depth-integrated transport that a mooring array gives.
-#' Baroclinic structure means the surface can flow one way while the deep channel
-#' flows the other, which is exactly the situation in the Northeast Channel. Read
-#' the output as an index of variability rather than as a flux.
+#' @section What the transport describes:
+#' A surface-velocity field integrated along a line is a **proxy for** the
+#' depth-integrated transport that a mooring array gives rather than a
+#' measurement of it. Baroclinic structure means the surface can flow one way
+#' while the deep channel flows the other. That is exactly the situation in the
+#' Northeast Channel. Be sure to read the output as an index of variability
+#' rather than as a flux.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return, on a
@@ -73,11 +77,11 @@
 #'   [derived_indices()]
 #' @section Experimental:
 #' Sample points with no velocity are filled by scaling the observed flow to
-#' the whole section, which assumes the missing flow resembles the observed
+#' the whole section. That assumes the missing flow resembles the observed flow
 #' (`docs/audit.md`, item 1). The result is transport per unit depth at one
-#' level, not a volume flux.
+#' level rather than a volume flux.
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 section_transport <- function(env_dat, from, to, u = "UO", v = "VO",
                               spacing = NULL, min_coverage = 0.5,
@@ -136,52 +140,52 @@ section_transport <- function(env_dat, from, to, u = "UO", v = "VO",
 
 #' Scotian Shelf inflow at Cape Sable
 #'
-#' Transport of the Nova Scotia Current across a line off Cape Sable, where cold
-#' fresh Scotian Shelf Water rounds the cape and enters the Gulf of Maine.
-#' Positive values are **into the Gulf**. Informally this is the "Scotian Shelf
-#' crossover": the partition of shelf water between entering the Gulf and
-#' continuing past it.
+#' The index is the transport of the Nova Scotia Current across a line off Cape
+#' Sable, where cold fresh Scotian Shelf Water rounds the cape and enters the
+#' Gulf of Maine. Positive values are **into the Gulf**. Informally it is the
+#' "Scotian Shelf crossover", the partition of shelf water between entering the
+#' Gulf and continuing past it.
 #'
-#' Scotian Shelf Water supplies more than half of the Gulf of Maine's freshwater
-#' budget, and its inflow drives Gulf salinity at seasonal and interannual scales
-#' (Feng et al. 2016; Wang et al. 2022). The inflow is also the fresh, cold,
-#' nutrient-poor counterpart to the slope water entering through the Northeast
-#' Channel, and the two alternate episodically (Townsend et al. 2015), which is
-#' why [northeast_channel_inflow()] is a separate index rather than a variant of
-#' this one.
+#' Scotian Shelf Water supplies more than half of the Gulf of Maine's
+#' freshwater budget. Its inflow drives Gulf salinity at seasonal and
+#' interannual scales (Feng et al. 2016; Wang et al. 2022). The inflow is also
+#' the fresh, cold, nutrient-poor counterpart to the slope water entering
+#' through the Northeast Channel. The two alternate episodically (Townsend et
+#' al. 2015). [northeast_channel_inflow()] is a separate index rather than a
+#' variant of this one.
 #'
 #' @section Why the section is fixed:
-#' An index named for a place is defined by that place. A "crossover" computed
-#' somewhere else is a different quantity that happens to share a function, so
-#' the endpoints are not an argument. Use [section_transport()] for any other
-#' line, and [scotian_shelf_inflow_section()] to see or plot the geometry used
-#' here.
+#' An index named for a place is defined by that place. A crossover computed
+#' somewhere else is a different quantity that happens to share a function. The
+#' endpoints are not an argument. Use [section_transport()] for any other line.
+#' Use [scotian_shelf_inflow_section()] to see or plot the geometry used here.
 #'
-#' The line runs nearly north to south at about 66 W, from the Nova Scotia shore
-#' off Cape Sable across the passage between the cape and Browns Bank. It was
-#' chosen to cut the current where it rounds the cape rather than to reproduce
-#' a particular published section, and no published index is being replicated
-#' here.
+#' The line runs nearly north to south at about 66 W, from the Nova Scotia
+#' shore off Cape Sable across the passage between the cape and Browns Bank. It
+#' was chosen to cut the current where it rounds the cape rather than to
+#' reproduce a particular published section. No published index is being
+#' replicated here.
 #'
-#' @section How the section was chosen, and what that means:
+#' @section How the section was chosen:
 #' The endpoints were selected **in-sample**, on the same model output their
 #' performance is reported on. They were searched for on GLORYS monthly surface
 #' velocities for January to April 2010, scored on how squarely the mean flow
-#' crosses the line and how far the flow has died away at its ends, and the
-#' search kept only lines with net transport into the Gulf. On a re-check over
-#' 2008 to 2012 a line scoring higher on capture was found and rejected because
-#' its mean winter transport fell from about +1,400 to +160 m^2/s, with 45% of
+#' crosses the line and how far the flow has died away at its ends. The search
+#' kept only lines with net transport into the Gulf. On a re-check over 2008 to
+#' 2012 a line scoring higher on capture was found and rejected because its
+#' mean winter transport fell from about +1,400 to +160 m^2/s, with 45% of
 #' winters positive against 75%. That choice was made on the index's own values
 #' over the same five years.
 #'
-#' Two things follow. The index is, by construction, mostly positive in the
-#' winters of 2008 to 2012, so its sign there is not evidence of anything. And
-#' the comparison above, also in-sample, shows that a modest change of
-#' orientation moves the winter mean about nine-fold, so the magnitude depends
+#' Two things follow from the selection. The index is, by construction, mostly
+#' positive in the winters of 2008 to 2012. Its sign there is not evidence of
+#' anything. The comparison above, also in-sample, shows that a modest change
+#' of orientation moves the winter mean about nine-fold. The magnitude depends
 #' on the exact line. No out-of-sample test and no endpoint-jitter sensitivity
-#' band exist: they need GLORYS extracts that were not available (`docs/audit.md`,
-#' item 9). Read the index as relative variability along this one line, and
-#' re-run `docs/section-placement-diagnostics.R` on the period being modelled.
+#' band exist. Both need GLORYS extracts that were not available
+#' (`docs/audit.md`, item 9). Be sure to read the index as relative variability
+#' along this one line. Re-run `docs/section-placement-diagnostics.R` on the
+#' period being modelled.
 #'
 #' @inheritParams section_transport
 #' @param name name for the new column
@@ -204,12 +208,12 @@ section_transport <- function(env_dat, from, to, u = "UO", v = "VO",
 #' @section Experimental:
 #' The section endpoints were selected on GLORYS 2010 and 2008 to 2012 with
 #' positive net inflow as a criterion, in the same period the index is judged
-#' on. There is no out-of-sample test or endpoint sensitivity band, and a
-#' modest rotation of the line changes the winter mean about nine-fold
+#' on. There is no out-of-sample test or endpoint sensitivity band. A modest
+#' rotation of the line changes the winter mean about nine-fold
 #' (`docs/audit.md`, item 9). The result is surface transport per unit depth,
 #' not a volume flux.
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 scotian_shelf_inflow <- function(env_dat, u = "UO", v = "VO", spacing = NULL,
                                  min_coverage = 0.5, name = "scotian_inflow") {
@@ -225,39 +229,41 @@ scotian_shelf_inflow <- function(env_dat, u = "UO", v = "VO", spacing = NULL,
 #' Transport across the Northeast Channel, between Georges Bank and Browns Bank.
 #' Positive values are **into the Gulf of Maine**.
 #'
-#' A separate index from [scotian_shelf_inflow()], not a variant of it. The
-#' Northeast Channel is the deep connection through which slope water enters the
-#' Gulf, and it is the Gulf's main source of dissolved inorganic nutrients (Ramp
-#' et al. 1985; Townsend et al. 2015). Scotian Shelf inflow at Cape Sable is
-#' shallow, fresh, and nutrient-poor. The two vary independently and episodically,
-#' so combining them into one number would hide the contrast worth having.
+#' This is a separate index from [scotian_shelf_inflow()] rather than a variant
+#' of it. The Northeast Channel is the deep connection through which slope
+#' water enters the Gulf. It is the Gulf's main source of dissolved inorganic
+#' nutrients (Ramp et al. 1985; Townsend et al. 2015). Scotian Shelf inflow at
+#' Cape Sable is shallow, fresh and nutrient-poor. The two vary independently
+#' and episodically. Combining them into one number would hide the contrast
+#' worth having.
 #'
-#' @section A caution specific to this section:
+#' @section Depth and this section:
 #' Ramp et al. (1985) measured the *deep* flow here, below 75 m, and found
-#' persistent in-channel transport. Surface velocities over the same section can
-#' run the other way, because the channel is strongly baroclinic. An index built
-#' from surface currents is therefore not comparable in sign or magnitude to the
-#' moored estimates, and is best read as relative variability. If depth-resolved
+#' persistent in-channel transport. Surface velocities over the same section
+#' can run the other way. The channel is strongly baroclinic. An index built
+#' from surface currents is not comparable in sign or magnitude to the moored
+#' estimates. It is best read as relative variability. Where depth-resolved
 #' velocities are available, fetch them at channel depth and pass them here
 #' instead.
 #'
-#' @section How the section was chosen, and what that means:
+#' @section How the section was chosen:
 #' The endpoints were selected **in-sample**, on the same model output their
-#' performance is reported on. A first line was fitted to GLORYS monthly surface
-#' velocities for January to April 2010, keeping only lines with net transport
-#' into the Gulf. It held up poorly in other winters, so the search was re-run
-#' over all 60 months of 2008 to 2012, scored on how squarely the flow crosses
-#' the line, how steadily it does so month to month, and how far the flow has
-#' died away at the ends. The replacement was preferred also for its larger and
-#' more often positive winter transport (+1,688 against +456 m^2/s; 80% of
-#' winters positive against 70%), judged over the same five years.
+#' performance is reported on. A first line was fitted to GLORYS monthly
+#' surface velocities for January to April 2010, keeping only lines with net
+#' transport into the Gulf. It held up poorly in other winters. The search was
+#' re-run over all 60 months of 2008 to 2012, scored on how squarely the flow
+#' crosses the line, how steadily it does so month to month, and how far the
+#' flow has died away at the ends. The replacement was preferred also for its
+#' larger and more often positive winter transport (+1,688 against +456 m^2/s;
+#' 80% of winters positive against 70%), judged over the same five years.
 #'
-#' The reported capture of 0.80 over 2008 to 2012 is therefore a fitted value,
-#' not a validation, and the sign of the index in those winters is partly a
-#' consequence of the selection. No out-of-sample test and no endpoint-jitter
-#' sensitivity band exist: they need GLORYS extracts that were not available
-#' (`docs/audit.md`, item 9). Re-run `docs/section-placement-diagnostics.R` on
-#' the period being modelled before relying on the magnitude.
+#' The reported capture of 0.80 over 2008 to 2012 is a fitted value rather than
+#' a validation. The sign of the index in those winters is partly a consequence
+#' of the selection. No out-of-sample test and no endpoint-jitter sensitivity
+#' band exist. Both need GLORYS extracts that were not available
+#' (`docs/audit.md`, item 9). Be sure to re-run
+#' `docs/section-placement-diagnostics.R` on the period being modelled before
+#' relying on the magnitude.
 #'
 #' @section The inflow regime is not stationary:
 #' Slope water entering here is modulated by Gulf Stream warm-core rings. Du et
@@ -265,17 +271,18 @@ scotian_shelf_inflow <- function(env_dat, u = "UO", v = "VO", spacing = NULL,
 #' in the Northeast Channel, through coastal-trapped waves excited when a ring
 #' meets the shelf edge.
 #'
-#' Silver et al. (2023) then showed the forcing itself changed: ring formation
-#' nearly doubled after 2000, from about 18 a year to 33, and salinity-maximum
-#' intrusions onto the Northeast Shelf quadrupled, with 72% of observed
-#' intrusions coinciding with a ring offshore.
+#' Silver et al. (2023) then showed that the forcing itself changed. Ring
+#' formation nearly doubled after 2000, from about 18 a year to 33.
+#' Salinity-maximum intrusions onto the Northeast Shelf quadrupled, with 72% of
+#' observed intrusions coinciding with a ring offshore.
 #'
-#' So a long record of this index spans two regimes rather than one, and a model
-#' fitted across the break may be averaging over a change in the mechanism. This
-#' matters most for anything interannual: check whether a relationship holds
-#' before and after 2000 separately, rather than assuming it is stable.
+#' A long record of this index spans two regimes rather than one. A model
+#' fitted across the break may be averaging over a change in the mechanism.
+#' That matters most for anything interannual. Be sure to check whether a
+#' relationship holds before and after 2000 separately, rather than assuming it
+#' is stable.
 #'
-#' It also bears on interpretation. A high value here can mean the same
+#' The change also bears on interpretation. A high value here can mean the same
 #' circulation carrying more slope water because more rings are present, rather
 #' than the circulation itself having strengthened.
 #'
@@ -309,10 +316,10 @@ scotian_shelf_inflow <- function(env_dat, u = "UO", v = "VO", spacing = NULL,
 #' The section endpoints were selected on GLORYS 2008 to 2012, in the same
 #' period the index is judged on, with no out-of-sample test or endpoint
 #' sensitivity band (`docs/audit.md`, item 9). The result is surface transport
-#' per unit depth, which in this baroclinic channel can run opposite to the
-#' deep inflow.
+#' per unit depth. In this baroclinic channel it can run opposite to the deep
+#' inflow.
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 northeast_channel_inflow <- function(env_dat, u = "UO", v = "VO",
                                      spacing = NULL, min_coverage = 0.5,
@@ -326,13 +333,14 @@ northeast_channel_inflow <- function(env_dat, u = "UO", v = "VO",
 
 #' Endpoints of the named sections
 #'
-#' Exposed so the geometry behind each index can be inspected, plotted, or
-#' adjusted, rather than sitting as a constant inside a function body. Neither
-#' reproduces a specific published section.
+#' The endpoints are exposed so that the geometry behind each index can be
+#' inspected, plotted or adjusted, rather than sitting as a constant inside a
+#' function body. Neither one reproduces a specific published section.
 #'
-#' @section How these were placed:
-#' Not by eye, but **in-sample**: both were selected on GLORYS monthly surface
-#' velocities and scored on the same months. Two diagnostics were used:
+#' @section How the sections were placed:
+#' They were placed **in-sample** rather than by eye. Both were selected on
+#' GLORYS monthly surface velocities and scored on the same months. Two
+#' diagnostics were used:
 #'
 #' \itemize{
 #'   \item **capture fraction**, `|mean flow . n|` over `|mean flow|`, which is 1
@@ -343,37 +351,34 @@ northeast_channel_inflow <- function(env_dat, u = "UO", v = "VO",
 #' }
 #'
 #' An earlier pair chosen from a map scored 0.65 and 0.27 on capture for
-#' January to April 2010. The Northeast Channel one ran nearly along the channel
-#' axis, so its transport was the difference between two opposing halves. A
-#' search over January to April 2010, keeping only lines with net transport into
-#' the Gulf, gave a pair scoring 0.99 and 0.93 on those four months, but the
-#' Channel line fell to 0.59 over the winters of 2008 to 2012.
+#' January to April 2010. The Northeast Channel one ran nearly along the
+#' channel axis. Its transport was the difference between two opposing halves.
+#' A search over January to April 2010, keeping only lines with net transport
+#' into the Gulf, gave a pair scoring 0.99 and 0.93 on those four months,
+#' although the Channel line fell to 0.59 over the winters of 2008 to 2012.
 #'
-#' The current pair:
+#' The current pair is as follows:
 #'
-#' \itemize{
-#'   \item **Cape Sable** is the line from the 2010 search, kept after a re-check
-#'     over all 60 months of 2008 to 2012 (capture about 0.72 over the 60 months,
-#'     0.75 in winter, 0.65 in summer). A line scoring 0.78 was rejected
-#'     because its winter transport nearly vanished. The normal points about
-#'     259 degrees true, west-southwest.
-#'   \item **Northeast Channel** was re-placed by a search over the 60 months,
-#'     scoring capture, its month-to-month spread and the endpoint ratio. It
-#'     scores 0.80 on capture over the 60 months and 0.84 over the winters,
-#'     with an endpoint ratio of 0.36. Along it, depth runs about 60 m on the
-#'     Browns Bank side, 250 m in the channel and 75 m on Georges Bank, so it
-#'     crosses the channel rather than running along it. The normal points about
-#'     290 degrees true, west-northwest.
-#' }
+#' \itemize{ \item **Cape Sable** is the line from the 2010 search, kept after
+#' a re-check over all 60 months of 2008 to 2012, where capture is about 0.72
+#' over the 60 months, 0.75 in winter and 0.65 in summer. A line scoring 0.78
+#' was rejected because its winter transport nearly vanished. The normal points
+#' about 259 degrees true, west-southwest. \item **Northeast Channel** was
+#' re-placed by a search over the 60 months, scoring capture, its
+#' month-to-month spread and the endpoint ratio. It scores 0.80 on capture over
+#' the 60 months and 0.84 over the winters, with an endpoint ratio of 0.36.
+#' Along it, depth runs about 60 m on the Browns Bank side, 250 m in the
+#' channel and 75 m on Georges Bank. It crosses the channel rather than running
+#' along it. The normal points about 290 degrees true, west-northwest. }
 #'
 #' Every score above is in-sample. No out-of-sample test or endpoint-jitter
 #' sensitivity band exists (`docs/audit.md`, item 9).
 #'
-#' Both normals point into the Gulf, which was verified explicitly rather than
-#' inferred from the endpoint order, and a test asserts that each is mostly
+#' Both normals point into the Gulf. That was verified explicitly rather than
+#' inferred from the endpoint order. A test asserts that each is mostly
 #' westward.
 #'
-#' `docs/methods.md` records the derivation, and
+#' `docs/methods.md` records the derivation.
 #' `docs/section-placement-diagnostics.R` re-runs it on any `uo`/`vo` extract.
 #'
 #' @return a list with `from` and `to`, each `c(longitude, latitude)`
@@ -387,7 +392,7 @@ northeast_channel_inflow <- function(env_dat, u = "UO", v = "VO",
 #' are judged on. There is no out-of-sample test and no endpoint sensitivity
 #' band (`docs/audit.md`, item 9).
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 scotian_shelf_inflow_section <- function() {
   experimental("scotian_shelf_inflow_section")
@@ -444,17 +449,18 @@ check_endpoint <- function(point, label) {
   invisible(TRUE)
 }
 
-#' Sample points, unit normal, and segment length for a section
+#' Sample points, unit normal and segment length for a section
 #'
-#' Geometry is done on an equirectangular plane about the section's mean
-#' latitude, the same metric the Lagrangian code uses, so a degree of longitude
-#' and a degree of latitude are comparable lengths before any normal is taken.
+#' The geometry is computed on an equirectangular plane about the section's
+#' mean latitude. That is the same metric the Lagrangian code uses. A degree of
+#' longitude and a degree of latitude are comparable lengths before any normal
+#' is taken.
 #'
 #' @param env_dat an `sf` POINT object, used for the grid spacing
 #' @param from,to endpoints, `c(longitude, latitude)`
 #' @param spacing sample spacing in km, or `NULL` for half a grid cell
-#' @return list with `points` (matrix of lon/lat), `normal` (unit vector), and
-#'   `ds` (segment length in metres)
+#' @return list with `points`, a matrix of lon/lat, `normal`, a unit vector, and
+#'   `ds`, the segment length in metres
 #' @keywords internal
 section_geometry <- function(env_dat, from, to, spacing = NULL) {
   metres_per_degree <- 111320

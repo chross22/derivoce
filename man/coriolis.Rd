@@ -13,9 +13,9 @@ coriolis(rast)
 a \code{SpatRaster} of \code{f}, in s^-1
 }
 \description{
-\eqn{f = 2\Omega\sin(\phi)}, which vanishes at the equator. A grid spanning
-it would divide by something arbitrarily close to zero, so the band where
-that happens is returned as \code{NA} rather than as a very large Rossby number
-that looks like a real signal.
+\eqn{f = 2\Omega\sin(\phi)} vanishes at the equator. A grid spanning it
+would divide by something arbitrarily close to zero. The band where that
+happens is returned as \code{NA} rather than as a very large Rossby number that
+looks like a real signal.
 }
 \keyword{internal}

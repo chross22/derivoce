@@ -28,13 +28,13 @@ frontal_indicator(
 \item{per}{\code{"km"} or \code{"m"}}
 
 \item{min_gradient}{absolute floor on the cutoff, or \code{NULL} for the
-relative default; see \code{\link[=front_cutoffs]{front_cutoffs()}}}
+relative default. See \code{\link[=front_cutoffs]{front_cutoffs()}}}
 }
 \value{
 numeric vector of 1, 0 and \code{NA}
 }
 \description{
-Shares its threshold logic with \code{\link[=distance_to_front]{distance_to_front()}}, so that a cell counted
-as frontal here is one that would have had a distance of zero there.
+The threshold logic is shared with \code{\link[=distance_to_front]{distance_to_front()}}. A cell counted as
+frontal here is one that would have had a distance of zero there.
 }
 \keyword{internal}

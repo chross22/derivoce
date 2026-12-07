@@ -18,8 +18,8 @@ to keep it}
 a numeric vector the same length as \code{values}
 }
 \description{
-Uses the same joint fit as \code{\link[=decompose_covariate]{decompose_covariate()}} rather than removing a
-trend and a climatology one after the other, because in sequence each absorbs
+The same joint fit as \code{\link[=decompose_covariate]{decompose_covariate()}} is used, rather than removing
+a trend and a climatology one after the other. In sequence each one absorbs
 part of the other.
 }
 \keyword{internal}

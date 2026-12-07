@@ -13,11 +13,11 @@ undated_rows(env_dat)
 logical, one per row; \code{TRUE} where any present time column is \code{NA}
 }
 \description{
-A row with \code{NA} in \code{YEAR}, \code{MONTH}, \code{DAY}, or \code{HOUR} where present has no
-time step. \code{\link[=time_steps]{time_steps()}} leaves such rows out of the step table and
-\code{\link[=match_step_index]{match_step_index()}} gives them no step, so every derived column is \code{NA} for
-them. Before that policy, an undated row formed a step of its own and was
-lagged against itself, which returned its own value as its lag and a temporal
-gradient of exactly zero.
+A row with \code{NA} in \code{YEAR}, \code{MONTH}, \code{DAY}, or \code{HOUR} where that column is
+present has no time step. \code{\link[=time_steps]{time_steps()}} leaves such rows out of the step
+table, and \code{\link[=match_step_index]{match_step_index()}} gives them no step. Every derived column is
+\code{NA} for them. Before that policy, an undated row formed a step of its own
+and was lagged against itself. That returned its own value as its lag and a
+temporal gradient of exactly zero.
 }
 \keyword{internal}

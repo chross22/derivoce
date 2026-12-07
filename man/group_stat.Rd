@@ -17,7 +17,7 @@ group_stat(values, groups, fun)
 a numeric vector the same length as \code{values}
 }
 \description{
-\code{stats::ave()} would drop rows where the covariate is \code{NA}, so the summary is
+\code{stats::ave()} would drop rows where the covariate is \code{NA}. The summary is
 taken explicitly with \code{na.rm} and matched back by group.
 }
 \keyword{internal}

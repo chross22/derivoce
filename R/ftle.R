@@ -1,26 +1,26 @@
 #' Finite-Time Lyapunov Exponent
 #'
-#' Measures how fast two initially neighbouring water parcels separate over an
-#' integration window. Ridges of high FTLE mark Lagrangian coherent structures —
-#' the transport barriers and convergence lines that organise surface flow.
+#' The exponent measures how fast two initially neighbouring water parcels
+#' separate over an integration window. Ridges of high FTLE mark Lagrangian
+#' coherent structures, the transport barriers and convergence lines that
+#' organise surface flow.
 #'
-#' The direction matters, and is the reason this takes an argument rather than
-#' picking one:
+#' The direction matters. `direction` is an argument rather than a fixed
+#' choice:
 #'
-#' \itemize{
-#'   \item **Backward** (the default) integrates into the past, so ridges are
-#'     *attracting* structures: places where water arriving from different origins
-#'     converges. These are where buoyant particles and weak swimmers pile up, so
-#'     this is usually the direction of interest for plankton aggregation.
-#'   \item **Forward** integrates into the future, so ridges are *repelling*
-#'     structures: barriers that neighbouring parcels straddle and are pulled
-#'     apart by. These separate water masses rather than concentrating them.
-#' }
+#' \itemize{ \item **Backward**, the default, integrates into the past. Ridges
+#' are then *attracting* structures, the places where water arriving from
+#' different origins converges. These are where buoyant particles and weak
+#' swimmers pile up. Backward is usually the direction of interest for plankton
+#' aggregation. \item **Forward** integrates into the future. Ridges are then
+#' *repelling* structures, the barriers that neighbouring parcels straddle and
+#' are pulled apart by. These separate water masses rather than concentrating
+#' them. }
 #'
-#' Particles are seeded on the covariate grid at each time step, advected through
-#' the time-varying velocity field with a fourth-order Runge-Kutta scheme, and the
-#' resulting flow map is differentiated to give the Cauchy-Green strain tensor.
-#' The FTLE is then
+#' Particles are seeded on the covariate grid at each time step and advected
+#' through the time-varying velocity field with a fourth-order Runge-Kutta
+#' scheme. The resulting flow map is differentiated to give the Cauchy-Green
+#' strain tensor. The FTLE is then
 #'
 #' \deqn{\sigma = \frac{1}{|T|} \ln \sqrt{\lambda_{max}(C)}}
 #'
@@ -28,26 +28,26 @@
 #' \eqn{T} the integration time. Units are inverse days.
 #'
 #' @section Values of zero:
-#' \eqn{\lambda_{max}} is clamped to at least 1 before the logarithm, so the
-#' FTLE is never negative. \eqn{\lambda_{max} < 1} means a neighbourhood was
-#' compressed in every direction over the window, which a divergence-free flow
-#' cannot do but a surface flow with convergence can. That is a real result,
-#' but it is not an exponential separation rate, and it is reported as 0. A
-#' zero therefore means "no net separation", and covers both no deformation
-#' and net contraction. Where convergence itself is the question,
-#' [flow_deformation()] gives the divergence directly.
+#' \eqn{\lambda_{max}} is clamped to at least 1 before the logarithm. The FTLE
+#' is never negative. \eqn{\lambda_{max} < 1} means a neighbourhood was
+#' compressed in every direction over the window. A divergence-free flow cannot
+#' do that. A surface flow with convergence can. That is a real result. It is
+#' not an exponential separation rate. It is reported as 0. A zero means no net
+#' separation. It covers both no deformation and net contraction. Where
+#' convergence itself is the question, [flow_deformation()] gives the
+#' divergence directly.
 #'
 #' @section Choosing an integration time:
-#' `integration_days` sets the scale of structure resolved: too short and no
-#' separation has accumulated, too long and the ridges blur as particles wander
-#' far from where they started. For mesoscale ocean features, days to a few weeks
-#' is the usual range.
+#' `integration_days` sets the scale of structure the result resolves. Too
+#' short a window accumulates no separation. Too long a window blurs the ridges
+#' as particles wander far from where they started. For mesoscale ocean
+#' features, days to a few weeks is the usual range.
 #'
-#' Note that monthly-mean velocity fields, which is what
-#' `datamatch::accessCopernicus()` returns for a `P1M` product, have already averaged
-#' away the eddies that generate the sharpest structures. FTLE computed from
-#' monthly means is a real diagnostic of the mean circulation, but it is not the
-#' same quantity as FTLE from daily or hourly fields, and its ridges are
+#' Note that monthly-mean velocity fields have already averaged away the eddies
+#' that generate the sharpest structures. Those are what
+#' `datamatch::accessCopernicus()` returns for a `P1M` product. FTLE computed
+#' from monthly means is a real diagnostic of the mean circulation. It is not
+#' the same quantity as FTLE from daily or hourly fields. Its ridges are
 #' correspondingly smoother. Prefer a daily (`P1D`) product where the choice
 #' exists.
 #'
@@ -59,14 +59,14 @@
 #' @param integration_days length of the integration window, in days
 #' @param direction `"backward"` (attracting structures, the default) or
 #'   `"forward"` (repelling structures)
-#' @param step_hours Runge-Kutta step size, in hours. Smaller is more accurate and
-#'   slower; the default resolves a particle crossing roughly one grid cell per
-#'   step at typical shelf speeds.
+#' @param step_hours Runge-Kutta step size, in hours. A smaller step is more
+#'   accurate and slower, and the default resolves a particle crossing roughly
+#'   one grid cell per step at typical shelf speeds.
 #' @param name name for the new column
-#' @return `env_dat` with an FTLE column added, in units of 1/day. Grid-boundary
-#'   cells and particles that leave the domain or run aground are `NA`. A
-#'   particle runs aground when any of the four cells its velocity is
-#'   interpolated from is land (`NA` velocity), so a single land cell is a
+#' @return `env_dat` with an FTLE column added, in units of 1/day.
+#'   Grid-boundary cells and particles that leave the domain or run aground are
+#'   `NA`. A particle runs aground when any of the four cells its velocity is
+#'   interpolated from is land (`NA` velocity). A single land cell is a
 #'   barrier. Steps whose window runs past either end of the record are `NA`
 #'   too, which on a record of a single time step is every step.
 #' @examples
@@ -90,11 +90,12 @@
 #' @section Experimental:
 #' Trajectories are integrated through the gridded velocity with a fixed
 #' `step_hours`, bilinear interpolation, and land and the record ends as
-#' barriers (`docs/audit.md`, items 2 and 50 to 52), and net contraction is
-#' reported as zero (see "Values of zero"). It is checked against an analytic
-#' strain field, not against a reference implementation on real data.
+#' barriers (`docs/audit.md`, items 2 and 50 to 52). Net contraction is
+#' reported as zero (see "Values of zero"). The method is checked against an
+#' analytic strain field rather than against a reference implementation on real
+#' data.
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 ftle <- function(env_dat, u = "UO", v = "VO", integration_days = 14,
                  direction = c("backward", "forward"), step_hours = 6,
@@ -186,8 +187,8 @@ ftle <- function(env_dat, u = "UO", v = "VO", integration_days = 14,
 
 #' Advect particles through a time-varying velocity field
 #'
-#' Fourth-order Runge-Kutta in lon/lat, with velocities converted from m/s to
-#' degrees per day at each evaluation point.
+#' The scheme is fourth-order Runge-Kutta in lon/lat, with velocities converted
+#' from m/s to degrees per day at each evaluation point.
 #'
 #' @param positions two-column matrix of starting lon/lat
 #' @param start_time start time, in days
@@ -195,9 +196,9 @@ ftle <- function(env_dat, u = "UO", v = "VO", integration_days = 14,
 #' @param step_days step size in days
 #' @param velocity list of two-layer `SpatRaster`s, one per time step
 #' @param times numeric time of each raster, in days
-#' @return two-column matrix of final lon/lat; `NA` for particles that left the
-#'   domain, ran aground, or ran past the record. Attribute `past_record` is a
-#'   logical vector marking the last of those.
+#' @return two-column matrix of final lon/lat, and `NA` for particles that left
+#'   the domain, ran aground, or ran past the record. The attribute
+#'   `past_record` is a logical vector marking the last of those.
 #' @keywords internal
 advect <- function(positions, start_time, duration, step_days, velocity, times) {
   n_steps <- max(1, ceiling(abs(duration) / step_days))
@@ -240,9 +241,10 @@ within_record <- function(time, times) {
 
 #' Velocity in degrees per day at arbitrary positions and time
 #'
-#' Bilinear in space, linear in time between the two bracketing fields. Sampling
-#' the two bracketing rasters at the particle positions and blending the values is
-#' equivalent to blending the rasters first, and much cheaper.
+#' Interpolation is bilinear in space and linear in time between the two
+#' bracketing fields. Sampling the two bracketing rasters at the particle
+#' positions and blending the values is equivalent to blending the rasters
+#' first. It is also much cheaper.
 #'
 #' @param positions two-column matrix of lon/lat
 #' @param time time in days
@@ -271,8 +273,8 @@ velocity_at <- function(positions, time, velocity, times) {
 #' Sample the velocity field at positions and a time
 #'
 #' Times outside the record return `NA` rather than the nearest field held
-#' steady, so a particle that runs past either end is lost. A record of one time
-#' step has no extent at all, so only its own instant can be sampled.
+#' steady. A particle that runs past either end is lost. A record of one time
+#' step has no extent at all. Only its own instant can be sampled.
 #'
 #' @inheritParams velocity_at
 #' @return two-column matrix of eastward and northward velocity, in m/s
@@ -303,21 +305,21 @@ sample_velocity <- function(positions, time, velocity, times) {
 #' Sample one velocity field bilinearly, with land and the edge as barriers
 #'
 #' `terra::extract(method = "bilinear")` interpolates from whichever of the
-#' four surrounding cells are not `NA`, so at the centre of a land cell it
-#' returns the full velocity of the water beside it, and a particle sails
-#' through a one-cell wall of land. A 0/1 land layer is interpolated alongside
-#' the velocity instead: wherever it is above zero, some of the interpolation
-#' weight sits on land, and the velocity there is not known.
+#' four surrounding cells are not `NA`. At the centre of a land cell it returns
+#' the full velocity of the water beside it. A particle sails through a
+#' one-cell wall of land. A 0/1 land layer is interpolated alongside the
+#' velocity instead. Wherever that layer is above zero, some of the
+#' interpolation weight sits on land. The velocity there is not known.
 #'
 #' The raster also extends half a cell beyond the outermost cell centres, where
 #' there is only one row of cells to interpolate from. That margin is outside
-#' the data, and positions in it have no velocity.
+#' the data. Positions in it have no velocity.
 #'
 #' @param field a `SpatRaster` from [velocity_fields()], or any two-layer
 #'   velocity raster
 #' @param positions two-column matrix of lon/lat
-#' @return two-column matrix of eastward and northward velocity, in m/s; `NA`
-#'   on or beside land and outside the hull of cell centres
+#' @return two-column matrix of eastward and northward velocity, in m/s, and
+#'   `NA` on or beside land and outside the hull of cell centres
 #' @keywords internal
 sample_field <- function(field, positions) {
   field <- with_land(field)
@@ -343,13 +345,13 @@ sample_field <- function(field, positions) {
 
 #' Velocity fields for every time step, each with a land layer
 #'
-#' Built once per call rather than per Runge-Kutta stage, which samples them
-#' thousands of times.
+#' The fields are built once per call rather than per Runge-Kutta stage. A
+#' stage samples them thousands of times.
 #'
 #' @param env_dat an `sf` POINT object
 #' @param steps a time-step table from [time_steps()]
 #' @param u,v names of the velocity columns
-#' @return list of three-layer `SpatRaster`s: `u`, `v`, and `land`
+#' @return list of three-layer `SpatRaster`s holding `u`, `v` and `land`
 #' @keywords internal
 velocity_fields <- function(env_dat, steps, u, v) {
   lapply(seq_len(nrow(steps)), function(i) {
@@ -359,12 +361,12 @@ velocity_fields <- function(env_dat, steps, u, v) {
 
 #' Add a 0/1 land layer to a velocity raster
 #'
-#' Land is wherever either velocity component is `NA`, which over a masked
-#' product is the coast, and over any product is a gap in the lattice.
+#' Land is wherever either velocity component is `NA`. Over a masked product
+#' that is the coast. Over any product it is a gap in the lattice.
 #'
 #' @param field a two-layer velocity `SpatRaster`
-#' @return `field` with a third layer, `land`, of 1 on land and 0 on water;
-#'   unchanged if it already has one
+#' @return `field` with a third layer, `land`, of 1 on land and 0 on water, or
+#'   `field` unchanged if it already has one
 #' @keywords internal
 with_land <- function(field) {
   if (terra::nlyr(field) >= 3) return(field)
@@ -375,13 +377,14 @@ with_land <- function(field) {
 
 #' FTLE from a flow map
 #'
-#' Differentiates the flow map to get the deformation gradient, forms the
-#' Cauchy-Green strain tensor, and returns the exponential separation rate.
+#' The flow map is differentiated to get the deformation gradient. The
+#' Cauchy-Green strain tensor is formed from it. The exponential separation
+#' rate is returned.
 #'
 #' Positions are converted to metres on an equirectangular plane about the grid
-#' centre before differentiating, so the strain tensor is computed in a single
-#' consistent metric rather than mixing degrees of longitude and latitude, which
-#' have different physical lengths.
+#' centre before differentiating. The strain tensor is then computed in a
+#' single consistent metric rather than mixing degrees of longitude and
+#' latitude, which have different physical lengths.
 #'
 #' @param seeds two-column matrix of starting lon/lat, on a regular grid
 #' @param final two-column matrix of ending lon/lat

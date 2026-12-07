@@ -14,9 +14,9 @@ elapsed_per(steps, by, per)
 \item{per}{the unit the elapsed time is expressed in}
 }
 \value{
-numeric vector, one per step; \code{NA} where there is no such step. It is
-exactly 1 when \code{per} equals \code{by}, and exactly 12 or 1/12 between months
-and years.
+numeric vector, one per step, and \code{NA} where there is no such step.
+It is exactly 1 when \code{per} equals \code{by}, and exactly 12 or 1/12 between
+months and years.
 }
 \description{
 Elapsed time between each step and the one a calendar unit earlier

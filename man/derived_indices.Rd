@@ -22,26 +22,26 @@ a data frame of class \code{derivoce_index_table}, or a character string of
 markdown when \code{markdown = TRUE}
 }
 \description{
-The named region-scale indices, what each measures, what it needs as input,
-and where the concept comes from. All are derived from gridded fields rather
-than downloaded, which distinguishes them from the climate indices
-\code{datamatch::attach_climate_index()} serves.
+The table lists the named region-scale indices, what each one measures, what
+it needs as input and where the concept comes from. All of them are derived
+from gridded fields rather than downloaded. That distinguishes them from the
+climate indices \code{datamatch::attach_climate_index()} serves.
 }
-\section{Why three ways of measuring the same thing}{
+\section{Three ways of measuring the same thing}{
 
-Scotian Shelf inflow to the Gulf of Maine appears here three times, because
-the literature measures it three ways and they answer different questions.
+Scotian Shelf inflow to the Gulf of Maine appears here three times. The
+literature measures it three ways. They answer different questions.
 
-A \strong{transport} across a section measures the crossing itself, and is the only
-one that gives a direction and a flux. A \strong{water-mass fraction} measures how
-much of the water present came from there, which is what matters for nutrients
-and is available even where velocities are not. A \strong{box anomaly} measures the
-most visible consequence, freshening, and is the most robust to poor velocity
-data but the least specific about cause.
+A \strong{transport} across a section measures the crossing itself. It is the
+only one that gives a direction and a flux. A \strong{water-mass fraction}
+measures how much of the water present came from there. That is what matters
+for nutrients. It is available even where velocities are not. A \strong{box
+anomaly} measures the most visible consequence, freshening. It is the most
+robust to poor velocity data and the least specific about cause.
 
-They disagree in informative ways. A strong inflow with a normal salinity
-anomaly means the arriving water was not unusually fresh, which is a real
-finding about the upstream shelf rather than a contradiction.
+They disagree in informative ways. For example, a strong inflow with a
+normal salinity anomaly means the arriving water was not unusually fresh.
+That is a real finding about the upstream shelf rather than a contradiction.
 }
 
 \examples{

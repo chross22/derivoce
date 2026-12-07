@@ -13,20 +13,20 @@ velocity raster}
 \item{positions}{two-column matrix of lon/lat}
 }
 \value{
-two-column matrix of eastward and northward velocity, in m/s; \code{NA}
-on or beside land and outside the hull of cell centres
+two-column matrix of eastward and northward velocity, in m/s, and
+\code{NA} on or beside land and outside the hull of cell centres
 }
 \description{
 \code{terra::extract(method = "bilinear")} interpolates from whichever of the
-four surrounding cells are not \code{NA}, so at the centre of a land cell it
-returns the full velocity of the water beside it, and a particle sails
-through a one-cell wall of land. A 0/1 land layer is interpolated alongside
-the velocity instead: wherever it is above zero, some of the interpolation
-weight sits on land, and the velocity there is not known.
+four surrounding cells are not \code{NA}. At the centre of a land cell it returns
+the full velocity of the water beside it. A particle sails through a
+one-cell wall of land. A 0/1 land layer is interpolated alongside the
+velocity instead. Wherever that layer is above zero, some of the
+interpolation weight sits on land. The velocity there is not known.
 }
 \details{
 The raster also extends half a cell beyond the outermost cell centres, where
 there is only one row of cells to interpolate from. That margin is outside
-the data, and positions in it have no velocity.
+the data. Positions in it have no velocity.
 }
 \keyword{internal}

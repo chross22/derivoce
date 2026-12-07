@@ -31,11 +31,12 @@ warn_thin_climatology(
 invisible \code{NULL}, called for the warning
 }
 \description{
-Counts the values present in each group, not its rows, and warns on the
-thinnest group that has any: at one value the anomaly is zero, at two it is
-plus or minus half their difference. A cell whose second year is all \code{NA} has two
-rows per month and one value, and its anomalies are exactly zero however
-well covered its neighbours are. Groups with no values at all, such as land
-cells, produce \code{NA} rather than a misleading number and are not counted.
+The values present in each group are counted rather than its rows. The
+warning is raised on the thinnest group that has any. At one value the
+anomaly is zero. At two it is plus or minus half their difference. For
+example, a cell whose second year is all \code{NA} has two rows per month and one
+value. Its anomalies are exactly zero however well covered its neighbours
+are. Groups with no values at all, such as land cells, produce \code{NA} rather
+than a misleading number and are not counted.
 }
 \keyword{internal}

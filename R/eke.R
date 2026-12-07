@@ -1,19 +1,19 @@
 #' Current speed from velocity components
 #'
-#' The magnitude of the horizontal velocity vector, `sqrt(u^2 + v^2)`. Reproduces
-#' the `uv` covariate of Ross et al. (2023).
+#' The speed returned is the magnitude of the horizontal velocity vector,
+#' `sqrt(u^2 + v^2)`. It reproduces the `uv` covariate of Ross et al. (2023).
 #'
-#' Their `uv_grad` is the spatial derivative of *that speed field*, not of the
-#' velocity components, so it is two steps:
+#' Their `uv_grad` is the spatial derivative of *that speed field* rather than
+#' of the velocity components. It takes two steps:
 #'
 #' ```
 #' env <- current_speed(env)                    # uv
 #' env <- horizontal_gradient(env, "speed")     # uv_grad
 #' ```
 #'
-#' The order matters. Differentiating `u` and `v` separately and combining
-#' afterwards gives a different quantity: speed is a non-linear function of the
-#' components, so the gradient of the speed is not the speed of the gradients.
+#' The order matters. Differentiating `u` and `v` separately and combining them
+#' afterwards gives a different quantity. Speed is a non-linear function of the
+#' components. The gradient of the speed is not the speed of the gradients.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
@@ -43,62 +43,63 @@ current_speed <- function(env_dat, u = "UO", v = "VO", name = "speed") {
 
 #' Eddy kinetic energy
 #'
-#' The kinetic energy carried by the *departure* of the flow from its mean:
+#' The energy returned is the kinetic energy carried by the *departure* of the
+#' flow from its mean:
 #'
 #' \deqn{EKE = \tfrac{1}{2}(u'^2 + v'^2), \quad u' = u - \bar{u}}
 #'
-#' High EKE marks an energetic, variable region — meanders, rings, and eddies —
-#' as distinct from a strong but steady current, which carries high total kinetic
+#' High EKE marks an energetic, variable region of meanders, rings and eddies.
+#' A strong but steady current is different. It carries high total kinetic
 #' energy but little eddy energy.
 #'
 #' @section What the anomaly is measured against:
-#' EKE is only defined relative to a mean, and the choice of mean decides what
-#' counts as an "eddy". This is a scientific decision, not an implementation
-#' detail, so it is an argument with no silently-correct default:
+#' EKE is only defined relative to a mean. The choice of mean decides what
+#' counts as an "eddy". That choice is a scientific decision rather than an
+#' implementation detail. It is an argument with no silently-correct default:
 #'
-#' \itemize{
-#'   \item `"record"` (the default) subtracts the mean over the whole time series
-#'     at each location. This is the textbook definition. Because the seasonal
-#'     cycle of the mean circulation is left in the anomaly, a region whose
-#'     currents merely strengthen every summer will register as energetic.
-#'   \item `"climatology"` subtracts a separate mean for each calendar month, so
-#'     the repeatable seasonal cycle is removed and only departures *from the
-#'     usual conditions for that month* count. Use this when the question is about
-#'     anomalous years rather than about which places are energetic.
-#'   \item An integer subtracts a centred rolling mean over that many time steps,
-#'     so slow drift in the mean state is removed and only variability faster than
-#'     the window survives.
-#' }
+#' \itemize{ \item `"record"`, the default, subtracts the mean over the whole
+#' time series at each location. That is the textbook definition. Because the
+#' seasonal cycle of the mean circulation is left in the anomaly, a region
+#' whose currents merely strengthen every summer will register as energetic.
+#' \item `"climatology"` subtracts a separate mean for each calendar month. The
+#' repeatable seasonal cycle is removed, and only departures *from the usual
+#' conditions for that month* count. This is the reference to use when the
+#' question is about anomalous years rather than about which places are
+#' energetic. \item An integer subtracts a centred rolling mean over that many
+#' time steps. Slow drift in the mean state is removed, and only variability
+#' faster than the window survives. }
 #'
-#' Means are computed per location, so a spatially varying mean circulation is
+#' Means are computed per location. A spatially varying mean circulation is
 #' removed correctly rather than being smeared into the anomaly.
 #'
 #' @section When the reference is degenerate:
-#' A mean of one value is that value, so the anomaly is zero and EKE is
-#' exactly zero however energetic the flow: a cell observed at one time step
-#' under `"record"`, or in one year under `"climatology"`. A column of zeros
-#' looks like a calm ocean, so the function warns, naming how many groups are
-#' affected. Two years under `"climatology"` gives anomalies of plus or minus
-#' half the difference between the years; EKE is then a comparison of two
-#' years rather than of each against a typical state.
+#' A mean of one value is that value. The anomaly is then zero, and EKE is
+#' exactly zero however energetic the flow. That happens for a cell observed at
+#' one time step under `"record"`, or in one year under `"climatology"`. A
+#' column of zeros looks like a calm ocean. The function warns, naming how many
+#' groups are affected. Two years under `"climatology"` gives anomalies of plus
+#' or minus half the difference between the years. EKE is then a comparison of
+#' two years rather than of each year against a typical state.
 #'
-#' The rolling mean is centred and is clipped at the ends of the record: at
-#' the first and last `window %/% 2` or so steps it is taken over fewer steps,
-#' all on one side, and the step itself carries more weight in it. Anomalies,
-#' and so EKE, are biased toward zero there. A window that holds only the step
-#' itself (the first step, for `reference = 2`, or a location absent from the
-#' neighbouring steps) gives `NA` rather than that exact zero. Drop the first
-#' and last half-window of steps when comparing EKE through time.
+#' The rolling mean is centred and is clipped at the ends of the record. At the
+#' first and last `window %/% 2` or so steps it is taken over fewer steps, all
+#' on one side. The step itself then carries more weight in it. Anomalies, and
+#' so EKE, are biased toward zero there. A window that holds only the step
+#' itself gives `NA` rather than that exact zero. That happens at the first
+#' step for `reference = 2`, and for a location absent from the neighbouring
+#' steps. Be sure to drop the first and last half-window of steps when
+#' comparing EKE through time.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
 #' @param u name of the eastward velocity column, in m/s
 #' @param v name of the northward velocity column, in m/s
-#' @param reference `"record"`, `"climatology"`, or a positive integer number of
-#'   time steps for a centred rolling mean. The rolling window counts positions
-#'   in the record, not time, so across a gap it spans more time than
-#'   elsewhere; a warning is given when the steps are irregularly spaced (a
-#'   monthly record on the same day of each month counts as regular)
+#' @param reference `"record"`, `"climatology"`, or a positive integer number
+#'   of time steps for a centred rolling mean. The rolling window counts
+#'   positions in the record rather than time. Across a gap it spans more time
+#'   than it does elsewhere. A warning is given when the steps are irregularly
+#'   spaced, and a monthly record on the same day of each month counts as
+#'   regular
 #' @param name name for the new column
 #' @return `env_dat` with an EKE column added, in m^2/s^2
 #' @examples
@@ -211,11 +212,11 @@ warn_degenerate_reference <- function(env_dat, u, v, reference) {
 
 #' Whether a record's time steps are evenly spaced
 #'
-#' Evenly spaced in time, or in calendar months when every step falls on the
-#' same day and hour of its month: a monthly record is regular though its
-#' months differ in length. Every gap must equal the first: [is_regular()]
-#' would not do, since it accepts a lattice with missing rows, and a missing
-#' step is exactly the irregularity that matters here.
+#' Steps count as regular when they are evenly spaced in time, or in calendar
+#' months when every step falls on the same day and hour of its month, so that
+#' a monthly record is regular although its months differ in length. Every gap
+#' must equal the first. [is_regular()] would not do here. It accepts a lattice
+#' with missing rows. A missing step is exactly the irregularity that matters.
 #'
 #' @param steps a time-step table from [time_steps()]
 #' @return `TRUE` if the spacing is regular, or there are fewer than three steps

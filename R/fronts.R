@@ -1,49 +1,49 @@
 #' Distance to the nearest front
 #'
-#' Fronts are where a covariate changes sharply over a short distance, and they
-#' concentrate plankton. But the local gradient alone is a blunt predictor of
-#' that: a station sitting in the middle of a smooth patch has a gradient of zero
-#' whether the nearest front is 2 km away or 200 km away, and those are very
-#' different places to be. Distance to the nearest front separates them.
+#' Fronts are where a covariate changes sharply over a short distance. They
+#' concentrate plankton. The local gradient alone is a blunt predictor of that.
+#' For example, a station sitting in the middle of a smooth patch has a
+#' gradient of zero whether the nearest front is 2 km away or 200 km away.
+#' Those are very different places to be. Distance to the nearest front
+#' separates them.
 #'
-#' Fronts are identified by thresholding the covariate's horizontal gradient, then
-#' the distance from every cell to the nearest front cell is computed with a
-#' distance transform.
+#' Fronts are identified by thresholding the covariate's horizontal gradient.
+#' The distance from every cell to the nearest front cell is then computed with
+#' a distance transform.
 #'
 #' @section Choosing the threshold:
-#' `quantile` (the default route) calls a cell frontal if its gradient is in the
-#' top fraction of the distribution — `0.9` means the strongest 10% of gradients.
+#' `quantile`, the default route, calls a cell frontal if its gradient is in
+#' the top fraction of the distribution. `0.9` means the strongest 10% of
+#' gradients.
 #'
-#' `scope` decides what that fraction is taken over, and the two answers mean
+#' `scope` decides what that fraction is taken over. The two answers mean
 #' different things:
 #'
-#' \itemize{
-#'   \item `"record"` (the default) takes one threshold across the whole time
-#'     series, so "front" means the same physical sharpness in every month. Winter
-#'     months with weak stratification may then contain no fronts at all — which is
-#'     a real result, not a failure.
-#'   \item `"step"` takes a separate threshold per time step, so every month
-#'     with any gradient contrast has fronts. Use this when the question is
-#'     where the sharpest features are *this month*, and not whether this month
-#'     has sharp features.
-#' }
+#' \itemize{ \item `"record"`, the default, takes one threshold across the
+#' whole time series. "Front" then means the same physical sharpness in every
+#' month. Winter months with weak stratification may contain no fronts at all.
+#' That is a real result rather than a failure. \item `"step"` takes a separate
+#' threshold per time step. Every month with any gradient contrast then has
+#' fronts. This is the scope to use when the question is where the sharpest
+#' features are *this month*, rather than whether this month has sharp
+#' features. }
 #'
-#' A quantile alone always selects some cells, so it finds fronts in a field
-#' that has none: on a smooth ramp it called the steepest tenth of the field
-#' frontal. The quantile cutoff is therefore raised to a floor. By default
-#' (`min_gradient = NULL`) the floor is 1.5 times the median gradient over the
-#' same scope. On a smooth ramp, whose steepest cells are within a few percent
-#' of its median, nothing reaches it, so no cell is frontal and the function
-#' warns. A field with real fronts, or even a smooth random field without
-#' them, has a 90th percentile well above 1.5 times its median, and its result
-#' is unchanged. A number for `min_gradient` sets the floor as an absolute
-#' gradient instead; `min_gradient = 0` gives the plain quantile rule. No
-#' absolute default is set, because the meaningful value depends on the
-#' variable and its units.
+#' A quantile on its own always selects some cells. It finds fronts in a field
+#' that has none. On a smooth ramp it called the steepest tenth of the field
+#' frontal. The quantile cutoff is raised to a floor. With `min_gradient =
+#' NULL`, the default, the floor is 1.5 times the median gradient over the same
+#' scope. On a smooth ramp, whose steepest cells are within a few percent of
+#' its median, nothing reaches that floor. No cell is frontal. The function
+#' warns. A field with real fronts, or even a smooth random field without them,
+#' has a 90th percentile well above 1.5 times its median. Its result is
+#' unchanged. A number for `min_gradient` sets the floor as an absolute
+#' gradient instead. `min_gradient = 0` gives the plain quantile rule. No
+#' absolute default is set. The meaningful value depends on the variable and
+#' its units.
 #'
-#' Pass `threshold` instead to set an absolute gradient value, which is the right
-#' choice when a physically meaningful cutoff is known. A gradient of exactly
-#' zero is never frontal, whatever the cutoff.
+#' Pass `threshold` instead to set an absolute gradient value. That is the
+#' right choice where a physically meaningful cutoff is known. A gradient of
+#' exactly zero is never frontal, whatever the cutoff.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
@@ -62,20 +62,20 @@
 #'   `threshold`. `NULL` (the default) uses 1.5 times the median gradient when
 #'   the cutoff comes from `quantile`, and no floor with `threshold`; `0` gives
 #'   the plain quantile rule. See "Choosing the threshold"
-#' @return `env_dat` with a distance-to-front column. Cells on a front are `0`. A
-#'   time step containing no front is `NA` throughout, since "distance to nothing"
-#'   has no value. Cells with no gradient are `NA` too: the outermost ring,
-#'   where the central difference has no neighbours, and anywhere `var` is
-#'   missing, which over a masked product is land. Whether those are near a
-#'   front was never judged.
-#' @references
-#' Identifying fronts by thresholding a gradient field follows the standard
-#' approach, of which Belkin and O'Reilly's is the reference implementation for
-#' satellite SST and chlorophyll. Theirs adds a contextual median filter that
-#' preserves front shape before the gradient is taken, which matters on noisy
-#' satellite retrievals and less on a model field that is already smooth. What is
-#' done here is the plain gradient threshold, with `scope` deciding whether the
-#' threshold is one value for the record or one per time step.
+#' @return `env_dat` with a distance-to-front column. Cells on a front are `0`.
+#'   A time step containing no front is `NA` throughout. A distance to nothing
+#'   has no value. Cells with no gradient are `NA` as well. Those are the
+#'   outermost ring, where the central difference has no neighbours, and
+#'   anywhere `var` is missing, which over a masked product is land. Whether
+#'   those cells are near a front was never judged.
+#' @references Identifying fronts by thresholding a gradient field follows the
+#'   standard approach. Belkin and O'Reilly's is the reference implementation
+#'   for satellite SST and chlorophyll. Theirs adds a contextual median filter
+#'   that preserves front shape before the gradient is taken. That matters on
+#'   noisy satellite retrievals and matters less on a model field that is
+#'   already smooth. What is done here is the plain gradient threshold, with
+#'   `scope` deciding whether the threshold is one value for the record or one
+#'   per time step.
 #'
 #' Belkin IM, O'Reilly JE (2009). An algorithm for oceanic front detection in
 #' chlorophyll and SST satellite imagery. *Journal of Marine Systems* **78**(3),
@@ -95,7 +95,7 @@
 #' median gradient is a heuristic chosen on synthetic fields, not calibrated
 #' against an observed front climatology.
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 distance_to_front <- function(env_dat, var, threshold = NULL, quantile = 0.9,
                               scope = c("record", "step"), per = c("km", "m"),
@@ -146,15 +146,16 @@ distance_to_front <- function(env_dat, var, threshold = NULL, quantile = 0.9,
 
 #' Distance to a contour of a covariate
 #'
-#' Distance from every point to the nearest place where a covariate crosses a
-#' given value. Position relative to a contour is often what matters rather than
-#' the value itself — plankton distributions track the shelf break, and "20 km
-#' inshore of the 100 m isobath" locates that far better than "depth = 85 m" does.
+#' The distance is measured from every point to the nearest place where a
+#' covariate crosses a given value. Position relative to a contour is often
+#' what matters rather than the value itself. For example, plankton
+#' distributions track the shelf break. "20 km inshore of the 100 m isobath"
+#' locates that far better than "depth = 85 m" does.
 #'
 #' The contour is the line along which the field, interpolated linearly between
-#' neighbouring cell centres, equals `level` (marching squares), so it is found
-#' even though no cell sits exactly on it, and distances are measured to that
-#' line rather than to the nearest cell it passes through. Distances are
+#' neighbouring cell centres, equals `level` (marching squares). It is found
+#' even though no cell sits exactly on it. Distances are measured to that line
+#' rather than to the nearest cell it passes through. Distances are
 #' great-circle, from each point's own position. A level equal to the field's
 #' minimum or maximum is located at the cells that take that value.
 #'
@@ -220,8 +221,8 @@ distance_to_contour <- function(env_dat, var, levels, per = c("km", "m"),
 
 #' Distance to isobaths
 #'
-#' Convenience wrapper on [distance_to_contour()] for depth contours, the most
-#' common use.
+#' This is a convenience wrapper on [distance_to_contour()] for depth contours.
+#' Those are the most common use.
 #'
 #' @param env_dat an `sf` POINT object carrying a depth column.
 #'   `datamatch::attach_bathymetry()` adds one, named `DEPTH`.
@@ -244,30 +245,30 @@ distance_to_isobath <- function(env_dat, depth = "DEPTH",
 
 #' The contour line of a gridded field at one level
 #'
-#' Marching squares on the lattice of cell centres. Along every edge between
-#' two neighbouring centres that lie on opposite sides of `level`, the crossing
-#' is placed by linear interpolation; within each square of four centres the
-#' crossings are joined into a segment. A square crossed on all four edges (a
-#' saddle) is resolved by the mean of its corners, which decides whether the
-#' two above-level corners are joined through the middle.
+#' The contour is traced by marching squares on the lattice of cell centres.
+#' Along every edge between two neighbouring centres that lie on opposite sides
+#' of `level`, the crossing is placed by linear interpolation. Within each
+#' square of four centres the crossings are joined into a segment. A square
+#' crossed on all four edges is a saddle. It is resolved by the mean of its
+#' corners. That mean decides whether the two above-level corners are joined
+#' through the middle.
 #'
 #' Measuring to whole cells either side of the crossing, as was done before,
 #' put the contour up to half a cell too close. Centres whose value equals
-#' `level` exactly are returned as points as well, which is what locates a level
-#' equal to the field's minimum or maximum: no edge crosses it there, but the
-#' extreme cells are on it.
+#' `level` exactly are returned as points as well. That is what locates a level
+#' equal to the field's minimum or maximum. No edge crosses the level there.
+#' The extreme cells are on it.
 #'
-#' Squares with a missing corner contribute no segment, since the field is not
-#' known across them; their crossed edges still contribute their crossing
-#' points.
+#' Squares with a missing corner contribute no segment. The field is not known
+#' across them. Their crossed edges still contribute their crossing points.
 #'
 #' @param grid a one-layer `SpatRaster`
 #' @param level the value being contoured
 #' @param crs coordinate reference system for the result, as `sf::st_crs()`
 #'   gives it
-#' @return a list of `sfc` geometries in `crs`: `lines`, a
-#'   MULTILINESTRING or `NULL`, and `points`, a MULTIPOINT or `NULL`. `NULL`
-#'   altogether when the level is found nowhere.
+#' @return a list of `sfc` geometries in `crs`, holding `lines`, a
+#'   MULTILINESTRING or `NULL`, and `points`, a MULTIPOINT or `NULL`. The
+#'   result is `NULL` altogether when the level is found nowhere.
 #' @keywords internal
 contour_geometry <- function(grid, level, crs) {
   z <- terra::as.matrix(grid, wide = TRUE)
@@ -429,14 +430,14 @@ check_min_gradient <- function(min_gradient) {
 
 #' The frontal cutoff for each time step
 #'
-#' Shared by [distance_to_front()] and [front_frequency()], so a cell frontal
-#' in one is frontal in the other.
+#' Shared by [distance_to_front()] and [front_frequency()]. A cell frontal in
+#' one is frontal in the other.
 #'
 #' With `threshold`, the cutoff is `threshold`, raised to `min_gradient` if
 #' that is larger. Otherwise it is the `quantile` of the gradient over the
-#' record or the step, raised to a floor: `min_gradient` when given, and
-#' otherwise `front_contrast` (1.5) times the median gradient over the same
-#' scope.
+#' record or the step, raised to a floor. That floor is `min_gradient` when it
+#' is given and otherwise `front_contrast` (1.5) times the median gradient over
+#' the same scope.
 #'
 #' @param gradients numeric vector of gradient magnitudes, one per row
 #' @param rows_by_step list of row indices, one element per time step

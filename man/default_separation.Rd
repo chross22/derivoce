@@ -13,6 +13,7 @@ default_separation(seeds)
 separation in km
 }
 \description{
-One grid cell, in km, measured at the grid's mean latitude.
+The default separation is one grid cell, in km, measured at the grid's mean
+latitude.
 }
 \keyword{internal}

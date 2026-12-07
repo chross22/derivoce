@@ -13,11 +13,11 @@ step_time_days(tbl)
 numeric days, with an hour fraction when \code{HOUR} is present
 }
 \description{
-\code{HOUR} arrives with sub-daily fetches -- \code{accessCCMP(frequency = "6hourly")}
-and \code{accessHYCOM(frequency = "3hourly")} -- and is absent otherwise. Every
-place that turns the time columns into a number goes through here, so that
-hourly steps are distinct instants rather than duplicates of their day:
-duplicate times would collapse steps, and in the Lagrangian functions they
-would corrupt the interpolation between velocity fields.
+\code{HOUR} arrives with sub-daily fetches, such as \code{accessCCMP(frequency = "6hourly")} and \code{accessHYCOM(frequency = "3hourly")}. It is absent
+otherwise. Every place that turns the time columns into a number goes
+through here, so that hourly steps are distinct instants rather than
+duplicates of their day. Duplicate times would collapse steps. In the
+Lagrangian functions they would corrupt the interpolation between velocity
+fields.
 }
 \keyword{internal}

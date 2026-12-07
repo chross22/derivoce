@@ -12,16 +12,16 @@ lattice_axis(values, tolerance = 0.001)
 \item{tolerance}{tolerance, as a fraction of one cell}
 }
 \value{
-\code{NULL} if the values are not on a lattice; otherwise a list with the
-cell \code{spacing}, the number of cells \code{n} from first to last value inclusive,
-and each value's 0-based \code{position} along the axis
+\code{NULL} if the values are not on a lattice, and otherwise a list with
+the cell \code{spacing}, the number of cells \code{n} from first to last value
+inclusive, and each value's 0-based \code{position} along the axis
 }
 \description{
 The spacing is first estimated from the smallest positive gap, which on a
 lattice with missing columns is still one cell, as the median of the gaps
 within half a cell of it. It is then refined to the full extent divided by
-the whole number of cells it spans, so float32 noise in single gaps does not
-set the spacing for all of them. Each value must then sit within \code{tolerance}
-of a whole number of cells from the first.
+the whole number of cells it spans. float32 noise in single gaps then does
+not set the spacing for all of them. Each value must then sit within
+\code{tolerance} of a whole number of cells from the first.
 }
 \keyword{internal}

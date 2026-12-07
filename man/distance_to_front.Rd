@@ -42,60 +42,59 @@ the cutoff comes from \code{quantile}, and no floor with \code{threshold}; \code
 the plain quantile rule. See "Choosing the threshold"}
 }
 \value{
-\code{env_dat} with a distance-to-front column. Cells on a front are \code{0}. A
-time step containing no front is \code{NA} throughout, since "distance to nothing"
-has no value. Cells with no gradient are \code{NA} too: the outermost ring,
-where the central difference has no neighbours, and anywhere \code{var} is
-missing, which over a masked product is land. Whether those are near a
-front was never judged.
+\code{env_dat} with a distance-to-front column. Cells on a front are \code{0}.
+A time step containing no front is \code{NA} throughout. A distance to nothing
+has no value. Cells with no gradient are \code{NA} as well. Those are the
+outermost ring, where the central difference has no neighbours, and
+anywhere \code{var} is missing, which over a masked product is land. Whether
+those cells are near a front was never judged.
 }
 \description{
-Fronts are where a covariate changes sharply over a short distance, and they
-concentrate plankton. But the local gradient alone is a blunt predictor of
-that: a station sitting in the middle of a smooth patch has a gradient of zero
-whether the nearest front is 2 km away or 200 km away, and those are very
-different places to be. Distance to the nearest front separates them.
+Fronts are where a covariate changes sharply over a short distance. They
+concentrate plankton. The local gradient alone is a blunt predictor of that.
+For example, a station sitting in the middle of a smooth patch has a
+gradient of zero whether the nearest front is 2 km away or 200 km away.
+Those are very different places to be. Distance to the nearest front
+separates them.
 }
 \details{
-Fronts are identified by thresholding the covariate's horizontal gradient, then
-the distance from every cell to the nearest front cell is computed with a
-distance transform.
+Fronts are identified by thresholding the covariate's horizontal gradient.
+The distance from every cell to the nearest front cell is then computed with
+a distance transform.
 }
 \section{Choosing the threshold}{
 
-\code{quantile} (the default route) calls a cell frontal if its gradient is in the
-top fraction of the distribution — \code{0.9} means the strongest 10\% of gradients.
+\code{quantile}, the default route, calls a cell frontal if its gradient is in
+the top fraction of the distribution. \code{0.9} means the strongest 10\% of
+gradients.
 
-\code{scope} decides what that fraction is taken over, and the two answers mean
+\code{scope} decides what that fraction is taken over. The two answers mean
 different things:
 
-\itemize{
-\item \code{"record"} (the default) takes one threshold across the whole time
-series, so "front" means the same physical sharpness in every month. Winter
-months with weak stratification may then contain no fronts at all — which is
-a real result, not a failure.
-\item \code{"step"} takes a separate threshold per time step, so every month
-with any gradient contrast has fronts. Use this when the question is
-where the sharpest features are \emph{this month}, and not whether this month
-has sharp features.
-}
+\itemize{ \item \code{"record"}, the default, takes one threshold across the
+whole time series. "Front" then means the same physical sharpness in every
+month. Winter months with weak stratification may contain no fronts at all.
+That is a real result rather than a failure. \item \code{"step"} takes a separate
+threshold per time step. Every month with any gradient contrast then has
+fronts. This is the scope to use when the question is where the sharpest
+features are \emph{this month}, rather than whether this month has sharp
+features. }
 
-A quantile alone always selects some cells, so it finds fronts in a field
-that has none: on a smooth ramp it called the steepest tenth of the field
-frontal. The quantile cutoff is therefore raised to a floor. By default
-(\code{min_gradient = NULL}) the floor is 1.5 times the median gradient over the
-same scope. On a smooth ramp, whose steepest cells are within a few percent
-of its median, nothing reaches it, so no cell is frontal and the function
-warns. A field with real fronts, or even a smooth random field without
-them, has a 90th percentile well above 1.5 times its median, and its result
-is unchanged. A number for \code{min_gradient} sets the floor as an absolute
-gradient instead; \code{min_gradient = 0} gives the plain quantile rule. No
-absolute default is set, because the meaningful value depends on the
-variable and its units.
+A quantile on its own always selects some cells. It finds fronts in a field
+that has none. On a smooth ramp it called the steepest tenth of the field
+frontal. The quantile cutoff is raised to a floor. With \code{min_gradient = NULL}, the default, the floor is 1.5 times the median gradient over the same
+scope. On a smooth ramp, whose steepest cells are within a few percent of
+its median, nothing reaches that floor. No cell is frontal. The function
+warns. A field with real fronts, or even a smooth random field without them,
+has a 90th percentile well above 1.5 times its median. Its result is
+unchanged. A number for \code{min_gradient} sets the floor as an absolute
+gradient instead. \code{min_gradient = 0} gives the plain quantile rule. No
+absolute default is set. The meaningful value depends on the variable and
+its units.
 
-Pass \code{threshold} instead to set an absolute gradient value, which is the right
-choice when a physically meaningful cutoff is known. A gradient of exactly
-zero is never frontal, whatever the cutoff.
+Pass \code{threshold} instead to set an absolute gradient value. That is the
+right choice where a physically meaningful cutoff is known. A gradient of
+exactly zero is never frontal, whatever the cutoff.
 }
 
 \section{Experimental}{
@@ -105,7 +104,7 @@ Belkin and O'Reilly (2009). The default contrast floor of 1.5 times the
 median gradient is a heuristic chosen on synthetic fields, not calibrated
 against an observed front climatology.
 
-Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+Improvements are welcome. See \code{\link[=experimental_functions]{experimental_functions()}}.
 }
 
 \examples{
@@ -119,13 +118,14 @@ env <- distance_to_front(env, "SST", threshold = 5e-5, per = "m")
 }
 }
 \references{
-Identifying fronts by thresholding a gradient field follows the standard
-approach, of which Belkin and O'Reilly's is the reference implementation for
-satellite SST and chlorophyll. Theirs adds a contextual median filter that
-preserves front shape before the gradient is taken, which matters on noisy
-satellite retrievals and less on a model field that is already smooth. What is
-done here is the plain gradient threshold, with \code{scope} deciding whether the
-threshold is one value for the record or one per time step.
+Identifying fronts by thresholding a gradient field follows the
+standard approach. Belkin and O'Reilly's is the reference implementation
+for satellite SST and chlorophyll. Theirs adds a contextual median filter
+that preserves front shape before the gradient is taken. That matters on
+noisy satellite retrievals and matters less on a model field that is
+already smooth. What is done here is the plain gradient threshold, with
+\code{scope} deciding whether the threshold is one value for the record or one
+per time step.
 
 Belkin IM, O'Reilly JE (2009). An algorithm for oceanic front detection in
 chlorophyll and SST satellite imagery. \emph{Journal of Marine Systems} \strong{78}(3),

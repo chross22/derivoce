@@ -10,8 +10,8 @@ coriolis_parameter(latitude)
 \item{latitude}{degrees north}
 }
 \value{
-\code{f} in s^-1, \code{NA} within two degrees of the equator where it vanishes
-and anything divided by it stops meaning anything
+\code{f} in s^-1, and \code{NA} within two degrees of the equator, where it
+vanishes and anything divided by it stops meaning anything
 }
 \description{
 Coriolis parameter from latitude

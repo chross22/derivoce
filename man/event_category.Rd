@@ -17,7 +17,8 @@ event_category(id, excess, margin)
 an integer vector, 1 to 4 within an event and \code{NA} outside one
 }
 \description{
-Hobday et al. (2018) categorise an event by its peak: the step of largest
-excess over the climatology, divided by that step's threshold margin.
+Hobday et al. (2018) categorise an event by its peak. The peak is the step
+of largest excess over the climatology divided by that step's threshold
+margin.
 }
 \keyword{internal}

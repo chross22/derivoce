@@ -15,7 +15,8 @@ pair_distance(a, b, reference_lat)
 numeric vector of distances in km
 }
 \description{
-Equirectangular about a reference latitude, which is accurate for the small
-separations FSLE deals with and consistent with the metric used elsewhere here.
+The distance is equirectangular about a reference latitude. That is accurate
+for the small separations FSLE deals with and consistent with the metric
+used elsewhere here.
 }
 \keyword{internal}

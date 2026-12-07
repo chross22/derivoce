@@ -1,13 +1,13 @@
 #' What each fixed-name derived column means
 #'
-#' Columns this package creates under a name of its own, rather than by
-#' suffixing a source column. Kept beside the suffix registry so that adding a
-#' derivation and forgetting to describe it is one obvious omission rather than
-#' a silent one.
+#' These are the columns this package creates under a name of its own, rather
+#' than by suffixing a source column. The registry is kept beside the suffix
+#' registry so that adding a derivation and forgetting to describe it is one
+#' obvious omission rather than a silent one.
 #'
-#' An entry may also carry `scale`, the EML measurement scale, where it is not
-#' `"ratio"`: `"nominal"` for a flag or label, `"ordinal"` for a ranked
-#' category, `"interval"` for a quantity with an arbitrary zero.
+#' An entry may also carry `scale`, the EML measurement scale, where that is
+#' not `"ratio"`. It is `"nominal"` for a flag or label, `"ordinal"` for a
+#' ranked category and `"interval"` for a quantity with an arbitrary zero.
 #'
 #' @return a named list of `definition`, `unit`, and optionally `number` and
 #'   `scale`
@@ -138,16 +138,16 @@ eml_fixed_registry <- function() {
 
 #' What each suffixed derived column means
 #'
-#' Matched against the end of a column name, longest patterns first so that
-#' `_front_dist` is not mistaken for a rolling statistic. Each entry supplies a
-#' function giving the unit, because most derived units are built from the
+#' Patterns are matched against the end of a column name, longest first, so
+#' that `_front_dist` is not mistaken for a rolling statistic. Each entry
+#' supplies a function giving the unit. Most derived units are built from the
 #' source column's own unit.
 #'
-#' An entry with `keeps_level = TRUE` holds values on the source's own scale
-#' (a lag, a trailing mean), so it takes the source's measurement scale: a lag
-#' of a Celsius temperature is interval, like the temperature. Every other
-#' entry is a difference, rate, distance or fraction, which has a true zero and
-#' is ratio.
+#' An entry with `keeps_level = TRUE` holds values on the source's own scale,
+#' as a lag or a trailing mean does. It takes the source's measurement scale.
+#' For example, a lag of a Celsius temperature is interval, like the
+#' temperature itself. Every other entry is a difference, rate, distance or
+#' fraction. Those have a true zero and are ratio.
 #'
 #' @return a list of pattern entries
 #' @keywords internal
@@ -251,8 +251,9 @@ eml_suffix_registry <- function() {
 
 #' Declarations for units outside the EML dictionary
 #'
-#' EML validates against a fixed dictionary of 195 units. These are the ones
-#' this package produces that are not in it, in the shape a `unitList` needs.
+#' EML validates against a fixed dictionary of 195 units. These are the units
+#' this package produces that are not in it, in the shape a `unitList`
+#' needs.
 #'
 #' @return a data frame of custom unit declarations
 #' @keywords internal
@@ -291,10 +292,11 @@ eml_unit_registry <- function() {
 
 #' The units EML's dictionary defines
 #'
-#' The 195 unit ids of the EML 2.1.1 standard dictionary. A unit outside this
-#' list must be declared as a custom unit or the document does not validate.
-#' Hardcoded so that [eml_custom_units()] needs no suggested package at run
-#' time; a test checks it against the dictionary shipped with `emld`.
+#' These are the 195 unit ids of the EML 2.1.1 standard dictionary. A unit
+#' outside this list must be declared as a custom unit or the document does not
+#' validate. The list is hardcoded so that [eml_custom_units()] needs no
+#' suggested package at run time. A test checks it against the dictionary
+#' shipped with `emld`.
 #'
 #' @return a character vector of unit ids
 #' @keywords internal
@@ -358,7 +360,7 @@ eml_standard_units <- function() {
 #'
 #' A derived unit is the source unit with one of these appended, as `celsius`
 #' and `PerKilometer` make `celsiusPerKilometer`. `factor` converts the
-#' denominator to its SI unit (metre or second), and is `NA` for a calendar
+#' denominator to its SI unit, a metre or a second. It is `NA` for a calendar
 #' month or year, whose length varies.
 #'
 #' @return a data frame of `suffix`, `word`, `dimension` and `factor`
@@ -376,16 +378,16 @@ eml_unit_denominators <- function() {
 
 #' Declare a composed unit
 #'
-#' Builds the custom unit declaration for a unit that is a known unit divided
+#' The custom unit declaration is built for a unit that is a known unit divided
 #' by one of [eml_unit_denominators()], such as `metersPerSecondPerKilometer`
 #' for a velocity gradient or `milligramsPerCubicMeterPerYear` for a
-#' chlorophyll trend. These are not in EML's dictionary, and the combinations
-#' are too many to list in [eml_unit_registry()].
+#' chlorophyll trend. These are not in EML's dictionary. The combinations are
+#' too many to list in [eml_unit_registry()].
 #'
 #' The SI parent and multiplier are given only where the quotient is a unit the
-#' dictionary defines: a speed per length is a frequency, and so is a
+#' dictionary defines. A speed per length is a frequency, and so is a
 #' dimensionless quantity per hour or day. Otherwise the unit type, parent and
-#' multiplier are `NA`, rather than naming a parent the dictionary lacks.
+#' multiplier are `NA`. Naming a parent the dictionary lacks would be worse.
 #'
 #' @param id the unit id
 #' @return a one-row data frame in the shape of [eml_unit_registry()], or
@@ -418,16 +420,17 @@ compose_unit <- function(id) {
 
 #' EML units for the variables datamatch serves
 #'
-#' A translation of datamatch's own unit strings into EML unit ids, so that
-#' [eml_attributes()] can resolve the source columns of a normal workflow
+#' This table translates datamatch's own unit strings into EML unit ids, so
+#' that [eml_attributes()] can resolve the source columns of a normal workflow
 #' without being told what each one holds. Derived units are built on top of
-#' these, so a temperature gradient becomes degrees per kilometre without the
+#' these. A temperature gradient becomes degrees per kilometre without the
 #' caller naming either part.
 #'
-#' Hardcoded rather than read from datamatch at runtime, because datamatch is
-#' deliberately not a dependency of this package. The cost is that it can fall
-#' behind, so a test checks it against the live catalogue whenever datamatch is
-#' installed, and reports any variable this table has not been told about.
+#' The table is hardcoded rather than read from datamatch at runtime. datamatch
+#' is deliberately not a dependency of this package. The cost is that the table
+#' can fall behind. A test checks it against the live catalogue whenever
+#' datamatch is installed. It reports any variable this table has not been told
+#' about.
 #'
 #' @return a named character vector, variable name to EML unit id
 #' @keywords internal

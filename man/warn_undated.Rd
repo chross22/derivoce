@@ -13,10 +13,10 @@ warn_undated(env_dat)
 invisibly, the number of undated rows
 }
 \description{
-Called from \code{\link[=resolve_vars]{resolve_vars()}} for temporal and spatial operations, which is
-where each user-facing call announces itself once. A function that calls
-another internally resolves its own variables with \code{kind = "any"}, as the
-degeneracy warnings already require, so the warning is not repeated. The
-warning has class \code{derivoce_undated} so a caller can handle it specifically.
+The warning is raised from \code{\link[=resolve_vars]{resolve_vars()}} for temporal and spatial
+operations. That is where each user-facing call announces itself once. A
+function that calls another internally resolves its own variables with \code{kind = "any"}, as the degeneracy warnings already require. The warning is not
+repeated. It carries the class \code{derivoce_undated}, so that a caller can
+handle it specifically.
 }
 \keyword{internal}

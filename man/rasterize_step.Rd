@@ -15,26 +15,27 @@ rasterize_step(points, vars)
 a \code{terra::SpatRaster} with one layer per variable
 }
 \description{
-Spatial derivatives are only defined on a grid, so the points have to be put
-back onto one. Gridded ocean products come as a regular lon/lat lattice, and
+Spatial derivatives are only defined on a grid. The points have to be put
+back onto one. Gridded ocean products come as a regular lon/lat lattice.
 datamatch's access functions flatten that lattice to points without moving
-them, so the grid can be recovered exactly from the unique coordinates.
+them. The grid can be recovered exactly from the unique coordinates.
 Copernicus, HYCOM, CCMP and most ERDDAP grids are of that kind.
 }
 \details{
 An unstructured mesh is not. \code{datamatch::accessFVCOM()} returns one row per
-mesh node, and those nodes are irregularly spaced by design, which is the
-point of a mesh: resolution follows the coastline rather than a lattice.
+mesh node. Those nodes are irregularly spaced by design. That is the point
+of a mesh, since resolution follows the coastline rather than a lattice.
 
 Irregular points are rejected rather than interpolated, whether they come
 from a mesh or from scattered observations. Silently gridding them would
 produce a gradient field that looks plausible and is mostly interpolation
-artifact. The derivations that need no lattice -- every temporal one, plus
-\code{\link[=distance_to_shore]{distance_to_shore()}} and \code{\link[=box_anomaly]{box_anomaly()}} -- work on a mesh unchanged.
+artifact. The derivations that need no lattice work on a mesh unchanged.
+Those are every temporal one, together with \code{\link[=distance_to_shore]{distance_to_shore()}} and
+\code{\link[=box_anomaly]{box_anomaly()}}.
 
-A lattice missing whole columns or rows in a step -- a land mask, a cropped
-fetch -- is still a lattice: the missing cells are left \code{NA}. See
-\code{\link[=lattice_axis]{lattice_axis()}}. Points with no CRS, and a location appearing twice in the
-step, are errors.
+A lattice missing whole columns or rows in a step, as a land mask or a
+cropped fetch leaves it, is still a lattice. The missing cells are left
+\code{NA}. See \code{\link[=lattice_axis]{lattice_axis()}}. Points with no CRS are an error. So is a
+location appearing twice in the step.
 }
 \keyword{internal}

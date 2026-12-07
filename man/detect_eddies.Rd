@@ -2,7 +2,7 @@
 % Please edit documentation in R/eddies.R
 \name{detect_eddies}
 \alias{detect_eddies}
-\title{Find eddies as objects, not just as a field}
+\title{Find eddies as objects rather than as a field}
 \usage{
 detect_eddies(
   env_dat,
@@ -41,99 +41,100 @@ or \code{NA}; \code{polarity} and \code{radius} are \code{NA} outside an eddy
 }
 \description{
 \code{\link[=flow_deformation]{flow_deformation()}} returns the Okubo-Weiss parameter as a number per cell.
-This takes the next step: it groups the connected cells where rotation beats
-strain into individual eddies, and describes each one. A cell then carries
-not "how eddy-like is the flow here" but "you are inside an eddy, it turns
-this way, and it is this big".
+\code{detect_eddies()} takes the next step. The connected cells where rotation
+beats strain are grouped into individual eddies. Each one is described. A
+cell then carries not "how eddy-like is the flow here" but "this point is
+inside an eddy, it turns this way, and it is this big".
 }
 \details{
-That distinction matters ecologically, because the two polarities do opposite
+That distinction matters ecologically. The two polarities do opposite
 things. A cyclonic eddy upwells at its core, lifting nutrients and often
-concentrating plankton; an anticyclonic one downwells, and its core is
-typically poorer. A covariate that only says "eddy" averages the two together
-and can easily find nothing.
+concentrating plankton. An anticyclonic one downwells. Its core is typically
+poorer. A covariate that only says "eddy" averages the two together and can
+easily find nothing.
 }
 \section{How eddies are identified}{
 
-The Okubo-Weiss criterion of Isern-Fontanet et al. (2003): a cell belongs to
-an eddy where \eqn{W < -\alpha\sigma_W}, with \eqn{\sigma_W} the standard
-deviation of \eqn{W} over that time step and \eqn{\alpha} the \code{threshold}
-argument. The published value is 0.2, which is the default. It is a
-\emph{relative} threshold, recomputed per step, so a quiet month still yields
-eddies — the criterion asks which parts of this flow are most rotational, not
-whether the flow is energetic in absolute terms.
+The criterion is the Okubo-Weiss criterion of Isern-Fontanet et al. (2003).
+A cell belongs to an eddy where \eqn{W < -\alpha\sigma_W}, with
+\eqn{\sigma_W} the standard deviation of \eqn{W} over that time step and
+\eqn{\alpha} the \code{threshold} argument. The published value is 0.2. It is the
+default here. The threshold is a \emph{relative} one, recomputed per step. A
+quiet month still yields eddies. The criterion asks which parts of this flow
+are most rotational rather than whether the flow is energetic in absolute
+terms.
 
 Connected regions are then labelled, and those smaller than \code{min_cells} are
 discarded as noise. On a 1/12-degree product an eddy of oceanographic
-interest spans many cells; a two-cell patch is more likely to be a numerical
+interest spans many cells. A two-cell patch is more likely to be a numerical
 artefact of the differencing than a feature.
 }
 
 \section{What each measure is}{
 
 \itemize{
-\item \strong{in_eddy} is 1 inside an identified eddy and 0 outside.
-\item \strong{polarity} is +1 for cyclonic rotation and -1 for anticyclonic, from the
-sign of the eddy's mean of vorticity times the sign of latitude. Cyclonic
-is counter-clockwise in the northern hemisphere and clockwise in the
-southern, and in both it upwells at the core. A cell on the equator
-contributes nothing to the mean, since rotation there has no cyclonic
-sense.
-\item \strong{radius} is the equivalent radius of the eddy, \eqn{\sqrt{A/\pi}} for its
-area \eqn{A}, in \code{per} units. Real eddies are not discs, so this is a size,
-not a shape. See below for what it does and does not measure.
+\item \strong{in_eddy} is 1 inside an identified eddy and 0 outside. * \strong{polarity}
+is +1 for cyclonic rotation and -1 for anticyclonic, from the sign of the
+eddy's mean of vorticity times the sign of latitude. Cyclonic is
+counter-clockwise in the northern hemisphere and clockwise in the southern.
+In both it upwells at the core. A cell on the equator contributes nothing to
+the mean. Rotation there has no cyclonic sense. * \strong{radius} is the
+equivalent radius of the eddy, \eqn{\sqrt{A/\pi}} for its area \eqn{A}, in
+\code{per} units. Real eddies are not discs. This is a size rather than a shape.
+See below for what it does and does not measure.
 }
 
-Cells outside any eddy get 0 for \code{in_eddy} and \code{NA} for the others, because
-they have no eddy to describe. Cells where there was nothing to judge get
-\code{NA} for all three: the outermost ring, where the central difference has no
-neighbours, and anywhere the velocity itself is missing, which over a masked
-product is land. Those are not the same as being outside an eddy, and
-\code{in_eddy} does not report them as 0 -- a fabricated zero over land is
-indistinguishable from a measured one, and would be used as though it were.
+Cells outside any eddy are given 0 for \code{in_eddy} and \code{NA} for the others.
+They have no eddy to describe. Cells where there was nothing to judge are
+given \code{NA} for all three. Those are the outermost ring, where the central
+difference has no neighbours, and anywhere the velocity itself is missing.
+Over a masked product that is land. Having nothing to judge is not the same
+as being outside an eddy. \code{in_eddy} does not report those cells as 0. A
+fabricated zero over land is indistinguishable from a measured one. It would
+be used as though it were measured.
 }
 
-\section{Radius measures the patch, not the eddy}{
+\section{What the radius measures}{
 
-The threshold is a multiple of \eqn{\sigma_W} for the whole time step, so it
-is one absolute level applied to every eddy in the field at once. A strong
-eddy has \eqn{|W|} far below that level over nearly its whole core and loses
-almost nothing to it; a weak one only dips below it near its centre, and the
-patch that survives is a fraction of the feature. Two eddies of the same
-physical size can therefore report very different radii if one is spinning
-faster than the other.
+The threshold is a multiple of \eqn{\sigma_W} for the whole time step. It is
+one absolute level applied to every eddy in the field at once. A strong eddy
+has \eqn{|W|} far below that level over nearly its whole core and loses
+almost nothing to it. A weak one only dips below it near its centre. The
+patch that survives is then a fraction of the feature. Two eddies of the
+same physical size can report very different radii if one is spinning faster
+than the other.
 
 On a field of Gaussian vortices with cores of 25 to 60 km, raising
 \code{threshold} from 0.05 to 1.5 moves the reported radius of the strongest eddy
 by 3 percent and that of the weakest by more than half. \code{radius} is
-comparable between eddies of similar strength, and between time steps only
-where \eqn{\sigma_W} is stable. Where the question is size as such, treat it
-as an index rather than a measurement, and hold \code{threshold} fixed across
-everything being compared.
+comparable between eddies of similar strength. Between time steps it is
+comparable only where \eqn{\sigma_W} is stable. Where the question is size
+as such, read it as an index rather than as a measurement. Be sure to hold
+\code{threshold} fixed across everything being compared.
 }
 
-\section{What this is not}{
+\section{Detection and identity}{
 
-Detection per time step, with no identity between steps. Nothing here tracks
-an eddy through its life, so there is no age, no lifespan and no propagation
-speed, and the same physical eddy carries unrelated labels in consecutive
-steps. \code{eddy_id} is therefore deliberately not returned: it would invite
+Detection runs per time step, with no identity carried between steps.
+Nothing here tracks an eddy through its life. There is no age, no lifespan
+and no propagation speed. The same physical eddy carries unrelated labels in
+consecutive steps. \code{eddy_id} is deliberately not returned. It would invite
 exactly that mistake.
 
-The Okubo-Weiss criterion is also known to be permissive in strongly strained
-flow and sensitive to the smoothness of the velocity field. It finds
-rotation-dominated regions, which is a good working definition of an eddy and
-not the same thing as a closed-contour eddy from altimetry.
+The Okubo-Weiss criterion is also known to be permissive in strongly
+strained flow and sensitive to the smoothness of the velocity field. It
+finds rotation-dominated regions. That is a good working definition of an
+eddy. It is not the same thing as a closed-contour eddy from altimetry.
 }
 
 \section{Experimental}{
 
-The Okubo-Weiss threshold follows Isern-Fontanet et al. (2003), but the
-patch labelling and the radius are this package's own construction, and are
+The Okubo-Weiss threshold follows Isern-Fontanet et al. (2003). The patch
+labelling and the radius are this package's own construction. They are
 checked against synthetic Gaussian vortices rather than against a reference
 eddy atlas.
 
-Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+Improvements are welcome. See \code{\link[=experimental_functions]{experimental_functions()}}.
 }
 
 \examples{

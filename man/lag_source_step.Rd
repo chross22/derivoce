@@ -11,14 +11,15 @@ lag_source_step(steps, n, by)
 
 \item{n}{how far back, in \code{by} units}
 
-\item{by}{\code{"hour"}, \code{"day"}, \code{"month"}, or \code{"year"}}
+\item{by}{one of \code{"hour"}, \code{"day"}, \code{"month"} and \code{"year"}}
 }
 \value{
-integer vector of source step indices, \code{NA} where there is none
+integer vector of source step indices, and \code{NA} where there is
+none
 }
 \description{
-Returns one index per time step, or \code{NA} where the lag lands outside the
-record. Separating this from \code{\link[=lag_covariate]{lag_covariate()}} keeps the calendar arithmetic
-in one place and lets it be tested on the step table alone.
+One index is returned per time step, or \code{NA} where the lag lands outside the
+record. Keeping this apart from \code{\link[=lag_covariate]{lag_covariate()}} holds the calendar
+arithmetic in one place and lets it be tested on the step table alone.
 }
 \keyword{internal}

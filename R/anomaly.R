@@ -1,70 +1,71 @@
 #' Anomaly of a covariate against each cell's own history
 #'
-#' Subtracts, from every value, the mean of that same grid cell. The result is a
-#' **map per time step** saying where conditions departed from what that place
-#' is usually like, rather than one number per step.
+#' The mean of each grid cell is subtracted from every value in that cell. The
+#' result is a **map per time step** saying where conditions departed from what
+#' that place is usually like, rather than one number per step.
 #'
-#' This is the cell-wise counterpart of [box_anomaly()]. Where that averages a
-#' region into an index, this leaves the spatial pattern intact and removes the
-#' spatial pattern of the *mean* instead. It is often what makes a covariate
-#' usable across a domain with a strong background gradient: 8 degrees is cold
-#' for the southern Gulf of Maine and warm for the Scotian Shelf, and a model
-#' given raw temperature has to learn that geography before it can use the
-#' departure. An anomaly hands it over directly.
+#' `cell_anomaly()` is the cell-wise counterpart of [box_anomaly()]. Where
+#' `box_anomaly()` averages a region into an index, `cell_anomaly()` leaves the
+#' spatial pattern intact and removes the spatial pattern of the *mean*
+#' instead. That is often what makes a covariate usable across a domain with a
+#' strong background gradient. For example, 8 degrees is cold for the southern
+#' Gulf of Maine and warm for the Scotian Shelf. A model given raw temperature
+#' has to learn that geography before it can use the departure. An anomaly
+#' hands the departure over directly.
 #'
 #' @section Standardising:
 #' `standardize = TRUE` divides by the cell's standard deviation as well,
-#' giving a z-score. That makes departures comparable between places with
-#' different variability — a 1 degree anomaly is unremarkable on the shelf and
-#' extreme in the deep basin — which is what you want when a single coefficient
+#' giving a z-score. Departures are then comparable between places with
+#' different variability. A 1 degree anomaly is unremarkable on the shelf and
+#' extreme in the deep basin. That is the form needed when a single coefficient
 #' has to apply across the whole domain.
 #'
-#' It also throws away the magnitude. If the question is how much warmer, not
-#' how unusual, leave it off.
+#' Standardising also discards the magnitude. Where the question is how much
+#' warmer rather than how unusual, leave `standardize` off.
 #'
 #' @section Detrending:
-#' `detrend = TRUE` removes a fitted linear trend as well. This matters in a
-#' warming shelf sea: an anomaly that still contains the trend largely encodes
-#' *which year it is*, and a model given it will fit the trend and appear to
-#' have learned something about temperature. What is left after detrending says
-#' whether conditions were unusual **for their year**, which is usually the
+#' `detrend = TRUE` removes a fitted linear trend as well, which matters in a
+#' warming shelf sea. An anomaly that still contains the trend largely encodes
+#' *which year it is*. A model given it will fit the trend and appear to have
+#' learned something about temperature. What is left after detrending says
+#' whether conditions were unusual **for their year**. That is usually the
 #' ecological question.
 #'
 #' The trend and the seasonal cycle are estimated in one fit rather than
-#' sequentially, for the reasons set out in [decompose_covariate()] — removed
-#' one after the other, each absorbs part of the other. With
-#' `reference = "climatology"` both are taken out and the result is that
-#' function's residual; with `reference = "record"` only the mean and the trend
-#' go, and the seasonal cycle stays in.
+#' sequentially, for the reasons set out in [decompose_covariate()]. Removed
+#' one after the other, each absorbs part of the other. With `reference =
+#' "climatology"` both are taken out and the result is that function's
+#' residual. With `reference = "record"` only the mean and the trend are
+#' removed. The seasonal cycle stays in.
 #'
 #' Detrending is not free of assumptions. A linear trend fitted to a short
-#' record can absorb genuine low-frequency variability — a decade of a
-#' multidecadal oscillation looks like a trend — so the residual is a departure
-#' from a fitted line, not from a known baseline.
+#' record can absorb genuine low-frequency variability. A decade of a
+#' multidecadal oscillation looks like a trend. The residual is a departure
+#' from a fitted line rather than from a known baseline.
 #'
-#' A cell needs at least three values for a line with a residual left over;
-#' with fewer its detrended anomaly is `NA`, and the function warns. The
+#' A cell needs at least three values for a line with a residual left over.
+#' With fewer than three its detrended anomaly is `NA`. The function warns. The
 #' seasonal term additionally needs about two full years of monthly data (see
-#' [decompose_covariate()]); without it the anomaly is detrended but keeps
-#' the seasonal cycle, and the function warns.
+#' [decompose_covariate()]). Without that the anomaly is detrended but keeps
+#' the seasonal cycle. The function warns there too.
 #'
-#' @section Why this needs several years:
+#' @section Why several years are needed:
 #' With `reference = "climatology"` the mean is taken over the values sharing a
-#' calendar month, so a cell's January is compared with its other Januaries.
-#' Given a single year of data there is exactly one January per cell, the mean
-#' is that value, and **every anomaly is identically zero**. That is a silent
-#' failure — a column of zeroes is a perfectly plausible-looking covariate — so
-#' it warns.
+#' calendar month. A cell's January is compared with its other Januaries. Given
+#' a single year of data there is exactly one January per cell. The mean is
+#' that value, and **every anomaly is identically zero**. The failure is silent
+#' in the output. A column of zeroes is a perfectly plausible-looking
+#' covariate. The function warns.
 #'
-#' The check counts values, not rows, and is made per covariate: it warns if
-#' **any** cell-month has a single value, even when every other is well
-#' covered. A cell whose second year is all `NA` has two rows per month but one
-#' value, and reads zero beside neighbours that do not. With `detrend = TRUE`
-#' the same holds for a calendar month seen once, which the seasonal term
-#' absorbs exactly, and it warns there too.
+#' The check counts values rather than rows and is made per covariate. It warns
+#' if **any** cell-month has a single value, even when every other one is well
+#' covered. For example, a cell whose second year is all `NA` has two rows per
+#' month but one value. It reads zero beside neighbours that do not. With
+#' `detrend = TRUE` the same holds for a calendar month seen once, which the
+#' seasonal term absorbs exactly. The function warns there too.
 #'
-#' The same applies to `standardize`, which needs at least two values per group
-#' to have a standard deviation at all.
+#' The same applies to `standardize`. It needs at least two values per group to
+#' have a standard deviation at all.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
@@ -122,8 +123,8 @@ cell_anomaly <- function(env_dat, vars = NULL,
 
 #' Anomaly with the long-term trend removed as well
 #'
-#' Uses the same joint fit as [decompose_covariate()] rather than removing a
-#' trend and a climatology one after the other, because in sequence each absorbs
+#' The same joint fit as [decompose_covariate()] is used, rather than removing
+#' a trend and a climatology one after the other. In sequence each one absorbs
 #' part of the other.
 #'
 #' @param env_dat an `sf` POINT object
@@ -208,7 +209,7 @@ anomaly_groups <- function(env_dat, reference) {
 
 #' Apply a summary within each group and broadcast it back
 #'
-#' `stats::ave()` would drop rows where the covariate is `NA`, so the summary is
+#' `stats::ave()` would drop rows where the covariate is `NA`. The summary is
 #' taken explicitly with `na.rm` and matched back by group.
 #'
 #' @param values a numeric vector
@@ -226,12 +227,13 @@ group_stat <- function(values, groups, fun) {
 
 #' Warn when there is not enough history to form the requested anomaly
 #'
-#' Counts the values present in each group, not its rows, and warns on the
-#' thinnest group that has any: at one value the anomaly is zero, at two it is
-#' plus or minus half their difference. A cell whose second year is all `NA` has two
-#' rows per month and one value, and its anomalies are exactly zero however
-#' well covered its neighbours are. Groups with no values at all, such as land
-#' cells, produce `NA` rather than a misleading number and are not counted.
+#' The values present in each group are counted rather than its rows. The
+#' warning is raised on the thinnest group that has any. At one value the
+#' anomaly is zero. At two it is plus or minus half their difference. For
+#' example, a cell whose second year is all `NA` has two rows per month and one
+#' value. Its anomalies are exactly zero however well covered its neighbours
+#' are. Groups with no values at all, such as land cells, produce `NA` rather
+#' than a misleading number and are not counted.
 #'
 #' @param values the covariate
 #' @param groups the grouping vector

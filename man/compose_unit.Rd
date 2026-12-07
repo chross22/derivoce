@@ -14,16 +14,16 @@ a one-row data frame in the shape of \code{\link[=eml_unit_registry]{eml_unit_re
 \code{NULL} if \code{id} is not a known unit with a known denominator
 }
 \description{
-Builds the custom unit declaration for a unit that is a known unit divided
+The custom unit declaration is built for a unit that is a known unit divided
 by one of \code{\link[=eml_unit_denominators]{eml_unit_denominators()}}, such as \code{metersPerSecondPerKilometer}
 for a velocity gradient or \code{milligramsPerCubicMeterPerYear} for a
-chlorophyll trend. These are not in EML's dictionary, and the combinations
-are too many to list in \code{\link[=eml_unit_registry]{eml_unit_registry()}}.
+chlorophyll trend. These are not in EML's dictionary. The combinations are
+too many to list in \code{\link[=eml_unit_registry]{eml_unit_registry()}}.
 }
 \details{
 The SI parent and multiplier are given only where the quotient is a unit the
-dictionary defines: a speed per length is a frequency, and so is a
+dictionary defines. A speed per length is a frequency, and so is a
 dimensionless quantity per hour or day. Otherwise the unit type, parent and
-multiplier are \code{NA}, rather than naming a parent the dictionary lacks.
+multiplier are \code{NA}. Naming a parent the dictionary lacks would be worse.
 }
 \keyword{internal}

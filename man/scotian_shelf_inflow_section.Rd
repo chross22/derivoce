@@ -13,14 +13,15 @@ northeast_channel_section()
 a list with \code{from} and \code{to}, each \code{c(longitude, latitude)}
 }
 \description{
-Exposed so the geometry behind each index can be inspected, plotted, or
-adjusted, rather than sitting as a constant inside a function body. Neither
-reproduces a specific published section.
+The endpoints are exposed so that the geometry behind each index can be
+inspected, plotted or adjusted, rather than sitting as a constant inside a
+function body. Neither one reproduces a specific published section.
 }
-\section{How these were placed}{
+\section{How the sections were placed}{
 
-Not by eye, but \strong{in-sample}: both were selected on GLORYS monthly surface
-velocities and scored on the same months. Two diagnostics were used:
+They were placed \strong{in-sample} rather than by eye. Both were selected on
+GLORYS monthly surface velocities and scored on the same months. Two
+diagnostics were used:
 
 \itemize{
 \item \strong{capture fraction}, \verb{|mean flow . n|} over \verb{|mean flow|}, which is 1
@@ -31,37 +32,34 @@ rather than cutting through it
 }
 
 An earlier pair chosen from a map scored 0.65 and 0.27 on capture for
-January to April 2010. The Northeast Channel one ran nearly along the channel
-axis, so its transport was the difference between two opposing halves. A
-search over January to April 2010, keeping only lines with net transport into
-the Gulf, gave a pair scoring 0.99 and 0.93 on those four months, but the
-Channel line fell to 0.59 over the winters of 2008 to 2012.
+January to April 2010. The Northeast Channel one ran nearly along the
+channel axis. Its transport was the difference between two opposing halves.
+A search over January to April 2010, keeping only lines with net transport
+into the Gulf, gave a pair scoring 0.99 and 0.93 on those four months,
+although the Channel line fell to 0.59 over the winters of 2008 to 2012.
 
-The current pair:
+The current pair is as follows:
 
-\itemize{
-\item \strong{Cape Sable} is the line from the 2010 search, kept after a re-check
-over all 60 months of 2008 to 2012 (capture about 0.72 over the 60 months,
-0.75 in winter, 0.65 in summer). A line scoring 0.78 was rejected
-because its winter transport nearly vanished. The normal points about
-259 degrees true, west-southwest.
-\item \strong{Northeast Channel} was re-placed by a search over the 60 months,
-scoring capture, its month-to-month spread and the endpoint ratio. It
-scores 0.80 on capture over the 60 months and 0.84 over the winters,
-with an endpoint ratio of 0.36. Along it, depth runs about 60 m on the
-Browns Bank side, 250 m in the channel and 75 m on Georges Bank, so it
-crosses the channel rather than running along it. The normal points about
-290 degrees true, west-northwest.
-}
+\itemize{ \item \strong{Cape Sable} is the line from the 2010 search, kept after
+a re-check over all 60 months of 2008 to 2012, where capture is about 0.72
+over the 60 months, 0.75 in winter and 0.65 in summer. A line scoring 0.78
+was rejected because its winter transport nearly vanished. The normal points
+about 259 degrees true, west-southwest. \item \strong{Northeast Channel} was
+re-placed by a search over the 60 months, scoring capture, its
+month-to-month spread and the endpoint ratio. It scores 0.80 on capture over
+the 60 months and 0.84 over the winters, with an endpoint ratio of 0.36.
+Along it, depth runs about 60 m on the Browns Bank side, 250 m in the
+channel and 75 m on Georges Bank. It crosses the channel rather than running
+along it. The normal points about 290 degrees true, west-northwest. }
 
 Every score above is in-sample. No out-of-sample test or endpoint-jitter
 sensitivity band exists (\code{docs/audit.md}, item 9).
 
-Both normals point into the Gulf, which was verified explicitly rather than
-inferred from the endpoint order, and a test asserts that each is mostly
+Both normals point into the Gulf. That was verified explicitly rather than
+inferred from the endpoint order. A test asserts that each is mostly
 westward.
 
-\code{docs/methods.md} records the derivation, and
+\code{docs/methods.md} records the derivation.
 \code{docs/section-placement-diagnostics.R} re-runs it on any \code{uo}/\code{vo} extract.
 }
 
@@ -72,7 +70,7 @@ net inflow into the Gulf among the criteria, in the same period the indices
 are judged on. There is no out-of-sample test and no endpoint sensitivity
 band (\code{docs/audit.md}, item 9).
 
-Improvements are welcome: see \code{\link[=experimental_functions]{experimental_functions()}}.
+Improvements are welcome. See \code{\link[=experimental_functions]{experimental_functions()}}.
 }
 
 \examples{

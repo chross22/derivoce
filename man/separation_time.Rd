@@ -36,12 +36,12 @@ separation_time(
 \item{times}{numeric time of each raster, in days}
 }
 \value{
-numeric vector of times in days; \code{NA} where the target was never met.
-Attributes count the pairs lost to the domain, the pairs that ran past the
-end of the record, and the pairs still unseparated.
+numeric vector of times in days, and \code{NA} where the target was never
+met. Attributes count the pairs lost to the domain, the pairs that ran past
+the end of the record, and the pairs still unseparated.
 }
 \description{
-Advects each seed together with an eastward and a northward companion,
-checking after every step whether either pair has separated far enough.
+Each seed is advected together with an eastward and a northward companion.
+After every step either pair is checked for having separated far enough.
 }
 \keyword{internal}

@@ -1,40 +1,42 @@
 #' Anomaly of a covariate averaged over a box
 #'
-#' Takes each cell's departure from its own reference, then averages those
-#' departures over a lon/lat box in each time step. The result is **one number
-#' per time step**, broadcast to every row, so it behaves like a climate index
-#' rather than a map.
+#' Each cell's departure from its own reference is taken. Those departures are
+#' then averaged over a lon/lat box in each time step. The result is **one
+#' number per time step**, broadcast to every row. It behaves like a climate
+#' index rather than a map.
 #'
 #' The order matters when cells come and go. Averaging the values first and
 #' subtracting afterwards turns a change in which cells were observed into a
-#' change in the index: a box of a 30 PSU cell and a 34 PSU cell reads fresh in
-#' any month the 34 cell is missing. Averaging departures does not, because a
-#' missing cell removes its anomaly from the mean, not its level. Steps where
-#' too few cells were observed to stand for the box are `NA`; see
-#' `min_coverage`.
+#' change in the index. For example, a box of a 30 PSU cell and a 34 PSU cell
+#' reads fresh in any month the 34 cell is missing. Averaging departures does
+#' not. A missing cell removes its anomaly from the mean rather than its level.
+#' Steps where too few cells were observed to stand for the box are `NA`, as
+#' `min_coverage` sets out.
 #'
-#' This is the simplest of the region-scale indices and often the most robust.
-#' It asks whether conditions in a place were unusual, without needing velocities
-#' or endmembers, so it survives on products where the other methods cannot run.
+#' `box_anomaly()` is the simplest of the region-scale indices and often the
+#' most robust. It asks whether conditions in a place were unusual, without
+#' needing velocities or endmembers. It survives on products where the other
+#' methods cannot run.
 #'
-#' @section What it cannot tell you:
-#' A box mean says conditions changed, not that water moved. A fresh anomaly in
-#' the eastern Gulf of Maine is consistent with more Scotian Shelf inflow, and
-#' also with local runoff, rainfall, or ice melt. Where a transport across a
-#' section measures the crossing directly, this measures its most visible
-#' consequence and asks you to supply the interpretation.
+#' @section Limitations:
+#' A box mean says that conditions changed rather than that water moved. A
+#' fresh anomaly in the eastern Gulf of Maine is consistent with more Scotian
+#' Shelf inflow. It is equally consistent with local runoff, rainfall or ice
+#' melt. Where a transport across a section measures the crossing directly, a
+#' box anomaly measures its most visible consequence and leaves the
+#' interpretation to you.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
 #' @param var covariate column to average
 #' @param box named list with `xmin`, `xmax`, `ymin`, `ymax`, in degrees
-#' @param reference `"climatology"` (the default) removes each cell's own mean
+#' @param reference `"climatology"`, the default, removes each cell's own mean
 #'   per calendar month, so only departures from the usual conditions for that
-#'   month survive. `"record"` removes each cell's mean over the whole series,
-#'   leaving the seasonal cycle in. `"none"` returns the box mean of the values
-#'   themselves, which does move with coverage. A climatology needs several
-#'   years: a cell's calendar month seen only once is its own mean, so its
-#'   anomaly is exactly zero and the function warns.
+#'   month survive. `"record"` removes each cell's mean over the whole series
+#'   and leaves the seasonal cycle in. `"none"` returns the box mean of the
+#'   values themselves, which does move with coverage. A climatology needs
+#'   several years. A cell's calendar month seen only once is its own mean. Its
+#'   anomaly is then exactly zero. The function warns.
 #' @param name name for the new column
 #' @param min_coverage the fraction of the box's cells, counting those with a
 #'   value at any step, that must have a value at a step for it to be reported.
@@ -135,25 +137,26 @@ box_anomaly <- function(env_dat, var, box,
 
 #' Eastern Gulf of Maine salinity index
 #'
-#' Surface salinity anomaly over the eastern Gulf of Maine, the region where
-#' Scotian Shelf inflow first appears after rounding Cape Sable. Negative values
-#' are fresher than usual, which indicates a stronger inflow of cold fresh
-#' Scotian Shelf Water.
+#' The index is the surface salinity anomaly over the eastern Gulf of Maine,
+#' the region where Scotian Shelf inflow first appears after rounding Cape
+#' Sable. Negative values are fresher than usual. That indicates a stronger
+#' inflow of cold fresh Scotian Shelf Water.
 #'
-#' Follows the approach of Grodsky et al. (2025), who showed that satellite
+#' The approach follows Grodsky et al. (2025), who showed that satellite
 #' surface salinity in the eastern Gulf tracks winter Scotian Shelf inflow and
 #' relates it to the coastal and interior pathways the water then takes. Their
-#' index is built from SMAP satellite salinity; this computes the same kind of
-#' quantity from whatever gridded salinity field you supply, so it is **not a
-#' reproduction of their published series** and should not be compared to it
+#' index is built from SMAP satellite salinity. This computes the same kind of
+#' quantity from whatever gridded salinity field is supplied to it. It is **not
+#' a reproduction of their published series** and should not be compared to it
 #' value for value.
 #'
-#' @section Why this is the seasonal one:
-#' The signal is a winter one. Scotian Shelf Water arrives in the upper layers of
-#' the Gulf in winter, roughly six months after the late-summer deep influx of
-#' warm salty water. A whole-year mean mixes the two regimes together and dilutes
-#' the thing being measured, so restrict to winter months at the fetch, or subset
-#' afterwards, rather than reading an annual value as an inflow index.
+#' @section Why the index is a seasonal one:
+#' The signal is a winter one. Scotian Shelf Water arrives in the upper layers
+#' of the Gulf in winter, roughly six months after the late-summer deep influx
+#' of warm salty water. A whole-year mean mixes the two regimes together and
+#' dilutes the thing being measured. Be sure to restrict the record to winter
+#' months at the fetch, or to subset it afterwards, rather than reading an
+#' annual value as an inflow index.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
@@ -176,7 +179,7 @@ box_anomaly <- function(env_dat, var, box,
 #' The box approximates the region of Grodsky et al. (2025) and the index has
 #' not been checked against their published series.
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 eastern_gom_salinity <- function(env_dat, salinity = "SSS",
                                  reference = c("climatology", "record", "none"),
@@ -189,8 +192,9 @@ eastern_gom_salinity <- function(env_dat, salinity = "SSS",
 
 #' The eastern Gulf of Maine box
 #'
-#' Exposed so the region behind [eastern_gom_salinity()] can be inspected or
-#' plotted. Approximate, and not the exact footprint of any published index.
+#' The box is exposed so that the region behind [eastern_gom_salinity()] can be
+#' inspected or plotted. It is approximate. It is not the exact footprint of
+#' any published index.
 #'
 #' @return a named list with `xmin`, `xmax`, `ymin`, `ymax`
 #' @examples
@@ -199,7 +203,7 @@ eastern_gom_salinity <- function(env_dat, salinity = "SSS",
 #' The box approximates the region of Grodsky et al. (2025) and has not been
 #' checked against their published series.
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 eastern_gom_box <- function() {
   experimental("eastern_gom_box")

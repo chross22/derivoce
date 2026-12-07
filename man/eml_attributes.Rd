@@ -21,74 +21,75 @@ a data frame with one row per column, carrying \code{attributeName},
 \code{numberType}
 }
 \description{
-Builds the attribute table that Ecological Metadata Language wants, for the
-columns this package added. Derived covariates are the hardest part of a
-dataset to document, because their meaning lives in how they were computed
-rather than in what was measured: \code{SST_grad} is degrees per kilometre by
-central differences on a lon/lat lattice, and nothing about the column name
-or its numbers says so. That knowledge is already in this package, so it may
-as well be emitted in the form an archive can read.
+The attribute table that Ecological Metadata Language expects is built for
+the columns this package added. Derived covariates are the hardest part of a
+dataset to document. Their meaning lives in how they were computed rather
+than in what was measured. For example, \code{SST_grad} is degrees per kilometre
+by central differences on a longitude-latitude lattice. Nothing about the
+column name or its numbers says so. That knowledge is already in this
+package. It may as well be emitted in the form an archive can read.
 }
 \details{
 The result is a data frame in the shape \code{EML::set_attributes()} consumes.
-derivoce does not depend on the \code{EML} package and does not write XML — it
-hands over the table, and the EML package turns it into a document:
+The derivoce package does not depend on the \code{EML} package and does not write
+XML. The table is handed over. The EML package turns it into a document:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{attributes <- eml_attributes(env)
 EML::set_attributes(attributes, col_classes = eml_col_classes(env))
 }\if{html}{\out{</div>}}
 }
-\section{Units it cannot know}{
+\section{Units that cannot be known}{
 
-A derived unit is usually a function of the source unit — a gradient of
-temperature is degrees per kilometre, a gradient of chlorophyll is mg/m^3 per
-kilometre — so the source unit has to be known before the derived one can be.
+A derived unit is usually a function of the source unit. A gradient of
+temperature is degrees per kilometre, and a gradient of chlorophyll is
+mg/m^3 per kilometre. The source unit has to be known before the derived one
+can be.
 
-The variables \code{datamatch} serves are known already: the Copernicus physics
-and biogeochemistry variables, the seafloor terrain from
-\code{attach_bathymetry()}, and the climate indices from
-\code{attach_climate_index()}. A workflow built on those needs no \code{units}
-argument. Pass one for anything else, or to override a default.
+The variables \code{datamatch} serves are known already. Those are the Copernicus
+physics and biogeochemistry variables, the seafloor terrain from
+\code{attach_bathymetry()} and the climate indices from \code{attach_climate_index()}.
+A workflow built on those needs no \code{units} argument. Pass one for anything
+else, or to override a default.
 
 Anything still unresolved comes back with \code{unit = NA} and an
-\code{attributeDefinition} that names the gap, rather than a plausible guess: an
-archived dataset with confidently wrong units is worse than one with an
-obvious hole in it.
+\code{attributeDefinition} that names the gap, rather than with a plausible
+guess. An archived dataset with confidently wrong units is worse than one
+with an obvious hole in it.
 
-Source columns that this package did not create are described as
-\code{"not derived by derivoce"} for the same reason. They are yours to document.
+Source columns that this package did not create are described as \code{"not derived by derivoce"} for the same reason. They are left for you to
+document.
 
 A unit given in \code{units} under a column's own name is used for that column
 before anything this package would say. Some derivoce names, such as
-\code{speed}, \code{N}, \code{radius} and \code{density}, are common words, and a column of
-yours under one of them is otherwise described as derivoce's.
+\code{speed}, \code{N}, \code{radius} and \code{density}, are common words. A column of your own
+under one of them is otherwise described as derivoce's.
 
 A temporal gradient (\verb{<var>_tgrad}) is a rate per hour, day, month or year,
-set by \code{per} in \code{\link[=temporal_gradient]{temporal_gradient()}}, and the column name does not record
-which. Its unit is \code{NA} until given, for example
-\code{units = c(SST_tgrad = "celsiusPerMonth")}.
+set by \code{per} in \code{\link[=temporal_gradient]{temporal_gradient()}}. The column name does not record
+which. Its unit is \code{NA} until given, for example \code{units = c(SST_tgrad = "celsiusPerMonth")}.
 }
 
 \section{Measurement scale}{
 
-A quantity is \code{"ratio"} unless its zero is arbitrary, when it is
-\code{"interval"}: a temperature in Celsius or Fahrenheit, sea surface height,
-aspect, sigma-theta, and lags and trailing means, minima, maxima, medians
-and sums of these. A difference, rate or spread of any of them (an anomaly,
-a gradient, a standard deviation) has a true zero and is ratio. Flags and
-labels (\code{in_eddy}, \code{polarity}, \code{mhw_event}, logical columns) are
-\code{"nominal"} and \code{mhw_category} is \code{"ordinal"}; these carry a \code{textDomain}
-and no unit, since EML gives a unit only to a quantity.
+A quantity is \code{"ratio"} unless its zero is arbitrary, in which case it is
+\code{"interval"}. The interval cases are a temperature in Celsius or Fahrenheit,
+sea surface height, aspect, sigma-theta, and lags and trailing means,
+minima, maxima, medians and sums of these. A difference, rate or spread of
+any of them, such as an anomaly, a gradient or a standard deviation, has a
+true zero and is ratio. The flags and labels are \code{in_eddy}, \code{polarity},
+\code{mhw_event} and logical columns. Those are \code{"nominal"}, and \code{mhw_category}
+is \code{"ordinal"}. They carry a \code{textDomain} and no unit. EML gives a unit only
+to a quantity.
 }
 
 \section{Custom units}{
 
-EML validates units against a standard dictionary of 195 entries, and several
-of the quantities here are not in it — per second, per second squared, per
-day, and metres squared per second squared among them. Those must be declared
-alongside the attributes or the document will not validate.
+EML validates units against a standard dictionary of 195 entries. Several of
+the quantities here are not in it, among them per second, per second
+squared, per day and metres squared per second squared. Those must be
+declared alongside the attributes or the document will not validate.
 \code{\link[=eml_custom_units]{eml_custom_units()}} returns exactly the declarations the attribute table
-needs, and returns none if every unit used happened to be standard.
+needs. It returns none if every unit used happened to be standard.
 }
 
 \examples{

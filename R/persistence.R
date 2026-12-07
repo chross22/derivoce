@@ -1,47 +1,51 @@
 #' How often a place is frontal
 #'
-#' The fraction of time steps in which a cell's own gradient was sharp enough to
-#' count as a front. Where [distance_to_front()] asks how far the nearest front
-#' was at one moment, this asks how reliably a front sits in this place at all.
+#' The frequency returned is the fraction of time steps in which a cell's own
+#' gradient was sharp enough to count as a front. Where [distance_to_front()]
+#' asks how far the nearest front was at one moment, `front_frequency()` asks
+#' how reliably a front sits in this place at all.
 #'
 #' The distinction matters because fronts move. A cell that is frontal in one
-#' step out of twenty happened to catch a passing filament; a cell that is
-#' frontal in fifteen sits on a persistent feature — a shelf-break front, a tidal
-#' mixing front, the edge of a plume — and those are the ones that aggregate
-#' plankton reliably enough for a predator to learn. An instantaneous distance
-#' cannot tell the two apart, and averaging distance over time does not either,
-#' because a cell can be near a different transient front every step.
+#' step out of twenty happened to catch a passing filament. A cell that is
+#' frontal in fifteen sits on a persistent feature such as a shelf-break front,
+#' a tidal mixing front or the edge of a plume. Those are the cells that
+#' aggregate plankton reliably enough for a predator to learn them. An
+#' instantaneous distance cannot tell the two apart. Averaging distance over
+#' time does not either. A cell can be near a different transient front in
+#' every step.
 #'
 #' @section Choosing the threshold:
-#' Inherited from [distance_to_front()], and the choice matters more here. With
-#' `scope = "record"` one cutoff applies throughout, so frequency reflects both
-#' how often a front is present and whether this part of the domain is gradient-
-#' rich at all. With `scope = "step"` each step is cut at its own quantile, so a
-#' fixed fraction of cells is frontal in every step and frequency becomes purely
-#' about location. The second is usually what "persistence" is meant to mean.
+#' The threshold is inherited from [distance_to_front()]. The choice matters
+#' more here. With `scope = "record"` one cutoff applies throughout. Frequency
+#' then reflects both how often a front is present and whether this part of the
+#' domain is gradient-rich at all. With `scope = "step"` each step is cut at
+#' its own quantile. A fixed fraction of cells is then frontal in every step,
+#' and frequency becomes purely a matter of location. The second is usually
+#' what persistence is meant to mean.
 #'
-#' The quantile cutoff is raised to the same floor as in [distance_to_front()]:
-#' by default 1.5 times the median gradient over the scope, so a step whose
-#' field is a smooth ramp, with no gradient standing out, has no frontal cell
-#' rather than a fixed fraction of them. `min_gradient` sets an absolute floor
-#' instead, and `min_gradient = 0` gives the plain quantile rule.
+#' The quantile cutoff is raised to the same floor as in [distance_to_front()].
+#' By default that floor is 1.5 times the median gradient over the scope. A
+#' step whose field is a smooth ramp, with no gradient standing out from the
+#' background, then has no frontal cell rather than a fixed fraction of them.
+#' `min_gradient` sets an absolute floor instead. `min_gradient = 0` gives the
+#' plain quantile rule.
 #'
 #' @section The window:
-#' `n = NULL`, the default, uses the whole record and gives a static map: one
+#' `n = NULL`, the default, uses the whole record and gives a static map of one
 #' value per cell, repeated on every step. That is a description of the domain
 #' rather than a covariate that varies with the observation.
 #'
-#' Giving `n` makes it a trailing window in the manner of [rolling_covariate()],
-#' so it varies through the record and can enter a model alongside conditions at
-#' the time. Steps where the cell's gradient is undefined — the outermost ring,
-#' or a missing value — are left out of the denominator rather than counted as
-#' not frontal.
+#' Giving `n` makes the frequency a trailing window in the manner of
+#' [rolling_covariate()]. It then varies through the record and can enter a
+#' model alongside conditions at the time. Steps where the cell's gradient is
+#' undefined are left out of the denominator rather than counted as not
+#' frontal. Those are the outermost ring and anywhere the value is missing.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
 #' @param var the covariate whose gradient defines a front
 #' @param threshold gradient magnitude at or above which a cell is frontal. When
-#'   `NULL`, taken from `quantile`
+#'   it is `NULL`, the cutoff is taken from `quantile`
 #' @param quantile quantile of the gradient used as the threshold
 #' @param scope `"record"` for one cutoff across the series, `"step"` for a
 #'   cutoff per time step
@@ -51,8 +55,8 @@
 #'   [rolling_covariate()]. Required when `n` is given, and unused otherwise.
 #' @param name name for the new column
 #' @param min_gradient floor on the frontal cutoff, in units of `var` per
-#'   `per`. `NULL` (the default) uses 1.5 times the median gradient when the
-#'   cutoff comes from `quantile`; `0` gives the plain quantile rule
+#'   `per`. `NULL`, the default, uses 1.5 times the median gradient when the
+#'   cutoff comes from `quantile`, and `0` gives the plain quantile rule
 #' @return `env_dat` with a frequency column between 0 and 1
 #' @examples
 #' \dontrun{
@@ -64,12 +68,12 @@
 #' }
 #' @seealso [distance_to_front()], [rolling_covariate()]
 #' @section Experimental:
-#' Shares [distance_to_front()]'s plain gradient threshold, and its default
-#' contrast floor of 1.5 times the median gradient, a heuristic chosen on
-#' synthetic fields rather than calibrated against an observed front
-#' climatology.
+#' The function shares [distance_to_front()]'s plain gradient threshold and its
+#' default contrast floor of 1.5 times the median gradient. That floor is a
+#' heuristic chosen on synthetic fields rather than calibrated against an
+#' observed front climatology.
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 front_frequency <- function(env_dat, var, threshold = NULL, quantile = 0.9,
                             scope = c("record", "step"), per = c("km", "m"),
@@ -131,8 +135,8 @@ front_frequency <- function(env_dat, var, threshold = NULL, quantile = 0.9,
 
 #' Whether each row's own cell is frontal
 #'
-#' Shares its threshold logic with [distance_to_front()], so that a cell counted
-#' as frontal here is one that would have had a distance of zero there.
+#' The threshold logic is shared with [distance_to_front()]. A cell counted as
+#' frontal here is one that would have had a distance of zero there.
 #'
 #' @param env_dat an `sf` POINT object
 #' @param var the covariate whose gradient defines a front
@@ -141,7 +145,7 @@ front_frequency <- function(env_dat, var, threshold = NULL, quantile = 0.9,
 #' @param scope `"record"` or `"step"`
 #' @param per `"km"` or `"m"`
 #' @param min_gradient absolute floor on the cutoff, or `NULL` for the
-#'   relative default; see [front_cutoffs()]
+#'   relative default. See [front_cutoffs()]
 #' @return numeric vector of 1, 0 and `NA`
 #' @keywords internal
 frontal_indicator <- function(env_dat, var, threshold, quantile, scope, per,

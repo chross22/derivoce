@@ -15,14 +15,14 @@ eml_col_classes(env_dat, vars = NULL)
 a character vector
 }
 \description{
-\code{EML::set_attributes()} wants a \code{col_classes} vector alongside the table, one
-entry per attribute, drawn from "numeric", "character", "factor" and "Date".
+\code{EML::set_attributes()} expects a \code{col_classes} vector alongside the table,
+one entry per attribute, drawn from "numeric", "character", "factor" and
+"Date".
 }
 \details{
 A flag or category stored as a number, such as \code{in_eddy} or \code{mhw_category},
-and a logical column, are labels rather than quantities, so they are
-"character" here to agree with their nominal or ordinal scale in
-\code{\link[=eml_attributes]{eml_attributes()}}.
+and a logical column are labels rather than quantities. They are "character"
+here, to agree with their nominal or ordinal scale in \code{\link[=eml_attributes]{eml_attributes()}}.
 }
 \examples{
 \dontrun{

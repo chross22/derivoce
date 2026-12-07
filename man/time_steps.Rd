@@ -13,6 +13,6 @@ time_steps(env_dat)
 a data frame of unique time steps, ordered chronologically
 }
 \description{
-Rows with \code{NA} in any time column never form a step; see \code{\link[=undated_rows]{undated_rows()}}.
+Rows with \code{NA} in any time column never form a step. See \code{\link[=undated_rows]{undated_rows()}}.
 }
 \keyword{internal}

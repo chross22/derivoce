@@ -10,7 +10,8 @@ eml_unit_registry()
 a data frame of custom unit declarations
 }
 \description{
-EML validates against a fixed dictionary of 195 units. These are the ones
-this package produces that are not in it, in the shape a \code{unitList} needs.
+EML validates against a fixed dictionary of 195 units. These are the units
+this package produces that are not in it, in the shape a \code{unitList}
+needs.
 }
 \keyword{internal}

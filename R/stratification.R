@@ -1,23 +1,24 @@
 #' Buoyancy frequency between two depths
 #'
-#' How strongly the water column is stratified: the frequency at which a parcel
-#' displaced vertically would oscillate, squared. Written \eqn{N^2}, and equal to
+#' The buoyancy frequency says how strongly the water column is stratified. It
+#' is the frequency at which a parcel displaced vertically would oscillate,
+#' squared, written \eqn{N^2} and equal to
 #' \eqn{-(g/\rho_0)\,\partial\rho/\partial z}.
 #'
-#' This is the quantity that decides how much work mixing has to do, and it
-#' governs a great deal of what plankton do. A strongly stratified column keeps a
-#' surface bloom in the light and cuts it off from nutrients below; a weakly
-#' stratified one lets both mix. `vertical_gradient()` approximates the same idea
-#' with a temperature difference, which is a reasonable proxy only where salinity
-#' is uniform — and in the Gulf of Maine it is not, because Scotian Shelf inflow
-#' is fresh enough to stratify water that is barely warmer at the surface.
+#' Stratification decides how much work mixing has to do. It governs a great
+#' deal of what plankton do. A strongly stratified column keeps a surface bloom
+#' in the light and cuts it off from nutrients below, while a weakly stratified
+#' one lets both mix. `vertical_gradient()` approximates the same idea with a
+#' temperature difference. That is a reasonable proxy only where salinity is
+#' uniform. In the Gulf of Maine it is not. Scotian Shelf inflow is fresh
+#' enough to stratify water that is barely warmer at the surface.
 #'
 #' @section Getting the two levels:
-#' Two routes, depending on the source.
+#' There are two routes, depending on the source.
 #'
 #' `datamatch::accessCopernicus()` takes a `depth` argument and returns one
-#' level per call, so a second call at a different depth gives the deeper level
-#' and the two are joined as columns on the same points:
+#' level per call. A second call at a different depth gives the deeper level.
+#' The two are joined as columns on the same points:
 #'
 #' ```r
 #' surface <- datamatch::accessCopernicus(vars = c("SST", "SSS"), depth = c(0, 1), ...)
@@ -25,58 +26,60 @@
 #' ```
 #'
 #' `accessHYCOM()` and `accessFVCOM()` instead serve the bottom as named
-#' variables, `BOTT` and `BOTS` beside `SST` and `SSS`, so one fetch carries
-#' both levels and the second depth is the water depth rather than a chosen
-#' one. That makes a surface-to-bottom **density** difference available, where a
-#' surface-and-bottom fetch from Copernicus gives a temperature difference only:
-#' Copernicus serves `bottomT` but no bottom salinity.
+#' variables, `BOTT` and `BOTS` beside `SST` and `SSS`. One fetch then carries
+#' both levels. The second depth is the water depth rather than a chosen one.
+#' That makes a surface-to-bottom **density** difference available. A
+#' surface-and-bottom fetch from Copernicus gives a temperature difference
+#' only. Copernicus serves `bottomT` but no bottom salinity.
 #'
-#' The water depth differs from cell to cell, so for a bottom level `depths`
-#' takes the name of a column holding each row's depth in metres in place of a
-#' number: `depths = c(0.494, "BOTTOM_DEPTH")`, or `list(0.494, "BOTTOM_DEPTH")`.
-#' The column is whatever water depth was joined to the points (from the model's
-#' own bathymetry, ideally, so it matches the level the bottom values came
-#' from). A single number would give every cell the same layer thickness, and
-#' \eqn{N^2} would be off by the ratio of the true to the assumed thickness:
-#' twice its value in 50 m of water against an assumed 100 m.
+#' The water depth differs from cell to cell. For a bottom level `depths` takes
+#' the name of a column holding each row's depth in metres in place of a
+#' number, as in `depths = c(0.494, "BOTTOM_DEPTH")` or `list(0.494,
+#' "BOTTOM_DEPTH")`. The column is whatever water depth was joined to the
+#' points, ideally from the model's own bathymetry so that it matches the level
+#' the bottom values came from. A single number would give every cell the same
+#' layer thickness. \eqn{N^2} would then be off by the ratio of the true
+#' thickness to the assumed one. In 50 m of water against an assumed 100 m it
+#' would come back at twice its value.
 #'
 #' Either way, compute a density for each level with [potential_density()] and
 #' pass both here.
 #'
-#' @section What a two-level estimate is and is not:
-#' It is a **bulk** stratification over the layer between the two depths, not a
-#' profile. Where a sharp pycnocline sits between the levels, the true peak
-#' \eqn{N^2} at that interface is far larger than the layer average reported
-#' here, and the depth of the peak is invisible.
+#' @section What a two-level estimate describes:
+#' The result is a **bulk** stratification over the layer between the two
+#' depths rather than a profile. Where a sharp pycnocline sits between the
+#' levels, the true peak \eqn{N^2} at that interface is far larger than the
+#' layer average reported here. The depth of the peak is invisible.
 #'
-#' The choice of levels therefore does much of the work, and the trap is the
-#' mixed layer. If the two straddle its base, \eqn{N^2} is dominated by how much
+#' The choice of levels does much of the work. The trap is the mixed layer.
+#' Where the two levels straddle its base, \eqn{N^2} is dominated by how much
 #' of the well-mixed layer was included rather than by the stratification
-#' itself, and it will vary through the season for that reason alone. Compare
-#' the levels against `MLD` before reading a seasonal cycle into the result.
+#' itself. That alone makes it vary through the season. Be sure to compare the
+#' levels against `MLD` before reading a seasonal cycle into the result.
 #'
 #' Negative values are returned rather than suppressed. They mean denser water
-#' sits above lighter, which is genuine convective instability in winter and
-#' otherwise usually a sign that the two levels are not what you think.
+#' sits above lighter water. That is genuine convective instability in winter.
+#' Otherwise it is usually a sign that the two levels are not the ones
+#' intended.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
 #' @param shallow name of the density column for the shallower level, in kg/m^3
-#'   or as sigma-theta; both give the same answer since only the difference
-#'   enters, but both levels must use the same one. Levels that differ by more
-#'   than 100 kg/m^3 anywhere are an error, since no ocean column does and a
-#'   mixed pair would put about 1000 kg/m^3 into the difference
+#'   or as sigma-theta. Both give the same answer, since only the difference
+#'   enters, but both levels must use the same convention. Levels that differ
+#'   by more than 100 kg/m^3 anywhere are an error, since no ocean column does
+#'   and a mixed pair would put about 1000 kg/m^3 into the difference
 #' @param deep name of the density column for the deeper level
 #' @param depths the depths of the two levels in metres, shallower first,
 #'   positive downwards. Each is either a number shared by every row or the name
 #'   of a numeric column giving that level's depth per row, such as the water
-#'   depth for a bottom level: `c(0, 100)`, `c(0, "BOTTOM_DEPTH")` or
+#'   depth for a bottom level, as in `c(0, 100)`, `c(0, "BOTTOM_DEPTH")` or
 #'   `list(0, "BOTTOM_DEPTH")`. Two numbers in the wrong order are an error.
-#'   With a column, rows where the deeper level is not below the shallower one
-#'   (a cell shallower than a fixed upper level) are `NA`, with a warning giving
-#'   their number; if every row is like that, the levels are swapped and it is
-#'   an error. A depth column with negative values is an error, since it is
-#'   likely an elevation
+#'   With a column, rows where the deeper level is not below the shallower one,
+#'   such as a cell shallower than a fixed upper level, are `NA`, with a warning
+#'   giving their number. Where every row is like that, the levels are swapped
+#'   and it is an error. A depth column with negative values is an error, since
+#'   it is likely an elevation
 #' @param frequency return \eqn{N} in s^-1 instead of \eqn{N^2} in s^-2. `N` is
 #'   `NA` wherever the column is unstable, since the root of a negative number
 #'   is not a frequency
@@ -116,46 +119,46 @@ buoyancy_frequency <- function(env_dat, shallow, deep, depths,
 
 #' Eady growth rate of baroclinic instability
 #'
-#' How fast baroclinic instability grows: the rate at which the available
-#' potential energy stored in tilted density surfaces is converted into eddies.
-#' High where a sheared, weakly stratified flow can overturn, which on this
-#' shelf means the shelf-break front and the edges of warm-core rings — the
-#' places eddies are actually generated.
+#' The growth rate says how fast baroclinic instability grows. That is the rate
+#' at which the available potential energy stored in tilted density surfaces is
+#' converted into eddies. It is high where a sheared, weakly stratified flow
+#' can overturn. On this shelf that means the shelf-break front and the edges
+#' of warm-core rings, the places eddies are actually generated.
 #'
-#' Computed in the maximum-growth-rate form of Lindzen and Farrell (1980),
-#' \eqn{\sigma = 0.31\,|f|\,|\partial U/\partial z| / N}, for the instability
-#' described by Eady (1949).
+#' The rate is computed in the maximum-growth-rate form of Lindzen and Farrell
+#' (1980), \eqn{\sigma = 0.31\,|f|\,|\partial U/\partial z| / N}, for the
+#' instability described by Eady (1949).
 #'
-#' **Eady is a person, not a spelling of "eddy".** Eric Eady set out the model in
-#' 1949. The collision is unlucky, because the rate named after him is precisely
-#' a predictor of where eddies form, so the two words look interchangeable beside
-#' each other and are not.
+#' **Eady is a person rather than a spelling of "eddy".** Eric Eady set out the
+#' model in 1949. The collision is unlucky. The rate named after him is
+#' precisely a predictor of where eddies form. The two words look
+#' interchangeable beside each other and are not.
 #'
-#' @section What it needs:
-#' Velocities at two depths and a stratification spanning the same layer. From
-#' Copernicus that means two calls at different `depth` ranges joined as
-#' columns; from HYCOM it means `UO`/`VO` beside `UO_BOTTOM`/`VO_BOTTOM`, which
-#' arrive together. See [buoyancy_frequency()], which produces the
-#' stratification and explains how to choose the levels.
+#' @section What the rate needs:
+#' It needs velocities at two depths and a stratification spanning the same
+#' layer. From Copernicus that means two calls at different `depth` ranges
+#' joined as columns. From HYCOM it means `UO` and `VO` beside `UO_BOTTOM` and
+#' `VO_BOTTOM`, which arrive together. See [buoyancy_frequency()], which
+#' produces the stratification and explains how to choose the levels.
 #'
-#' @section What it is and is not:
-#' An index of **where and when** instability is favoured, not a prediction of
-#' growth. The formula assumes quasi-geostrophic scaling and uniform
-#' stratification through the layer, neither of which holds exactly on a shelf,
-#' and the 0.31 is the maximum over wavenumber rather than the rate of any
-#' particular disturbance. Read it as a comparative field.
+#' @section What the rate describes:
+#' The result is an index of **where and when** instability is favoured rather
+#' than a prediction of growth. The formula assumes quasi-geostrophic scaling
+#' and uniform stratification through the layer, neither of which holds exactly
+#' on a shelf. The 0.31 is the maximum over wavenumber rather than the rate of
+#' any particular disturbance. Read it as a comparative field.
 #'
-#' It is undefined where the column is not stably stratified, since \eqn{N} is
-#' then not a frequency. Those cells come back `NA` rather than as a very large
-#' rate, which is what dividing by a vanishing \eqn{N} would otherwise produce
-#' and which would look like intense instability exactly where the assumption
-#' has failed. A warning gives the number and share of such cells whenever there
-#' are any. Cells with no stratification at all (land, or missing data) are
-#' `NA` too but are not counted as unstable.
+#' The rate is undefined where the column is not stably stratified. \eqn{N} is
+#' then not a frequency. Those cells come back as `NA` rather than as a very
+#' large rate. Dividing by a vanishing \eqn{N} would otherwise produce one. It
+#' would look like intense instability in exactly the places where the
+#' assumption has failed. A warning gives the number and share of such cells
+#' whenever there are any. Cells with no stratification at all, which is land
+#' or missing data, are `NA` too but are not counted as unstable.
 #'
 #' The Coriolis parameter needs latitude in degrees. Points in a projected CRS
-#' are transformed to longitude-latitude for it, and points with no CRS are an
-#' error, since their second coordinate could be a northing in metres.
+#' are transformed to longitude-latitude for it. Points with no CRS are an
+#' error. Their second coordinate could be a northing in metres.
 #'
 #' @param env_dat an `sf` POINT object with one row per location and time step,
 #'   as datamatch's access functions return
@@ -168,11 +171,11 @@ buoyancy_frequency <- function(env_dat, shallow, deep, depths,
 #'   span the same layer
 #' @param stratification name of an \eqn{N^2} column, in s^-2, as produced by
 #'   [buoyancy_frequency()]
-#' @param per `"day"` (the default) or `"second"`
+#' @param per `"day"`, the default, or `"second"`
 #' @param name name for the new column. `NULL` gives `eady_growth` per day and
-#'   `eady_growth_per_s` per second, so the name says which unit it holds and
-#'   [eml_attributes()] archives each under its own. Either name is refused for
-#'   the other unit.
+#'   `eady_growth_per_s` per second. The name then says which unit it holds,
+#'   and [eml_attributes()] archives each one under its own. Either name is
+#'   refused for the other unit.
 #' @return `env_dat` with a growth rate column, in day^-1 or s^-1
 #' @references
 #' Eady ET (1949). Long waves and cyclone waves. *Tellus* **1**(3), 33-52.
@@ -194,11 +197,11 @@ buoyancy_frequency <- function(env_dat, shallow, deep, depths,
 #' @seealso [buoyancy_frequency()], [detect_eddies()], [flow_deformation()]
 #' @section Experimental:
 #' Shear and stratification are bulk differences across one layer between two
-#' levels, so where the column is not close to two layers the rate does not
+#' levels. Where the column is not close to two layers the rate does not
 #' describe it. The quasi-geostrophic, uniform-stratification formula has not
 #' been checked against a resolved instability calculation on this shelf.
 #'
-#' Improvements are welcome: see [experimental_functions()].
+#' Improvements are welcome. See [experimental_functions()].
 #' @export
 eady_growth_rate <- function(env_dat, shallow = c("UO", "VO"), deep,
                              depths, stratification = "N2",
@@ -243,13 +246,13 @@ eady_growth_rate <- function(env_dat, shallow = c("UO", "VO"), deep,
 #' Check that two density levels use the same convention
 #'
 #' Full density sits near 1025 kg/m^3 and sigma-theta near 25. Within a real
-#' column the two levels differ by a few kg/m^3 at most, so a difference above
-#' 100 means one level is on each convention. The resulting N^2 would be
-#' positive and some 300 times too large, which no other check would catch.
+#' column the two levels differ by a few kg/m^3 at most. A difference above 100
+#' means one level is on each convention. The resulting N^2 would be positive
+#' and some 300 times too large. No other check would catch it.
 #'
 #' @param shallow,deep the two density vectors
 #' @param shallow_name,deep_name their column names, for the message
-#' @return `NULL`, invisibly; stops if the conventions are mixed
+#' @return `NULL`, invisibly. The function stops if the conventions are mixed
 #' @keywords internal
 check_density_convention <- function(shallow, deep, shallow_name, deep_name) {
   gap <- abs(deep - shallow)
@@ -266,8 +269,8 @@ check_density_convention <- function(shallow, deep, shallow_name, deep_name) {
 #' Coriolis parameter from latitude
 #'
 #' @param latitude degrees north
-#' @return `f` in s^-1, `NA` within two degrees of the equator where it vanishes
-#'   and anything divided by it stops meaning anything
+#' @return `f` in s^-1, and `NA` within two degrees of the equator, where it
+#'   vanishes and anything divided by it stops meaning anything
 #' @keywords internal
 coriolis_parameter <- function(latitude) {
   omega <- 7.2921e-5
@@ -291,10 +294,10 @@ latitude_degrees <- function(env_dat) {
 
 #' Thickness of the layer between two levels, per row
 #'
-#' Each level is a number shared by every row or the name of a column of
+#' Each level is a number shared by every row, or the name of a column of
 #' per-row depths (`docs/audit.md`, item 16). Two numbers are checked by
-#' [check_depths()]; with a column, rows with no layer between the levels are
-#' `NA` and counted in a warning.
+#' [check_depths()]. With a column, rows with no layer between the levels are
+#' `NA` and are counted in a warning.
 #'
 #' @param env_dat the data, for depth columns
 #' @param depths two levels, numbers or column names, shallower first
@@ -335,8 +338,8 @@ layer_thickness <- function(env_dat, depths) {
 #'
 #' @param env_dat the data
 #' @param depths a length-2 vector or list
-#' @return list of `shallow` and `deep`, each a number or a per-row vector, and
-#'   `per_row`, whether either came from a column
+#' @return list of `shallow` and `deep`, each a number or a per-row vector,
+#'   together with `per_row`, which says whether either came from a column
 #' @keywords internal
 resolve_depths <- function(env_dat, depths) {
   usage <- paste0("`depths` must be two levels: two numbers, the depth of each ",
@@ -411,9 +414,10 @@ cell_share <- function(n, total) {
 
 #' Warn when the column is reported as unstable
 #'
-#' Fires whenever any cell is unstable and gives their number and share. Below
-#' a fixed share of 10%, which was the threshold before, a noticeable fraction
-#' of inverted cells went unremarked (`docs/audit.md`, section 4, point 3).
+#' The warning is raised whenever any cell is unstable and gives their number
+#' and share. Below a fixed share of 10%, which was the threshold before, a
+#' noticeable fraction of inverted cells went unremarked (`docs/audit.md`,
+#' section 4, point 3).
 #'
 #' @param n2 buoyancy frequency squared
 #' @return invisible `NULL`
@@ -437,11 +441,12 @@ warn_unstable <- function(n2) {
 
 #' Warn about cells where the growth rate cannot be defined
 #'
-#' Counts the cells that had a stratification and a shear but no growth rate,
-#' because the column was not stably stratified or the latitude was too near
-#' the equator. Cells with no stratification or no shear at all are not
-#' counted: they are missing data, not instability, and counting them would
-#' warn on every masked grid. Fires whenever any cell is affected.
+#' The cells counted are those that had a stratification and a shear but no
+#' growth rate. Either the column was not stably stratified or the latitude was
+#' too near the equator. Cells with no stratification or no shear at all are
+#' not counted. They are missing data rather than instability, and counting
+#' them would warn on every masked grid. The warning is raised whenever any
+#' cell is affected.
 #'
 #' @param n2 buoyancy frequency squared
 #' @param f Coriolis parameter

@@ -11,29 +11,30 @@ resolve_vars(env_dat, vars, kind = c("any", "spatial", "temporal"))
 
 \item{vars}{requested covariate names, or \code{NULL} for all of them}
 
-\item{kind}{the kind of operation the caller is about to perform, so the
-degeneracy relevant to it can be checked: \code{"temporal"}, \code{"spatial"}, or
-\code{"any"} (the default) for operations that are neither, such as a column-wise
-difference}
+\item{kind}{the kind of operation the caller is about to perform, so that the
+degeneracy relevant to it can be checked. It is \code{"temporal"}, \code{"spatial"},
+or \code{"any"}, the default, for operations that are neither, such as a
+column-wise difference}
 }
 \value{
 the resolved covariate names
 }
 \description{
-Three checks, deliberately of different severities:
+There are three checks, deliberately of different severities.
 }
 \details{
-A \strong{missing} column is an error: nothing can be done.
+A \strong{missing} column is an error. Nothing can be done with it.
 
-A \strong{non-numeric} column is an error when named explicitly — a factor cannot be
-differentiated or summed, so the request cannot be honoured — but is skipped
+A \strong{non-numeric} column is an error when named explicitly. A factor cannot
+be differentiated or summed. The request cannot be honoured. It is skipped
 silently when \code{vars = NULL} swept it up. A caller who did not name
-\code{CHL_source} did not mean it, and failing the whole call over a column they
-never asked for would make the \code{NULL} default unusable on any object that has
-been through \code{datamatch::fill_satellite_gaps()}.
+\code{CHL_source} did not mean it. Failing the whole call over a column they
+never asked for would make the \code{NULL} default unusable on any object that
+has been through \code{datamatch::fill_satellite_gaps()}.
 
-A \strong{degenerate} column — static where the operation is temporal, spatially
-uniform where it is spatial — is only a warning, because the computation is
-well defined and the caller may have meant it. See \code{\link[=warn_degenerate]{warn_degenerate()}}.
+A \strong{degenerate} column raises only a warning. Such a column is static where
+the operation is temporal, or spatially uniform where it is spatial. The
+computation is well defined. The caller may have meant it. See
+\code{\link[=warn_degenerate]{warn_degenerate()}}.
 }
 \keyword{internal}
