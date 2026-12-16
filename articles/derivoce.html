@@ -38,7 +38,8 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/derived-covariates.html">What derivoce computes</a></li>
+<li><a class="dropdown-item" href="../articles/citing.html">What to cite</a></li>
+    <li><a class="dropdown-item" href="../articles/derived-covariates.html">What derivoce computes</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -674,7 +675,9 @@ one warning.</p>
 quantity is computed and why each choice was made. It includes the units
 question behind gradients, the direction convention for Lyapunov
 exponents, and how the named sections were placed and tested. The README
-summarises the same ground more briefly, with the reference list.</p>
+summarises the same ground more briefly, with the reference list. The
+“What to cite” article (<code><a href="../articles/citing.html">vignette("citing")</a></code>) maps each
+function to the paper it follows.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -742,7 +745,8 @@ Research and Oceanographic Abstracts</em> <strong>17</strong>(3),
 </li>
 <li>Ramp SR, Schlitz RJ, Wright WR (1985). The deep flow through the
 Northeast Channel, Gulf of Maine. <em>Journal of Physical
-Oceanography</em> <strong>15</strong>(12), 1790–1808.</li>
+Oceanography</em> <strong>15</strong>(12), 1790–1808. <a href="https://doi.org/10.1175/1520-0485%281985%29015%3C1790:TDFTTN%3E2.0.CO;2" class="external-link">doi:10.1175/1520-0485(1985)015&lt;1790:TDFTTN&gt;2.0.CO;2</a>
+</li>
 <li>Ross C, Runge J, Roberts J, Brady D, Tupper B, Record N (2023).
 Estimating North Atlantic right whale prey based on <em>Calanus
 finmarchicus</em> thresholds. <em>Marine Ecology Progress Series</em>
@@ -755,15 +759,17 @@ Shelf. <em>Scientific Reports</em> <strong>13</strong>, 7538. <a href="https://d
 </li>
 <li>Townsend DW, Pettigrew NR, Thomas MA, Neary MG, McGillicuddy DJ,
 O’Donnell J (2015). Water masses and nutrient sources to the Gulf of
-Maine. <em>Journal of Marine Research</em> <strong>73</strong>,
-93–122.</li>
+Maine. <em>Journal of Marine Research</em> <strong>73</strong>(3),
+93–122. <a href="https://doi.org/10.1357/002224015815848811" class="external-link">doi:10.1357/002224015815848811</a>
+</li>
 <li>UNESCO (1983). Algorithms for computation of fundamental properties
 of seawater. <em>UNESCO Technical Papers in Marine Science</em>
 <strong>44</strong>. <a href="https://unesdoc.unesco.org/ark:/48223/pf0000059832" class="external-link">unesdoc.unesco.org</a>
 </li>
-<li>Wang et al. (2022). Freshwater transport in the Scotian Shelf and
-its impacts on the Gulf of Maine salinity. <em>Journal of Geophysical
-Research: Oceans</em> <strong>127</strong>. <a href="https://doi.org/10.1029/2021JC017663" class="external-link">doi:10.1029/2021JC017663</a>
+<li>Wang Z, Li D, Xue H, Thomas AC, Zhang YJ, Chai F (2022). Freshwater
+transport in the Scotian Shelf and its impacts on the Gulf of Maine
+salinity. <em>Journal of Geophysical Research: Oceans</em>
+<strong>127</strong>(1), e2021JC017663. <a href="https://doi.org/10.1029/2021JC017663" class="external-link">doi:10.1029/2021JC017663</a>
 </li>
 <li>Weiss J (1991). The dynamics of enstrophy transfer in
 two-dimensional hydrodynamics. <em>Physica D: Nonlinear Phenomena</em>
@@ -783,20 +789,16 @@ and the DOI of the specific product and version you fetched.
 <code>datamatch::index_dictionary()</code> and
 <code>datamatch::variable_dictionary()</code> report which product each
 variable came from.</li>
-<li><ul>
 <li>
 <strong>Natural Earth</strong> provides the coastlines behind
 <code><a href="../reference/distance_to_shore.html">distance_to_shore()</a></code>. Public domain, via
 <code>rnaturalearth</code>. <a href="https://www.naturalearthdata.com/" class="external-link uri">https://www.naturalearthdata.com/</a>
 </li>
-</ul></li>
-<li><ul>
 <li>
 <strong>NOAA ETOPO</strong>, via <code>marmap</code>, is the source
 of the depth grid used to place and check the named sections. It is also
 the source of <code>DEPTH</code> when that comes from
 <code>datamatch::fetch_bathymetry()</code>.</li>
-</ul></li>
 </ul>
 </div>
 <div class="section level3">
@@ -813,11 +815,11 @@ standardized support for spatial vector data. <em>The R Journal</em>
 </li>
 <li>
 <strong>terra</strong> — Hijmans R. <em>terra: Spatial Data
-Analysis</em>. R package. <a href="https://CRAN.R-project.org/package=terra" class="external-link uri">https://CRAN.R-project.org/package=terra</a>
+Analysis</em>. R package. <a href="https://doi.org/10.32614/CRAN.package.terra" class="external-link">doi:10.32614/CRAN.package.terra</a>
 </li>
 <li>
 <strong>rnaturalearth</strong> — Massicotte P, South A.
-<em>rnaturalearth: World Map Data from Natural Earth</em>. R package. <a href="https://CRAN.R-project.org/package=rnaturalearth" class="external-link uri">https://CRAN.R-project.org/package=rnaturalearth</a>
+<em>rnaturalearth: World Map Data from Natural Earth</em>. R package. <a href="https://doi.org/10.32614/CRAN.package.rnaturalearth" class="external-link">doi:10.32614/CRAN.package.rnaturalearth</a>
 </li>
 </ul>
 <p>Version and year are deliberately omitted for the two R packages.

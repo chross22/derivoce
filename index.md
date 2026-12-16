@@ -333,6 +333,10 @@ replacement reference is a judgement rather than a lookup.
 
 ### Citing derivoce
 
-`citation("derivoce")` gives the current form. If a specific covariate
+The [What to
+cite](https://camilleross.org/derivoce/articles/citing.html) article
+lists, function by function, the paper each covariate follows, and the
+data and software citations that go with them. `citation("derivoce")`
+gives the current form for the package itself. If a specific covariate
 follows a published method, cite that paper too. The list says which.
 Each function’s [`?help`](https://rdrr.io/r/utils/help.html) repeats it.

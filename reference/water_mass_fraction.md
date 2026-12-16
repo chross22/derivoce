@@ -116,7 +116,8 @@ Improvements are welcome. See
 
 Townsend DW, Pettigrew NR, Thomas MA, Neary MG, McGillicuddy DJ,
 O'Donnell J (2015). Water masses and nutrient sources to the Gulf of
-Maine. *Journal of Marine Research* **73**, 93-122.
+Maine. *Journal of Marine Research* **73**(3), 93-122.
+[doi:10.1357/002224015815848811](https://doi.org/10.1357/002224015815848811)
 
 ## See also
 

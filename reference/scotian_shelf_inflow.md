@@ -122,9 +122,10 @@ interannual time scales. *Journal of Geophysical Research: Oceans*
 **121**.
 [doi:10.1002/2016JC012337](https://doi.org/10.1002/2016JC012337)
 
-Wang et al. (2022). Freshwater transport in the Scotian Shelf and its
-impacts on the Gulf of Maine salinity. *Journal of Geophysical Research:
-Oceans* **127**.
+Wang Z, Li D, Xue H, Thomas AC, Zhang YJ, Chai F (2022). Freshwater
+transport in the Scotian Shelf and its impacts on the Gulf of Maine
+salinity. *Journal of Geophysical Research: Oceans* **127**(1),
+e2021JC017663.
 [doi:10.1029/2021JC017663](https://doi.org/10.1029/2021JC017663)
 
 ## See also
