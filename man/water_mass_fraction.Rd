@@ -117,7 +117,7 @@ env <- water_mass_fraction(env, endmembers = list(
 \references{
 Townsend DW, Pettigrew NR, Thomas MA, Neary MG, McGillicuddy DJ, O'Donnell J
 (2015). Water masses and nutrient sources to the Gulf of Maine. \emph{Journal of
-Marine Research} \strong{73}, 93-122.
+Marine Research} \strong{73}(3), 93-122. \doi{10.1357/002224015815848811}
 }
 \seealso{
 \code{\link[=derived_indices]{derived_indices()}}

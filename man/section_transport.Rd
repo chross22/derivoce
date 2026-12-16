@@ -116,7 +116,7 @@ env <- northeast_channel_inflow(env)
 \references{
 Ramp SR, Schlitz RJ, Wright WR (1985). The deep flow through the Northeast
 Channel, Gulf of Maine. \emph{Journal of Physical Oceanography} \strong{15}(12),
-1790-1808.
+1790-1808. \doi{10.1175/1520-0485(1985)015<1790:TDFTTN>2.0.CO;2}
 }
 \seealso{
 \code{\link[=scotian_shelf_inflow]{scotian_shelf_inflow()}}, \code{\link[=northeast_channel_inflow]{northeast_channel_inflow()}},

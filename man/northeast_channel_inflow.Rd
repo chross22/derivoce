@@ -121,11 +121,11 @@ env <- northeast_channel_inflow(env)
 \references{
 Ramp SR, Schlitz RJ, Wright WR (1985). The deep flow through the Northeast
 Channel, Gulf of Maine. \emph{Journal of Physical Oceanography} \strong{15}(12),
-1790-1808.
+1790-1808. \doi{10.1175/1520-0485(1985)015<1790:TDFTTN>2.0.CO;2}
 
 Townsend DW, Pettigrew NR, Thomas MA, Neary MG, McGillicuddy DJ, O'Donnell J
 (2015). Water masses and nutrient sources to the Gulf of Maine. \emph{Journal of
-Marine Research} \strong{73}, 93-122.
+Marine Research} \strong{73}(3), 93-122. \doi{10.1357/002224015815848811}
 
 Du J, Zhang WG, Li Y (2022). Impact of Gulf Stream warm-core rings on slope
 water intrusion into the Gulf of Maine. \emph{Journal of Physical Oceanography}

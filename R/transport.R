@@ -61,7 +61,7 @@
 #' @references
 #' Ramp SR, Schlitz RJ, Wright WR (1985). The deep flow through the Northeast
 #' Channel, Gulf of Maine. *Journal of Physical Oceanography* **15**(12),
-#' 1790-1808.
+#' 1790-1808. \doi{10.1175/1520-0485(1985)015<1790:TDFTTN>2.0.CO;2}
 #' @examples
 #' \dontrun{
 #' env <- datamatch::accessCopernicus(vars = c("UO", "VO"), ...)
@@ -197,9 +197,10 @@ section_transport <- function(env_dat, from, to, u = "UO", v = "VO",
 #' time scales. *Journal of Geophysical Research: Oceans* **121**.
 #' \doi{10.1002/2016JC012337}
 #'
-#' Wang et al. (2022). Freshwater transport in the Scotian Shelf and its impacts
-#' on the Gulf of Maine salinity. *Journal of Geophysical Research: Oceans*
-#' **127**. \doi{10.1029/2021JC017663}
+#' Wang Z, Li D, Xue H, Thomas AC, Zhang YJ, Chai F (2022). Freshwater
+#' transport in the Scotian Shelf and its impacts on the Gulf of Maine salinity.
+#' *Journal of Geophysical Research: Oceans* **127**(1), e2021JC017663.
+#' \doi{10.1029/2021JC017663}
 #' @examples
 #' \dontrun{
 #' env <- scotian_shelf_inflow(env)
@@ -293,11 +294,11 @@ scotian_shelf_inflow <- function(env_dat, u = "UO", v = "VO", spacing = NULL,
 #' @references
 #' Ramp SR, Schlitz RJ, Wright WR (1985). The deep flow through the Northeast
 #' Channel, Gulf of Maine. *Journal of Physical Oceanography* **15**(12),
-#' 1790-1808.
+#' 1790-1808. \doi{10.1175/1520-0485(1985)015<1790:TDFTTN>2.0.CO;2}
 #'
 #' Townsend DW, Pettigrew NR, Thomas MA, Neary MG, McGillicuddy DJ, O'Donnell J
 #' (2015). Water masses and nutrient sources to the Gulf of Maine. *Journal of
-#' Marine Research* **73**, 93-122.
+#' Marine Research* **73**(3), 93-122. \doi{10.1357/002224015815848811}
 #'
 #' Du J, Zhang WG, Li Y (2022). Impact of Gulf Stream warm-core rings on slope
 #' water intrusion into the Gulf of Maine. *Journal of Physical Oceanography*

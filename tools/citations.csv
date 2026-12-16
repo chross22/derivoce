@@ -22,3 +22,8 @@ eady1949,10.3402/tellusa.v1i3.8507,,Eady,1949,Long waves and cyclone waves,Tellu
 lindzen1980,10.1175/1520-0469(1980)037<1648:ASARFT>2.0.CO;2,,Lindzen,1980,A simple approximate result for the maximum growth rate of baroclinic instabilities,Journal of the Atmospheric Sciences,37,1648-1654,crossref,
 ramp1985,10.1175/1520-0485(1985)015<1790:TDFTTN>2.0.CO;2,,Ramp,1985,"The Deep Flow through the Northeast Channel, Gulf of Maine",Journal of Physical Oceanography,15,1790-1808,crossref,
 townsend2015,10.1357/002224015815848811,,Townsend,2015,Water masses and nutrient sources to the Gulf of Maine,Journal of Marine Research,73,93-122,crossref,
+europeanunioncopernicusmarineservice2018,10.48670/moi-00021,,European Union-Copernicus Marine Service,2018,Global Ocean Physics Reanalysis,Mercator Ocean International,,,crossref,
+noaanationalcentersforenvironmentalinformation2022,10.25921/fd45-gt74,,NOAA National Centers for Environmental Information,2022,ETOPO 2022 15 Arc-Second Global Relief Model,NOAA National Centers for Environmental Information,,,crossref,
+helpmarinecopernicuseu,,https://help.marine.copernicus.eu/en/articles/4444611-citing-copernicus-marine-products-and-services,,,,,,,url,Generated from a scanned URL - fill in the fields by hand
+hijmans_terra,10.32614/CRAN.package.terra,,Hijmans,,terra: Spatial Data Analysis,CRAN: Contributed Packages,,,crossref,Year omitted: the CRAN DOI resolves to the latest release.
+massicotte_rnaturalearth,10.32614/CRAN.package.rnaturalearth,,Massicotte,,rnaturalearth: World Map Data from Natural Earth,CRAN: Contributed Packages,,,crossref,Year omitted: the CRAN DOI resolves to the latest release.

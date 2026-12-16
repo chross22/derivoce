@@ -592,7 +592,8 @@ in every derived column, with one warning.
 why each choice was made. It includes the units question behind gradients, the
 direction convention for Lyapunov exponents, and how the named sections were
 placed and tested. The README summarises the same ground more briefly, with the
-reference list.
+reference list. The "What to cite" article (`vignette("citing")`) maps
+each function to the paper it follows.
 
 ## References
 
@@ -655,6 +656,7 @@ your own inputs.
 - Ramp SR, Schlitz RJ, Wright WR (1985). The deep flow through the Northeast
   Channel, Gulf of Maine. *Journal of Physical Oceanography* **15**(12),
   1790–1808.
+  [doi:10.1175/1520-0485(1985)015<1790:TDFTTN>2.0.CO;2](https://doi.org/10.1175/1520-0485%281985%29015%3C1790:TDFTTN%3E2.0.CO;2)
 - Ross C, Runge J, Roberts J, Brady D, Tupper B, Record N (2023). Estimating
   North Atlantic right whale prey based on *Calanus finmarchicus* thresholds.
   *Marine Ecology Progress Series* **703**, 1–16.
@@ -666,13 +668,14 @@ your own inputs.
   [doi:10.1038/s41598-023-34494-0](https://doi.org/10.1038/s41598-023-34494-0)
 - Townsend DW, Pettigrew NR, Thomas MA, Neary MG, McGillicuddy DJ, O'Donnell J
   (2015). Water masses and nutrient sources to the Gulf of Maine. *Journal of
-  Marine Research* **73**, 93–122.
+  Marine Research* **73**(3), 93–122.
+  [doi:10.1357/002224015815848811](https://doi.org/10.1357/002224015815848811)
 - UNESCO (1983). Algorithms for computation of fundamental properties of
   seawater. *UNESCO Technical Papers in Marine Science* **44**.
   [unesdoc.unesco.org](https://unesdoc.unesco.org/ark:/48223/pf0000059832)
-- Wang et al. (2022). Freshwater transport in the Scotian Shelf and its impacts
-  on the Gulf of Maine salinity. *Journal of Geophysical Research: Oceans*
-  **127**.
+- Wang Z, Li D, Xue H, Thomas AC, Zhang YJ, Chai F (2022). Freshwater transport
+  in the Scotian Shelf and its impacts on the Gulf of Maine salinity. *Journal
+  of Geophysical Research: Oceans* **127**(1), e2021JC017663.
   [doi:10.1029/2021JC017663](https://doi.org/10.1029/2021JC017663)
 - Weiss J (1991). The dynamics of enstrophy transfer in two-dimensional
   hydrodynamics. *Physica D: Nonlinear Phenomena* **48**(2–3), 273–294.
@@ -688,9 +691,9 @@ your own inputs.
   specific product and version you fetched. `datamatch::index_dictionary()` and
   `datamatch::variable_dictionary()` report which product each variable came
   from.
-- - **Natural Earth** provides the coastlines behind `distance_to_shore()`.
+- **Natural Earth** provides the coastlines behind `distance_to_shore()`.
   Public domain, via `rnaturalearth`. <https://www.naturalearthdata.com/>
-- - **NOAA ETOPO**, via `marmap`, is the source of the depth grid used to place
+- **NOAA ETOPO**, via `marmap`, is the source of the depth grid used to place
   and check the named sections. It is also the source of `DEPTH` when that
   comes from `datamatch::fetch_bathymetry()`.
 
@@ -704,10 +707,10 @@ each.
   spatial vector data. *The R Journal* **10**(1), 439–446.
   [doi:10.32614/RJ-2018-009](https://doi.org/10.32614/RJ-2018-009)
 - **terra** — Hijmans R. *terra: Spatial Data Analysis*. R package.
-  <https://CRAN.R-project.org/package=terra>
+  [doi:10.32614/CRAN.package.terra](https://doi.org/10.32614/CRAN.package.terra)
 - **rnaturalearth** — Massicotte P, South A. *rnaturalearth: World Map Data from
   Natural Earth*. R package.
-  <https://CRAN.R-project.org/package=rnaturalearth>
+  [doi:10.32614/CRAN.package.rnaturalearth](https://doi.org/10.32614/CRAN.package.rnaturalearth)
 
 Version and year are deliberately omitted for the two R packages. Both move
 with every release. `citation("terra")` is the answer rather than anything

@@ -1,3 +1,9 @@
+# derivoce (development version)
+
+* New article, "What to cite" (`vignette("citing")`). It maps each function to
+  the paper it follows, and gives the data and software citations that go with
+  the covariates.
+
 # derivoce 0.3.0
 
 ## Stable and experimental functions
